@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ইলেকট্রিক শপ ম্যানেজমেন্ট সফটওয়্যার — মূল্য প্রস্তাব</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17352b;
+      --muted: #587067;
+      --green: #176b4a;
+      --deep: #104633;
+      --pale: #edf7f1;
+      --line: #d7e6dd;
+      --gold: #d99a2b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #eaf0ec;
+      color: var(--ink);
+      font-family: "Noto Sans Bengali", "Nirmala UI", "Vrinda", sans-serif;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .toolbar button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 18px;
+      background: var(--green);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 24px;
+      padding: 16mm 17mm;
+      background: #fff;
+      box-shadow: 0 8px 36px #193b2b1c;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid var(--green);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 13px;
+      background: var(--green);
+      color: white;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    .brand h1 { margin: 0; font-size: 21px; line-height: 1.35; }
+    .brand p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+
+    .document-title {
+      text-align: right;
+    }
+
+    .document-title h2 {
+      margin: 0;
+      color: var(--green);
+      font-size: 22px;
+    }
+
+    .document-title p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 22px;
+      padding: 14px 0;
+    }
+
+    .meta div { min-height: 25px; }
+    .meta strong { color: var(--deep); }
+    .fill-line {
+      display: inline-block;
+      min-width: 175px;
+      min-height: 19px;
+      border-bottom: 1px dotted #82958b;
+      vertical-align: bottom;
+    }
+
+    .intro {
+      margin: 4px 0 14px;
+      padding: 13px 15px;
+      border-left: 4px solid var(--gold);
+      border-radius: 0 9px 9px 0;
+      background: #fff9ec;
+    }
+
+    .intro strong { color: var(--deep); }
+
+    .spotlight {
+      margin: 0 0 15px;
+      padding: 15px 17px;
+      border: 1px solid #b8d7c5;
+      border-radius: 12px;
+      background: linear-gradient(120deg, #edf8f1, #f8fcf9);
+    }
+
+    .spotlight h3 {
+      margin: 0 0 7px;
+      color: var(--deep);
+      font-size: 16px;
+    }
+
+    .spotlight p { margin: 0; color: #38594a; }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 18px 0 9px;
+      color: var(--deep);
+      font-size: 15px;
+    }
+
+    .section-title::before {
+      width: 7px;
+      height: 19px;
+      border-radius: 5px;
+      background: var(--gold);
+      content: "";
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 18px;
+    }
+
+    .feature {
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      break-inside: avoid;
+    }
+
+    .feature strong { display: block; margin-bottom: 2px; color: var(--green); }
+    .feature span { color: var(--muted); font-size: 11px; }
+
+    .reference-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 18px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .reference-grid li {
+      padding: 6px 9px;
+      border-bottom: 1px solid var(--line);
+      color: #38594a;
+      break-inside: avoid;
+    }
+
+    .reference-grid li:nth-child(2) { grid-column: 1 / -1; }
+
+    .price-table, .payment-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .price-table th, .price-table td,
+    .payment-table th, .payment-table td {
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .price-table th, .payment-table th {
+      background: var(--pale);
+      color: var(--deep);
+    }
+
+    .amount { text-align: right !important; white-space: nowrap; font-weight: 700; }
+    .total-row td { background: #f5faf6; font-size: 15px; font-weight: 800; }
+
+    .maintenance {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border: 1px solid #ead8b4;
+      border-radius: 9px;
+      background: #fffaf0;
+    }
+
+    .maintenance strong { color: #795116; }
+    .maintenance .amount { font-size: 16px; }
+
+    .security-note {
+      padding: 12px 14px;
+      border: 1px solid #cfe0eb;
+      border-radius: 9px;
+      background: #f3f8fc;
+    }
+
+    .security-note strong { color: #245676; }
+    .security-note p { margin: 3px 0 0; color: #435c6c; }
+
+    .terms {
+      margin: 7px 0 0;
+      padding-left: 20px;
+      color: #455d52;
+    }
+
+    .terms li { margin: 3px 0; }
+
+    .signatures {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 50px;
+      margin-top: 35px;
+    }
+
+    .signature {
+      padding-top: 8px;
+      border-top: 1px solid #789087;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .footer {
+      margin-top: 18px;
+      padding-top: 9px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 10px;
+      text-align: center;
+    }
+
+    @page {
+      size: A4;
+      margin: 0;
+    }
+
+    @media print {
+      body { background: white; font-size: 11px; }
+      .toolbar { display: none; }
+      .page {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0;
+        padding: 13mm 15mm;
+        box-shadow: none;
+      }
+      .spotlight, .feature, .security-note, .maintenance { break-inside: avoid; }
+      .reference-grid li { padding: 4px 7px; }
+      .section-title { margin-top: 14px; }
+      .feature { padding: 7px 9px; }
+      .signatures { margin-top: 25px; }
+    }
+
+    @media (max-width: 760px) {
+      .page { width: 100%; min-height: auto; margin: 0; padding: 22px; }
+      .masthead { align-items: flex-start; }
+      .document-title h2 { font-size: 18px; }
+      .meta, .feature-grid { grid-template-columns: 1fr; }
+      .reference-grid { grid-template-columns: 1fr; }
+      .reference-grid li:nth-child(2) { grid-column: auto; }
+      .fill-line { min-width: 130px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button onclick="window.print()" type="button">PDF / প্রিন্ট করুন</button>
+  </div>
+
+  <main class="page">
+    <header class="masthead">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">মি</div>
+        <div>
+          <h1>মেসার্স মিতালী রেডিও ইলেকট্রিক</h1>
+          <p>আলহামদুলিল্লাহ টাওয়ার, খন্দকার গলি, ফেনী · ০১৮১৯-৬৪৮১৮১ · ০১৬১৯-৬৪৮১৮১</p>
+        </div>
+      </div>
+      <div class="document-title">
+        <h2>মূল্য প্রস্তাব</h2>
+        <p>ইলেকট্রিক শপ ম্যানেজমেন্ট সফটওয়্যার</p>
+      </div>
+    </header>
+
+    <section class="meta" aria-label="প্রস্তাবের তথ্য">
+      <div><strong>প্রস্তাব নং:</strong> MRE-SW-2026-001</div>
+      <div><strong>তারিখ:</strong> ১৪ নভেম্বর ২০২৬</div>
+      <div><strong>প্রাপক / প্রতিষ্ঠান:</strong> মেসার্স মিতালী রেডিও ইলেকট্রিক</div>
+      <div><strong>মোবাইল:</strong> ০১৮১৯-৬৪৮১৮১, ০১৬১৯-৬৪৮১৮১</div>
+      <div><strong>ঠিকানা:</strong> আলহামদুলিল্লাহ টাওয়ার, খন্দকার গলি, ফেনী</div>
+      <div><strong>সফটওয়্যার ডেভেলপার:</strong> Imam Hossain · A2 Technologies</div>
+      <div><strong>ডেভেলপার যোগাযোগ:</strong> 01771636662 (WhatsApp)</div>
+    </section>
+
+    <p class="intro">
+      আপনার প্রতিষ্ঠানের দৈনন্দিন দোকান, গুদাম, ক্রয়-বিক্রয় ও হিসাব একটি বাংলা সফটওয়্যারে
+      পরিচালনার জন্য নিচের প্রস্তাবটি পেশ করা হলো।
+    </p>
+
+    <section class="spotlight">
+      <h3>বিশেষ সুবিধা: একাধিক দোকান ও একাধিক গুদাম</h3>
+      <p>
+        একাধিক দোকান/শাখার তথ্য একই কেন্দ্রীয় ব্যবস্থাপনায় রাখা যাবে, আবার প্রতিটি দোকানের
+        বিক্রয়, ক্রয়, স্টক ও হিসাব আলাদাভাবে দেখা যাবে। একাধিক গুদামের স্টক পৃথকভাবে পরিচালনা,
+        গুদাম থেকে নির্দিষ্ট দোকানে পণ্য স্থানান্তর এবং স্থানান্তরের হিসাব সংরক্ষণ করা যাবে।
+        বর্তমান কনফিগারেশনে সর্বোচ্চ ৩টি দোকান ও ৬টি গুদাম সমর্থিত; এর বেশি প্রয়োজন হলে
+        সীমা ও অতিরিক্ত কাজ আলাদাভাবে নির্ধারণ করা হবে।
+      </p>
+    </section>
+
+    <h3 class="section-title">সফটওয়্যারের অন্তর্ভুক্ত ফিচারসমূহ</h3>
+    <section class="feature-grid">
+      <div class="feature">
+        <strong>দোকান, গুদাম ও ইউজার ব্যবস্থাপনা</strong>
+        <span>দোকানভিত্তিক হিসাব, গুদামভিত্তিক স্টক, পণ্য স্থানান্তর এবং ইউজারের ভূমিকা/অনুমতি।</span>
+      </div>
+      <div class="feature">
+        <strong>পণ্য, কাস্টমার ও সাপ্লায়ার সেটআপ</strong>
+        <span>পণ্যের কোড, ক্যাটাগরি, ব্র্যান্ড, ইউনিট, ক্রয়মূল্য এবং যোগাযোগের তথ্য ব্যবস্থাপনা।</span>
+      </div>
+      <div class="feature">
+        <strong>ক্রয় ও সাপ্লায়ার হিসাব</strong>
+        <span>ক্রয় চালান, গুদাম/দোকানে স্টক গ্রহণ, সাপ্লায়ার রিটার্ন, পেমেন্ট ও লেজার।</span>
+      </div>
+      <div class="feature">
+        <strong>বিক্রয় ও কাস্টমার রিটার্ন</strong>
+        <span>বিক্রয় মেমো, ছাড়, পেমেন্ট/বাকি, আগের বিলের বিপরীতে পণ্য ফেরত এবং মেমো প্রিন্ট।</span>
+      </div>
+      <div class="feature">
+        <strong>কোটেশন তৈরি</strong>
+        <span>কাস্টমার বা ওয়াক-ইন/করপোরেট ক্লায়েন্টের জন্য কোটেশন তৈরি, প্রিন্ট ও বিক্রয়ে রূপান্তর।</span>
+      </div>
+      <div class="feature">
+        <strong>ওয়ারেন্টি ও সার্ভিস রেকর্ড</strong>
+        <span>ওয়ারেন্টি দাবি এবং সার্ভিসে থাকা পণ্যের তথ্য নথিভুক্ত ও অনুসরণ।</span>
+      </div>
+      <div class="feature">
+        <strong>রিপোর্ট ও লেজার</strong>
+        <span>বিক্রয়, ক্রয়, স্টক মুভমেন্ট, কাস্টমার/সাপ্লায়ার লেজার এবং FIFO-ভিত্তিক মোট লাভ রিপোর্ট।</span>
+      </div>
+      <div class="feature">
+        <strong>বাংলা ইন্টারফেস ও প্রিন্ট</strong>
+        <span>বাংলা UI, প্রয়োজনীয় সাফল্য/ত্রুটি বার্তা, রিপোর্ট ও মেমো প্রিন্ট/PDF করার সুবিধা।</span>
+      </div>
+    </section>
+
+    <h3 class="section-title">পূর্ববর্তী কাজের রেফারেন্স</h3>
+    <ul class="reference-grid" aria-label="পূর্ববর্তী কাজের রেফারেন্স">
+      <li>মেসার্স মদিনা ট্রেডার্স</li>
+      <li>মেসার্স রামপুর চিড়া, মুড়ি মিল, মেসার্স মা অটো ডাল মিল ও সূর্য মেজর ফ্লাওয়ার মিল</li>
+      <li>মেসার্স আদর্শ রাইচ এজেন্সি</li>
+      <li>মেসার্স জাভেদ রাইস এজেন্সি</li>
+      <li>মেসার্স নাসির এন্টারপ্রাইজ (রূপচাঁদা তেলের ডিলার)</li>
+      <li>রূপসী বাংলা বাণিজ্যালয়</li>
+      <li>জাবেদ অ্যান্ড ব্রাদার্স</li>
+      <li>মেসার্স মাহবুবুল হক</li>
+      <li>মেসার্স বসর এন্ড সন্স</li>
+    </ul>
+
+    <h3 class="section-title">প্রকল্প মূল্য ও পেমেন্ট</h3>
+    <table class="price-table">
+      <thead>
+        <tr><th>বিবরণ</th><th class="amount">মূল্য</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>উপরের নির্ধারিত ফিচারসমূহসহ ইলেকট্রিক শপ ম্যানেজমেন্ট সফটওয়্যার</td>
+          <td class="amount">৳ ৬০,০০০</td>
+        </tr>
+        <tr class="total-row">
+          <td>সর্বমোট প্রকল্প মূল্য</td>
+          <td class="amount">৳ ৬০,০০০</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="payment-table" style="margin-top: 10px">
+      <thead>
+        <tr><th>কিস্তি</th><th>পরিশোধের ধাপ</th><th class="amount">শতাংশ</th><th class="amount">পরিমাণ</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>প্রথম পেমেন্ট</td>
+          <td>কাজ শুরু করার সময় অগ্রিম</td>
+          <td class="amount">৬০%</td>
+          <td class="amount">৳ ৩৬,০০০</td>
+        </tr>
+        <tr>
+          <td>চূড়ান্ত পেমেন্ট</td>
+          <td>কাজ সম্পন্ন, প্রদর্শন/যাচাই এবং হস্তান্তরের সময়</td>
+          <td class="amount">৪০%</td>
+          <td class="amount">৳ ২৪,০০০</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="maintenance">
+      <div><strong>মাসিক মেইনটেন্যান্স ফি</strong><br>সফটওয়্যার চালু হওয়ার পর থেকে; নতুন বড় ফিচার/পরিবর্তনের কাজ আলাদা হিসাব হবে।</div>
+      <div class="amount">৳ ১,৫০০ / মাস</div>
+    </div>
+
+    <h3 class="section-title">তথ্য গোপনীয়তা ও সার্ভার</h3>
+    <div class="security-note">
+      <strong>আপনার ব্যবসার গোপন হিসাব কোনো উন্মুক্ত পাবলিক পেজে প্রকাশ করা হবে না।</strong>
+      <p>
+        সফটওয়্যারটি নির্দিষ্ট VPS/ইন-হাউস ব্যবস্থায় স্থাপন করা হবে। লগইন ও নির্ধারিত
+        ইউজার-অনুমতির মাধ্যমেই তথ্য দেখা ও কাজ করা যাবে; অন্য কোনো ক্লায়েন্ট বা দোকানের
+        হিসাব অনুমতি ছাড়া দেখা যাবে না। VPS ইন্টারনেট-সংযুক্ত হতে পারে, তাই সার্ভার অ্যাক্সেস,
+        HTTPS, firewall ও backup-এর বাস্তব কনফিগারেশন হোস্টিং পরিবেশ এবং চুক্তিবদ্ধ
+        মেইনটেন্যান্সের আওতায় নির্ধারিত হবে।
+      </p>
+    </div>
+
+    <h3 class="section-title">প্রযুক্তি ও শর্তাবলি</h3>
+    <ul class="terms">
+      <li><strong>প্রযুক্তি:</strong> Backend PHP 8 ও MySQL 8; Frontend React, Vite ও Tailwind CSS।</li>
+      <li>VPS, ডোমেইন, SMS gateway/বার্তা চার্জ এবং তৃতীয়-পক্ষের লাইসেন্স/সাবস্ক্রিপশন ফি প্রকল্প মূল্যের অন্তর্ভুক্ত নয়, যদি আলাদাভাবে লিখিতভাবে উল্লেখ না থাকে।</li>
+      <li>মাসিক মেইনটেন্যান্সে নিয়মিত প্রযুক্তিগত সহায়তা ও বিদ্যমান ফিচারের ছোটখাটো ত্রুটি সংশোধন অন্তর্ভুক্ত; নতুন মডিউল বা বড় পরিবর্তনের মূল্য আলাদা সম্মতিতে নির্ধারিত হবে।</li>
+      <li>চূড়ান্ত ফিচার তালিকা, কাজের সময়সূচি ও হস্তান্তরের তারিখ দুই পক্ষের আলোচনায় নিশ্চিত হবে।</li>
+    </ul>
+
+    <p style="margin: 16px 0 0">
+      প্রস্তাবটি গ্রহণযোগ্য হলে অনুগ্রহ করে নিচে অনুমোদন প্রদান করুন। আপনার প্রতিষ্ঠানের
+      কাজকে আরও সুশৃঙ্খল ও হিসাবনির্ভর করতে আমরা আন্তরিকভাবে কাজ করব।
+    </p>
+
+    <section class="signatures">
+      <div class="signature">সফটওয়্যার ডেভেলপার / প্রস্তাবদাতা<br>Imam Hossain · A2 Technologies<br>01771636662 (WhatsApp)</div>
+      <div class="signature">গ্রাহকের অনুমোদিত স্বাক্ষর<br>নাম: ____________________ · তারিখ: __________</div>
+    </section>
+
+    <footer class="footer">
+      মেসার্স মিতালী রেডিও ইলেকট্রিক · ফেনী · এই মূল্য প্রস্তাবের শর্তাবলি উভয় পক্ষের সম্মতিতে চূড়ান্ত হবে।
+    </footer>
+  </main>
+</body>
+</html>

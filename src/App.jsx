@@ -388,7 +388,7 @@ const DASHBOARD_TABS = [
     modules: [
       { key: "sales-report", title: "বিক্রয় রিপোর্ট", detail: "বিল খুঁজুন, হিসাব দেখুন ও মেমো পুনরায় প্রিন্ট করুন", icon: BarChart3 },
       { key: "purchase-report", title: "ক্রয় / চালান রিপোর্ট", detail: "তারিখ, সাপ্লায়ার ও চালান অনুযায়ী ক্রয় দেখুন", icon: Receipt },
-      { title: "লাভ-ক্ষতি", detail: "ব্যবসার আয়-ব্যয়ের সারাংশ", icon: Activity },
+      { key: "profit-loss", title: "লাভ-ক্ষতি", detail: "বিক্রয়, ফেরত ও FIFO ক্রয়মূল্য থেকে মোট লাভ দেখুন", icon: Activity },
       { key: "customer-ledger", title: "কাস্টমার লেজার", detail: "কাস্টমারের বাকি ও তারিখভিত্তিক লেনদেন দেখুন ও প্রিন্ট করুন", icon: ContactRound },
       { key: "supplier-ledger", title: "সাপ্লায়ার লেজার", detail: "সাপ্লায়ারের ক্রয়, রিটার্ন, পেমেন্ট ও বকেয়া দেখুন ও প্রিন্ট করুন", icon: Truck },
       { key: "stock-report", title: "স্টক রিপোর্ট", detail: "তারিখভিত্তিক মজুত, ক্রয়, বিক্রয় ও সমন্বয়", icon: FileText },
@@ -5969,6 +5969,155 @@ function SupplierLedgerPanel({ token, shopId, shop, onClose, showToast }) {
   );
 }
 
+function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const [filters, setFilters] = useState({
+    date_from: `${today.slice(0, 7)}-01`,
+    date_to: today,
+    sale_source: "",
+    report_type: "memo",
+  });
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  async function loadReport(event) {
+    if (event) event.preventDefault();
+    setLoading(true);
+    try {
+      const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ""));
+      const response = await apiRequest(`/reports/profit-loss.php?${query.toString()}`, { token, shopId });
+      setReport(response.data);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadReport();
+  }, [token, shopId]);
+
+  const formatReportDate = (value) => new Intl.DateTimeFormat("bn-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+    numberingSystem: "latn",
+  }).format(new Date(`${value}T00:00:00Z`));
+
+  return (
+    <div className="product-modal-backdrop stock-report-backdrop">
+      <section aria-labelledby="profit-loss-title" aria-modal="true" className="product-modal stock-report-modal profit-loss-modal" role="dialog">
+        <header className="product-modal-header no-print">
+          <span className="product-modal-icon"><Activity size={22} /></span>
+          <div><h2 id="profit-loss-title">লাভ-ক্ষতি</h2><p>মেমো, প্রোডাক্ট বা কাস্টমার অনুযায়ী বিক্রয় ও FIFO ক্রয়মূল্যের মোট লাভ দেখুন।</p></div>
+          <button aria-label="লাভ-ক্ষতি রিপোর্ট বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        <form className="sales-report-filters no-print" onSubmit={loadReport}>
+          <label><span>বিক্রয়ের তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
+          <label><span>বিক্রয়ের তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
+          <label><span>রিপোর্টের ধরন</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, report_type: event.target.value }))} options={[{ value: "memo", label: "মেমো প্রতি" }, { value: "product", label: "প্রোডাক্ট প্রতি" }, { value: "customer", label: "কাস্টমার প্রতি" }]} placeholder="রিপোর্টের ধরন বাছুন" value={filters.report_type} /></label>
+          <label><span>বিক্রয়ের স্থান</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, sale_source: event.target.value }))} options={[{ value: "", label: "সব স্থান" }, { value: "shop", label: "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="দোকান/গুদাম বাছুন" value={filters.sale_source} /></label>
+          <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
+          <button className="user-action-button" disabled={!report?.rows.length} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+        </form>
+        <div className="stock-report-print-heading profit-loss-print-heading">
+          <ShopPrintHeader shop={shop} />
+          <span>লাভ-ক্ষতি রিপোর্ট · {report?.report_type === "product" ? "প্রোডাক্ট প্রতি" : report?.report_type === "customer" ? "কাস্টমার প্রতি" : "মেমো প্রতি"} · {report?.date_from ? formatReportDate(report.date_from) : filters.date_from} থেকে {report?.date_to ? formatReportDate(report.date_to) : filters.date_to}</span>
+          {report?.sale_source ? <small>বিক্রয়ের স্থান: {report.sale_source === "warehouse" ? "গুদাম" : "দোকান"}</small> : null}
+        </div>
+        {report ? (
+          <>
+            <div className="sales-report-summary profit-loss-summary">
+              <div><span>মোট বিল</span><strong>{numberFormatter.format(report.summary.bill_count)}টি</strong></div>
+              <div><span>মোট বিক্রয়</span><strong>৳ {formatMoney(report.summary.sales)}</strong></div>
+              <div><span>ছাড়</span><strong>৳ {formatMoney(report.summary.discount)}</strong></div>
+              <div><span>বিলে রিটার্ন</span><strong>৳ {formatMoney(report.summary.returns)}</strong></div>
+              <div><span>নিট বিক্রয়</span><strong>৳ {formatMoney(report.summary.net_sales)}</strong></div>
+              <div><span>বিক্রীত পণ্যের ক্রয়মূল্য</span><strong>৳ {formatMoney(report.summary.cost_of_goods_sold)}</strong></div>
+              <div className="profit-loss-total"><span>মোট লাভ</span><strong>৳ {formatMoney(report.summary.gross_profit)}</strong></div>
+            </div>
+            <p className="profit-loss-notice">
+              এটি পণ্য বিক্রির মোট লাভ; দোকানভাড়া, বেতনসহ পরিচালন ব্যয় এখানে অন্তর্ভুক্ত নয়।
+              তারিখের পরিসরটি বিক্রয় মেমোর তারিখ অনুযায়ী; নির্বাচিত মেমোগুলোর বিপরীতে নথিভুক্ত সব রিটার্ন ধরা হয়েছে।
+            </p>
+            {report.summary.un_costed_items > 0 ? (
+              <p className="sales-report-limit">
+                সতর্কতা: {numberFormatter.format(report.summary.un_costed_items)}টি পণ্যের FIFO ক্রয়মূল্য পাওয়া যায়নি; মোট লাভ আংশিক।
+              </p>
+            ) : null}
+            {report.truncated ? <p className="sales-report-limit">প্রদর্শিত সীমা {numberFormatter.format(report.limit)}টি {report.report_type === "memo" ? "বিল" : report.report_type === "product" ? "প্রোডাক্ট" : "কাস্টমার"}। ছোট সময়সীমা নির্বাচন করে আবার দেখুন।</p> : null}
+            <div className="sales-report-table-wrap">
+              <table className={`sales-report-table profit-loss-table${report.report_type === "product" ? " profit-loss-product-table" : report.report_type === "customer" ? " profit-loss-customer-table" : ""}`}>
+                <thead>
+                  {report.report_type === "product" ? (
+                    <tr><th>প্রোডাক্ট</th><th>বিক্রিত পরিমাণ</th><th>ফেরত পরিমাণ</th><th>বিক্রয়</th><th>ছাড়</th><th>রিটার্ন</th><th>নিট বিক্রয়</th><th>পণ্যের ক্রয়মূল্য</th><th>মোট লাভ</th></tr>
+                  ) : report.report_type === "customer" ? (
+                    <tr><th>কাস্টমার</th><th>মোট বিল</th><th>বিক্রয়</th><th>ছাড়</th><th>রিটার্ন</th><th>নিট বিক্রয়</th><th>পণ্যের ক্রয়মূল্য</th><th>মোট লাভ</th></tr>
+                  ) : (
+                    <tr><th>তারিখ</th><th>মেমো / কাস্টমার</th><th>স্থান</th><th>বিক্রয়</th><th>ছাড়</th><th>রিটার্ন</th><th>নিট বিক্রয়</th><th>পণ্যের ক্রয়মূল্য</th><th>মোট লাভ</th></tr>
+                  )}
+                </thead>
+                <tbody>
+                  {report.rows.map((row) => (
+                    <tr key={row.id}>
+                      {report.report_type === "product" ? (
+                        <>
+                          <td><strong>{row.label}</strong></td>
+                          <td>{numberFormatter.format(row.quantity)}</td>
+                          <td>{numberFormatter.format(row.returned_quantity)}</td>
+                        </>
+                      ) : report.report_type === "customer" ? (
+                        <>
+                          <td><strong>{row.label}</strong></td>
+                          <td>{numberFormatter.format(row.bill_count)}টি</td>
+                        </>
+                      ) : (
+                        <>
+                          <td>{formatReportDate(row.sale_date)}</td>
+                          <td><strong>{row.invoice_number}</strong><br />{row.customer_name}</td>
+                          <td>{row.sale_source === "warehouse" ? "গুদাম" : "দোকান"}</td>
+                        </>
+                      )}
+                      <td>৳ {formatMoney(row.sales)}</td>
+                      <td>৳ {formatMoney(row.discount)}</td>
+                      <td>৳ {formatMoney(row.returns)}</td>
+                      <td>৳ {formatMoney(row.net_sales)}</td>
+                      <td>৳ {formatMoney(row.cost_of_goods_sold)}{row.un_costed_items > 0 ? <small className="profit-loss-cost-warning">ক্রয়মূল্য অসম্পূর্ণ</small> : null}</td>
+                      <td><strong>৳ {formatMoney(row.gross_profit)}</strong></td>
+                    </tr>
+                  ))}
+                  {report.rows.length === 0 ? <tr><td colSpan={report.report_type === "customer" ? 8 : 9}>নির্বাচিত সময়ে কোনো বিক্রয় নেই।</td></tr> : null}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th colSpan={report.report_type === "customer" ? 2 : 3}>
+                      মোট · {report.report_type === "product"
+                        ? `${numberFormatter.format(report.truncated ? report.limit : report.group_count)}${report.truncated ? "+" : ""}টি প্রোডাক্ট`
+                        : report.report_type === "customer"
+                          ? `${numberFormatter.format(report.truncated ? report.limit : report.group_count)}${report.truncated ? "+" : ""} জন কাস্টমার`
+                          : `${numberFormatter.format(report.summary.bill_count)}টি বিল`}
+                    </th>
+                    <td>৳ {formatMoney(report.summary.sales)}</td>
+                    <td>৳ {formatMoney(report.summary.discount)}</td>
+                    <td>৳ {formatMoney(report.summary.returns)}</td>
+                    <td>৳ {formatMoney(report.summary.net_sales)}</td>
+                    <td>৳ {formatMoney(report.summary.cost_of_goods_sold)}</td>
+                    <td>৳ {formatMoney(report.summary.gross_profit)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </>
+        ) : (
+          <div className="user-list-empty">{loading ? <><span className="button-spinner" /> রিপোর্ট তৈরি হচ্ছে...</> : "রিপোর্ট দেখতে তারিখ নির্বাচন করুন।"}</div>
+        )}
+      </section>
+    </div>
+  );
+}
+
 function SalesReportPanel({ token, shopId, shop, onClose, onChanged, showToast, canEdit, canDelete }) {
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
@@ -7364,6 +7513,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
   const [showSalesReport, setShowSalesReport] = useState(false);
   const [showCustomerLedger, setShowCustomerLedger] = useState(false);
   const [showSupplierLedger, setShowSupplierLedger] = useState(false);
+  const [showProfitLoss, setShowProfitLoss] = useState(false);
   const [showPurchaseReport, setShowPurchaseReport] = useState(false);
   const [showWarehouseStock, setShowWarehouseStock] = useState(false);
   const [showWarehouseTransfer, setShowWarehouseTransfer] = useState(false);
@@ -7640,6 +7790,10 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       setShowSupplierLedger(true);
       return;
     }
+    if (module.key === "profit-loss") {
+      setShowProfitLoss(true);
+      return;
+    }
     if (module.key === "purchase-report") {
       setShowPurchaseReport(true);
       return;
@@ -7684,6 +7838,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       "sales-report": ["total_sales", "বিল"],
       "customer-ledger": ["total_customers", "কাস্টমার"],
       "supplier-ledger": ["total_suppliers", "সাপ্লায়ার"],
+      "profit-loss": ["total_sales", "বিল"],
       "purchase-report": ["total_purchases", "বিল"],
       "stock-report": ["total_products", "পণ্য"],
       "warehouse-stock": ["total_warehouse_stock_items", "স্টক আইটেম"],
@@ -7717,6 +7872,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
     "sales-return",
     "sales-report",
     "supplier-ledger",
+    "profit-loss",
     "purchase-report",
     "stock-report",
     "warehouse-stock",
@@ -7900,6 +8056,15 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       {showSupplierLedger ? (
         <SupplierLedgerPanel
           onClose={() => setShowSupplierLedger(false)}
+          showToast={showToast}
+          shop={activeShop}
+          shopId={selectedShopId}
+          token={token}
+        />
+      ) : null}
+      {showProfitLoss ? (
+        <ProfitLossPanel
+          onClose={() => setShowProfitLoss(false)}
           showToast={showToast}
           shop={activeShop}
           shopId={selectedShopId}
