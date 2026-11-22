@@ -3456,12 +3456,16 @@ button {
 
 .sales-report-summary span {
   color: #617166;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .sales-report-summary strong {
   color: #236d46;
-  font-size: 15px;
+  font-size: 16px;
+}
+
+.report-print-footer {
+  display: none;
 }
 
 .sales-report-table-wrap {
@@ -3476,7 +3480,7 @@ button {
   border-collapse: separate;
   border-spacing: 0;
   color: #34483a;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .sales-report-table th,
@@ -3500,7 +3504,7 @@ button {
   border-top: 1px solid #e4ebe5;
   background: #eff6f0;
   color: #355641;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -3534,6 +3538,52 @@ button {
 
 .profit-loss-modal {
   width: min(1360px, 100%);
+}
+
+.outstanding-report-modal {
+  width: min(1120px, 100%);
+}
+
+.outstanding-report-tools {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 14px 18px 10px;
+}
+
+.outstanding-report-tools .product-list-search {
+  display: grid;
+  gap: 5px;
+}
+
+.outstanding-report-tools .product-list-search > span {
+  color: #43574a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.outstanding-report-tools button {
+  min-height: 40px;
+}
+
+.outstanding-report-print-heading {
+  display: none;
+}
+
+.outstanding-report-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: 4px;
+}
+
+.outstanding-report-table {
+  min-width: 760px;
+}
+
+.outstanding-report-table td:last-child,
+.outstanding-report-table tfoot td {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .customer-ledger-print-heading {
@@ -3581,11 +3631,16 @@ button {
 }
 
 .profit-loss-table {
-  min-width: 1120px;
+  min-width: 1240px;
 }
 
-.profit-loss-table td:nth-child(n + 4),
-.profit-loss-table tfoot td {
+.report-end-footer {
+  color: #647568;
+  font-weight: 600;
+  text-align: center !important;
+}
+
+.profit-loss-table td:nth-child(n + 4) {
   text-align: right;
   white-space: nowrap;
 }
@@ -3616,11 +3671,17 @@ button {
 }
 
 .customer-ledger-table td:nth-child(n + 4),
-.customer-ledger-table tfoot td,
 .supplier-ledger-table td:nth-child(n + 4),
 .supplier-ledger-table tfoot td {
   text-align: right;
   white-space: nowrap;
+}
+
+.ledger-caption {
+  margin: 6px 12px 0;
+  color: #647568;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .customer-ledger-opening {
@@ -3742,12 +3803,12 @@ button {
 
 .purchase-report-summary span {
   color: #68766d;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .purchase-report-summary strong {
   color: #236d46;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .stock-report-filters label {
@@ -3883,7 +3944,7 @@ button {
   border-collapse: separate;
   border-spacing: 0;
   color: #2f4035;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .stock-report-table th,
@@ -3908,7 +3969,7 @@ button {
   border-top: 1px solid #e8eee8;
   background: #f0f7f1;
   color: #284b35;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -3948,7 +4009,7 @@ button {
   border-collapse: separate;
   border-spacing: 0;
   color: #334138;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .purchase-report-table th,
@@ -3974,7 +4035,7 @@ button {
   border-top: 1px solid #e8eee8;
   background: #f0f7f1;
   color: #355641;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .purchase-report-table tbody tr:nth-child(even) {
@@ -4084,6 +4145,16 @@ button {
     padding: 10px 12px 0;
   }
 
+  .outstanding-report-tools {
+    grid-template-columns: 1fr auto;
+    padding: 12px;
+  }
+
+  .outstanding-report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 12px 0;
+  }
+
   .profit-loss-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 10px 12px 0;
@@ -4101,6 +4172,8 @@ button {
 
   .stock-report-modal,
   .stock-report-modal *,
+  .product-setup-modal,
+  .product-setup-modal *,
   .sales-report-modal,
   .sales-report-modal *,
   .purchase-report-modal,
@@ -4109,16 +4182,20 @@ button {
   .customer-ledger-modal *,
   .supplier-ledger-modal,
   .supplier-ledger-modal *,
+  .outstanding-report-modal,
+  .outstanding-report-modal *,
   .profit-loss-modal,
   .profit-loss-modal * {
     visibility: visible !important;
   }
 
   .stock-report-modal,
+  .product-setup-modal,
   .sales-report-modal,
   .purchase-report-modal,
   .customer-ledger-modal,
   .supplier-ledger-modal,
+  .outstanding-report-modal,
   .profit-loss-modal {
     position: absolute;
     inset: 0;
@@ -4130,8 +4207,30 @@ button {
     page: stock-report;
   }
 
+  .product-modal-backdrop:has(.product-setup-modal) {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+
+  .product-setup-modal {
+    inset: 0;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    page: product-setup;
+  }
+
   .stock-report-modal .product-modal-header,
   .stock-report-filters,
+  .product-setup-modal > .product-modal-header,
+  .product-setup-modal > .user-list-content,
   .sales-report-modal .product-modal-header,
   .sales-report-filters,
   .purchase-report-modal .product-modal-header,
@@ -4140,9 +4239,71 @@ button {
   .customer-ledger-modal .sales-report-filters,
   .supplier-ledger-modal .product-modal-header,
   .supplier-ledger-modal .sales-report-filters,
+  .outstanding-report-modal .product-modal-header,
+  .outstanding-report-tools,
   .profit-loss-modal .product-modal-header,
   .profit-loss-modal .sales-report-filters {
     display: none !important;
+  }
+
+  .product-setup-print-content {
+    display: block !important;
+  }
+
+  .product-setup-print-heading {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  .product-setup-print-heading > strong {
+    color: #203629;
+    font-size: 15px;
+  }
+
+  .product-setup-print-heading > small,
+  .product-setup-print-heading > span {
+    color: #526357;
+    font-size: 10px;
+  }
+
+  .product-setup-print-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    border-collapse: collapse;
+    font-size: 9px;
+  }
+
+  .product-setup-print-table thead {
+    display: table-header-group;
+  }
+
+  .product-setup-print-table th,
+  .product-setup-print-table td {
+    padding: 5px 6px;
+    border: 1px solid #dfe7e0;
+    white-space: normal;
+  }
+
+  .product-setup-print-table th {
+    position: static;
+    background: #f0f7f1;
+    color: #34483a;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .product-setup-print-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page product-setup {
+    size: landscape;
+    margin: 10mm;
   }
 
   .stock-report-print-heading {
@@ -4169,6 +4330,23 @@ button {
     display: grid;
   }
 
+  .outstanding-report-print-heading {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .outstanding-report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 0 8px;
+  }
+
+  .outstanding-report-table {
+    min-width: 0;
+  }
+
   .profit-loss-print-heading {
     display: grid;
   }
@@ -4193,11 +4371,11 @@ button {
   }
 
   .profit-loss-summary span {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .profit-loss-summary strong {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .profit-loss-notice {
@@ -4216,7 +4394,7 @@ button {
 
   .profit-loss-table {
     min-width: 0;
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .profit-loss-table th,
@@ -4233,11 +4411,11 @@ button {
   }
 
   .sales-report-summary span {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .sales-report-summary strong {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .sales-report-table-wrap {
@@ -4246,9 +4424,20 @@ button {
     padding: 0;
   }
 
+  .report-print-footer {
+    display: block;
+    margin-top: 10px;
+    padding-top: 6px;
+    border-top: 1px solid #d5ddd7;
+    color: #34483a;
+    font-size: 10px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
   .sales-report-table {
     min-width: 0;
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .sales-report-table th,
@@ -4263,7 +4452,7 @@ button {
 
   .purchase-report-table {
     min-width: 0;
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .purchase-report-table th,
@@ -4307,7 +4496,7 @@ button {
 
   .stock-report-table {
     min-width: 0;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .stock-report-table th,
@@ -4318,7 +4507,7 @@ button {
 
   .stock-report-table thead th {
     position: static;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   @page stock-report {
@@ -5494,6 +5683,18 @@ button {
   align-items: end;
   gap: 12px;
   margin-bottom: 14px;
+}
+
+.product-list-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.product-setup-print-content {
+  display: none;
 }
 
 .product-list-search {

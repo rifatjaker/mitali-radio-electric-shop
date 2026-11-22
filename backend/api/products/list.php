@@ -66,6 +66,18 @@ try {
         $statement->execute(['shop_id' => $shopId]);
     }
     $products = $statement->fetchAll();
+    $referenceFlags = setupReferenceFlags($pdo, [
+        'purchase_items' => ['has_transactions'],
+        'sales' => ['has_transactions'],
+        'sale_items' => ['has_transactions'],
+        'sales_items' => ['has_transactions'],
+        'warranty_items' => ['has_transactions'],
+        'supplier_return_items' => ['has_transactions'],
+        'stock_adjustments' => ['has_transactions'],
+        'warehouse_stock' => ['has_transactions', 'has_warehouse_stock'],
+        'warehouse_stock_transfer_items' => ['has_transactions'],
+        'stock_cost_layers' => ['has_transactions'],
+    ], array_column($products, 'id'));
     foreach ($products as &$product) {
         $product['id'] = (int) $product['id'];
         if (array_key_exists('available_stock', $product)) {
@@ -73,13 +85,8 @@ try {
         }
         $product['tracks_serial_number'] = (bool) $product['tracks_serial_number'];
         $productId = $product['id'];
-        $product['has_transactions'] = setupReferenceExists(
-            $pdo,
-            ['purchase_items', 'sales', 'sale_items', 'sales_items', 'warranty_items'],
-            'product_id',
-            $productId,
-        ) || setupForeignKeyReferenceExists($pdo, 'products', $productId);
-        $product['has_warehouse_stock'] = setupReferenceExists($pdo, ['warehouse_stock'], 'product_id', $productId);
+        $product['has_transactions'] = isset($referenceFlags['has_transactions'][$productId]);
+        $product['has_warehouse_stock'] = isset($referenceFlags['has_warehouse_stock'][$productId]);
         $product['can_delete'] = !$product['has_transactions']
             && !$product['has_warehouse_stock']
             && (float) $product['current_stock'] <= 0;

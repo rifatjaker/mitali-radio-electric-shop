@@ -51,11 +51,13 @@ try {
             FROM purchase_items pi
             INNER JOIN purchase_bills pb ON pb.id = pi.purchase_id
             WHERE pb.shop_id = :purchase_shop_id AND pb.destination_type = \'shop\'
+              AND pb.purchase_date >= :purchase_movement_start
             UNION ALL
             SELECT si.product_id, s.sale_date, 0, si.quantity, 0, 0, 0, 0
             FROM sale_items si
             INNER JOIN sales s ON s.id = si.sale_id
             WHERE s.shop_id = :sale_shop_id AND s.sale_source = \'shop\'
+              AND s.sale_date >= :sale_movement_start
             UNION ALL
             SELECT si.product_id, sr.return_date, 0, 0, sr.quantity, 0, 0, 0
             FROM sale_returns sr
@@ -64,20 +66,24 @@ try {
             INNER JOIN sales original_sale ON original_sale.id = si.sale_id
             WHERE s.shop_id = :customer_return_shop_id
               AND original_sale.sale_source = \'shop\'
+              AND sr.return_date >= :customer_return_movement_start
             UNION ALL
             SELECT sri.product_id, sr.return_date, 0, 0, 0, sri.quantity, 0, 0
             FROM supplier_return_items sri
             INNER JOIN supplier_returns sr ON sr.id = sri.supplier_return_id
             WHERE sr.shop_id = :supplier_return_shop_id
+              AND sr.return_date >= :supplier_return_movement_start
             UNION ALL
             SELECT sa.product_id, sa.adjustment_date, 0, 0, 0, 0, sa.quantity, 0
             FROM stock_adjustments sa
             WHERE sa.shop_id = :damage_shop_id AND sa.adjustment_type = \'damage\'
+              AND sa.adjustment_date >= :damage_movement_start
             UNION ALL
             SELECT wsti.product_id, wst.transfer_date, 0, 0, 0, 0, 0, wsti.quantity
             FROM warehouse_stock_transfer_items wsti
             INNER JOIN warehouse_stock_transfers wst ON wst.id = wsti.transfer_id
             WHERE wst.shop_id = :transfer_shop_id
+              AND wst.transfer_date >= :transfer_movement_start
         ),
         totals AS (
             SELECT product_id,
@@ -123,11 +129,17 @@ try {
     $searchPattern = '%' . $search . '%';
     $statement->execute([
         'purchase_shop_id' => $shopId,
+        'purchase_movement_start' => $dateFrom,
         'sale_shop_id' => $shopId,
+        'sale_movement_start' => $dateFrom,
         'customer_return_shop_id' => $shopId,
+        'customer_return_movement_start' => $dateFrom,
         'supplier_return_shop_id' => $shopId,
+        'supplier_return_movement_start' => $dateFrom,
         'damage_shop_id' => $shopId,
+        'damage_movement_start' => $dateFrom,
         'transfer_shop_id' => $shopId,
+        'transfer_movement_start' => $dateFrom,
         'opening_start' => $dateFrom,
         'period_start' => $dateFrom,
         'period_end' => $dateTo,

@@ -39,6 +39,58 @@ function setupReferenceExists(PDO $pdo, array $tableColumns, string $column, int
     return false;
 }
 
+function setupReferenceFlags(PDO $pdo, array $tableFlags, array $recordIds): array
+{
+    $ids = [];
+    foreach ($recordIds as $recordId) {
+        $id = (int) $recordId;
+        if ($id > 0) {
+            $ids[$id] = $id;
+        }
+    }
+
+    $flags = [];
+    foreach ($tableFlags as $table => $flagNames) {
+        if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)) {
+            throw new InvalidArgumentException('Invalid table name.');
+        }
+        foreach ($flagNames as $flagName) {
+            $flags[$flagName] = [];
+        }
+    }
+    if ($ids === []) {
+        return $flags;
+    }
+
+    $existingTables = array_fill_keys($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN), true);
+    $tablesWithProductId = [];
+    foreach (array_keys($tableFlags) as $table) {
+        if (!isset($existingTables[$table])) {
+            continue;
+        }
+        $columns = $pdo->query("SHOW COLUMNS FROM `{$table}`")->fetchAll(PDO::FETCH_COLUMN);
+        $tablesWithProductId[$table] = in_array('product_id', $columns, true);
+    }
+
+    $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+    foreach ($tableFlags as $table => $flagNames) {
+        if (empty($tablesWithProductId[$table])) {
+            continue;
+        }
+        $statement = $pdo->prepare(
+            "SELECT DISTINCT `product_id` FROM `{$table}` WHERE `product_id` IN ({$placeholders})"
+        );
+        $statement->execute(array_values($ids));
+        while (($productId = $statement->fetchColumn()) !== false) {
+            foreach ($flagNames as $flagName) {
+                $flags[$flagName][(int) $productId] = true;
+            }
+        }
+    }
+
+    return $flags;
+}
+
 function setupForeignKeyReferenceExists(PDO $pdo, string $parentTable, int $recordId): bool
 {
     $references = [

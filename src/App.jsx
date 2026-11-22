@@ -53,6 +53,27 @@ const moneyFormatter = new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+const reportMoneyFormatter = new Intl.NumberFormat("bn-BD", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  numberingSystem: "beng",
+});
+const reportCountFormatter = new Intl.NumberFormat("bn-BD", {
+  maximumFractionDigits: 3,
+  numberingSystem: "beng",
+});
+const reportPrintDateFormatter = new Intl.DateTimeFormat("bn-BD", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  numberingSystem: "beng",
+});
+const reportPrintTimeFormatter = new Intl.DateTimeFormat("bn-BD", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  numberingSystem: "beng",
+});
 const numberFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 3,
 });
@@ -77,6 +98,11 @@ function ShopPrintHeader({ shop, className = "" }) {
 function formatMoney(value) {
   const amount = Number(value);
   return moneyFormatter.format(Number.isFinite(amount) ? amount : 0);
+}
+
+function formatReportMoney(value) {
+  const amount = Number(value);
+  return reportMoneyFormatter.format(Number.isFinite(amount) ? amount : 0);
 }
 
 function promptDeletionReason(recordLabel, showToast) {
@@ -390,7 +416,9 @@ const DASHBOARD_TABS = [
       { key: "purchase-report", title: "ক্রয় / চালান রিপোর্ট", detail: "তারিখ, সাপ্লায়ার ও চালান অনুযায়ী ক্রয় দেখুন", icon: Receipt },
       { key: "profit-loss", title: "লাভ-ক্ষতি", detail: "বিক্রয়, ফেরত ও FIFO ক্রয়মূল্য থেকে মোট লাভ দেখুন", icon: Activity },
       { key: "customer-ledger", title: "কাস্টমার লেজার", detail: "কাস্টমারের বাকি ও তারিখভিত্তিক লেনদেন দেখুন ও প্রিন্ট করুন", icon: ContactRound },
+      { key: "customer-due-list", title: "কাস্টমার বকেয়া তালিকা", detail: "যেসব কাস্টমারের কাছে টাকা পাওনা আছে, তালিকা ও মোট বকেয়া দেখুন", icon: Users },
       { key: "supplier-ledger", title: "সাপ্লায়ার লেজার", detail: "সাপ্লায়ারের ক্রয়, রিটার্ন, পেমেন্ট ও বকেয়া দেখুন ও প্রিন্ট করুন", icon: Truck },
+      { key: "supplier-payable-list", title: "মহাজন পাওনা তালিকা", detail: "যেসব সাপ্লায়ার/মহাজনকে টাকা দিতে হবে, তালিকা ও মোট পাওনা দেখুন", icon: Wallet },
       { key: "stock-report", title: "স্টক রিপোর্ট", detail: "তারিখভিত্তিক মজুত, ক্রয়, বিক্রয় ও সমন্বয়", icon: FileText },
       { key: "warehouse-stock", title: "গুদাম স্টক রিপোর্ট", detail: "গুদামভিত্তিক মজুত দেখুন ও প্রিন্ট করুন", icon: Boxes },
     ],
@@ -446,6 +474,49 @@ const ELECTRICAL_CATEGORIES = [
   "অন্যান্য",
 ];
 
+const PRODUCT_CATEGORY_KEYWORDS = [
+  ["ইনসুলেশন টেপ ও কেবল টাই", ["insulation tape", "electrical tape", "cable tie", "ইনসুলেশন টেপ", "কেবল টাই"]],
+  ["মাল্টিপ্লাগ ও এক্সটেনশন বোর্ড", ["multiplug", "multi plug", "multi-plug", "extension board", "মাল্টিপ্লাগ", "এক্সটেনশন বোর্ড"]],
+  ["কনডুইট পাইপ ও ফিটিংস", ["conduit", "কনডুইট"]],
+  ["LED ড্রাইভার ও পাওয়ার সাপ্লাই", ["led driver", "power supply", "ড্রাইভার", "পাওয়ার সাপ্লাই"]],
+  ["LED প্যানেল ও ডাউনলাইট", ["led panel", "panel light", "downlight", "down light", "ডাউনলাইট", "প্যানেল লাইট"]],
+  ["টিউব লাইট ও অ্যাক্সেসরিজ", ["tube light", "tubelight", "টিউব লাইট"]],
+  ["MCB ও সার্কিট ব্রেকার", ["mcb", "circuit breaker", "সার্কিট ব্রেকার"]],
+  ["ডিস্ট্রিবিউশন বোর্ড ও বক্স", ["distribution board", "db box", "ডিস্ট্রিবিউশন বোর্ড"]],
+  ["প্লাগ, হোল্ডার ও কানেক্টর", ["plug", "holder", "connector", "প্লাগ", "হোল্ডার", "কানেক্টর"]],
+  ["সুইচ ও সকেট", ["switch", "socket", "সুইচ", "সকেট"]],
+  ["তার ও কেবল", ["wire", "cable", "তার", "কেবল"]],
+  ["ব্যাটারি ও চার্জার", ["battery", "charger", "ব্যাটারি", "চার্জার"]],
+  ["IPS, UPS ও ইনভার্টার", ["ips", "ups", "inverter", "ইনভার্টার"]],
+  ["সোলার প্যানেল ও অ্যাক্সেসরিজ", ["solar", "সোলার"]],
+  ["ভোল্টেজ স্ট্যাবিলাইজার", ["stabilizer", "স্ট্যাবিলাইজার"]],
+  ["মোটর ও পানির পাম্প", ["motor", "water pump", "পাম্প"]],
+  ["ইলেকট্রিক আয়রন ও হিটার", ["iron", "heater", "আয়রন", "হিটার"]],
+  ["ডোরবেল ও কলিং বেল", ["doorbell", "calling bell", "ডোরবেল", "কলিং বেল"]],
+  ["ইলেকট্রিক টুলস", ["electric tool", "drill", "soldering", "টুলস"]],
+  ["রেডিও ও অডিও পণ্য", ["radio", "speaker", "audio", "রেডিও", "স্পিকার"]],
+  ["ফ্যান", ["fan", "ফ্যান"]],
+  ["লাইট ও বাল্ব", ["light", "lightbulb", "lighting", "flashlight", "bulb", "lamp", "লাইট", "বাল্ব"]],
+  ["গৃহস্থালি বৈদ্যুতিক পণ্য", ["home appliance", "household appliance", "গৃহস্থালি"]],
+];
+
+function suggestProductCategory(productName) {
+  const normalizedName = productName.trim().toLocaleLowerCase();
+  for (const [category, keywords] of PRODUCT_CATEGORY_KEYWORDS) {
+    if (keywords.some((keyword) => {
+      const normalizedKeyword = keyword.toLocaleLowerCase();
+      if (/^[a-z0-9 -]+$/i.test(normalizedKeyword)) {
+        const words = normalizedKeyword.split(/\s+/).join("\\s+");
+        return new RegExp(`(^|[^a-z0-9])${words}(?=$|[^a-z0-9])`, "i").test(normalizedName);
+      }
+      return normalizedName.includes(normalizedKeyword);
+    })) {
+      return category;
+    }
+  }
+  return "";
+}
+
 const ELECTRICAL_BRANDS = [
   "এবিবি",
   "বিজলী",
@@ -494,7 +565,7 @@ const ELECTRICAL_BRAND_TRANSLATIONS = {
   walton: "ওয়ালটন",
 };
 
-function ProductSetupForm({ token, shopId, onClose, onDataChanged, showToast, canEdit, canDelete }) {
+function ProductSetupForm({ token, shopId, shop, onClose, onDataChanged, showToast, canEdit, canDelete }) {
   const [values, setValues] = useState({
     product_name: "",
     product_code: "",
@@ -517,6 +588,9 @@ function ProductSetupForm({ token, shopId, onClose, onDataChanged, showToast, ca
   const [productSearch, setProductSearch] = useState("");
   const [productPage, setProductPage] = useState(1);
   const [productPageSize, setProductPageSize] = useState(10);
+  const [printingProducts, setPrintingProducts] = useState(false);
+  const [productPrintTimestamp, setProductPrintTimestamp] = useState(null);
+  const [categoryManuallySelected, setCategoryManuallySelected] = useState(false);
 
   async function loadProducts() {
     setLoadingProducts(true);
@@ -553,6 +627,7 @@ function ProductSetupForm({ token, shopId, onClose, onDataChanged, showToast, ca
   }, [token, shopId, showToast]);
 
   function startCreate() {
+    setCategoryManuallySelected(false);
     setValues({
       product_name: "",
       product_code: "",
@@ -571,6 +646,7 @@ function ProductSetupForm({ token, shopId, onClose, onDataChanged, showToast, ca
   }
 
   function startEdit(product) {
+    setCategoryManuallySelected(Boolean(String(product.category || "").trim()));
     const categoryIsListed = ELECTRICAL_CATEGORIES.includes(product.category);
     setValues({
       product_name: product.product_name || "",
@@ -587,6 +663,15 @@ function ProductSetupForm({ token, shopId, onClose, onDataChanged, showToast, ca
     setCustomCategory(categoryIsListed ? "" : product.category || "");
     setEditingProduct(product);
     setShowEditor(true);
+  }
+
+  function printProducts() {
+    setProductPrintTimestamp(new Date());
+    setPrintingProducts(true);
+    requestAnimationFrame(() => {
+      window.print();
+      setPrintingProducts(false);
+    });
   }
 
   async function deleteProduct(product) {
@@ -610,6 +695,14 @@ function ProductSetupForm({ token, shopId, onClose, onDataChanged, showToast, ca
 
   function updateField(event) {
     const { name, value, checked, type } = event.target;
+    if (name === "product_name" && !categoryManuallySelected) {
+      setValues((current) => ({
+        ...current,
+        product_name: value,
+        category: suggestProductCategory(value),
+      }));
+      return;
+    }
     setValues((current) => ({
       ...current,
       [name]: type === "checkbox" ? checked : value,
@@ -731,7 +824,10 @@ function ProductSetupForm({ token, shopId, onClose, onDataChanged, showToast, ca
             className="product-field-control product-select-control"
             id="product-category"
             name="category"
-            onChange={updateField}
+            onChange={(event) => {
+              setCategoryManuallySelected(true);
+              updateField(event);
+            }}
             options={[
               { value: "", label: "ক্যাটাগরি নির্বাচন করুন" },
               ...ELECTRICAL_CATEGORIES.map((category) => ({ value: category, label: category })),
@@ -888,9 +984,19 @@ function ProductSetupForm({ token, shopId, onClose, onDataChanged, showToast, ca
               <span className="product-list-count">
                 {filteredProducts.length} / {products.length}টি পণ্য
               </span>
-              <button className="product-save-button" onClick={startCreate} type="button">
-                <Plus size={17} /> নতুন পণ্য
-              </button>
+              <div className="product-list-toolbar-actions no-print">
+                <button
+                  className="user-action-button"
+                  disabled={loadingProducts || filteredProducts.length === 0}
+                  onClick={printProducts}
+                  type="button"
+                >
+                  <Printer size={16} /> প্রিন্ট
+                </button>
+                <button className="product-save-button" onClick={startCreate} type="button">
+                  <Plus size={17} /> নতুন পণ্য
+                </button>
+              </div>
             </div>
             {loadingProducts ? (
               <div className="user-list-empty"><span className="button-spinner" /> পণ্যের তালিকা লোড হচ্ছে...</div>
@@ -997,6 +1103,50 @@ function ProductSetupForm({ token, shopId, onClose, onDataChanged, showToast, ca
             ) : null}
           </div>
         )}
+        {printingProducts && !showEditor ? (
+          <div className="product-setup-print-content">
+            <header className="product-setup-print-heading">
+              <ShopPrintHeader shop={shop} />
+              <strong>পণ্য সেটআপ তালিকা</strong>
+              <span>
+                মোট পণ্য: {numberFormatter.format(filteredProducts.length)}
+                {productSearch.trim() ? ` · অনুসন্ধান: ${productSearch.trim()}` : ""}
+              </span>
+              <small>
+                প্রিন্টের তারিখ: {reportPrintDateFormatter.format(productPrintTimestamp)}
+                {" · "}
+                প্রিন্টের সময়: {reportPrintTimeFormatter.format(productPrintTimestamp)}
+              </small>
+            </header>
+            <table className="user-management-table product-setup-table product-setup-print-table">
+              <thead>
+                <tr>
+                  <th scope="col">পণ্য / কোড</th>
+                  <th scope="col">ক্যাটাগরি</th>
+                  <th scope="col">ব্র্যান্ড</th>
+                  <th scope="col">স্টক</th>
+                  <th scope="col">ক্রয়মূল্য</th>
+                  <th scope="col">বিক্রয়মূল্য</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredProducts.map((product) => (
+                  <tr key={product.id}>
+                    <td>
+                      <strong>{product.product_name}</strong>
+                      <span className="user-table-secondary">{product.product_code || `#${product.id}`}</span>
+                    </td>
+                    <td>{product.category || "—"}</td>
+                    <td>{product.brand || "—"}</td>
+                    <td>{numberFormatter.format(Number(product.current_stock) || 0)} {product.unit || ""}</td>
+                    <td>৳ {product.purchase_price === null || product.purchase_price === undefined || product.purchase_price === "" ? "—" : formatMoney(product.purchase_price)}</td>
+                    <td>৳ {product.sale_price === null || product.sale_price === undefined || product.sale_price === "" ? "—" : formatMoney(product.sale_price)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </section>
     </div>
   );
@@ -5315,6 +5465,7 @@ function WarehouseTransferPanel({ token, shopId, onClose, onSaved, showToast }) 
 }
 
 function WarehouseStockPanel({ token, shopId, shop, onClose, showToast }) {
+  const formatMoney = formatReportMoney;
   const [warehouses, setWarehouses] = useState([]);
   const [warehouseId, setWarehouseId] = useState("");
   const [productId, setProductId] = useState("");
@@ -5639,6 +5790,7 @@ function SearchableReportSelect({ label, value, options, placeholder, onChange }
 }
 
 function StockReportPanel({ token, shopId, shop, onClose, showToast }) {
+  const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({ date_from: today, date_to: today, product_id: "", category: "" });
   const [report, setReport] = useState(null);
@@ -5726,6 +5878,7 @@ function StockReportPanel({ token, shopId, shop, onClose, showToast }) {
 }
 
 function CustomerLedgerPanel({ token, shopId, shop, onClose, showToast }) {
+  const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
     customer_id: "",
@@ -5835,8 +5988,11 @@ function CustomerLedgerPanel({ token, shopId, shop, onClose, showToast }) {
                   ))}
                   {report.rows.length === 0 ? <tr><td colSpan="6">নির্বাচিত সময়ে কোনো লেনদেন নেই।</td></tr> : null}
                 </tbody>
-                <tfoot><tr><th colSpan="3">মোট · {numberFormatter.format(report.summary.transaction_count)}টি লেনদেন</th><td>৳ {formatMoney(report.summary.debit)}</td><td>৳ {formatMoney(report.summary.credit)}</td><td>৳ {formatMoney(report.closing_balance)}</td></tr></tfoot>
+                <tfoot>
+                  <tr><td className="report-end-footer" colSpan="6">— সমাপ্ত —</td></tr>
+                </tfoot>
               </table>
+              <p className="ledger-caption">মোট · {reportCountFormatter.format(report.summary.transaction_count)}টি লেনদেন</p>
               {report.truncated ? <p className="sales-report-limit">প্রদর্শিত সীমা {numberFormatter.format(report.limit)}টি লেনদেন। ছোট সময়সীমা নির্বাচন করে আবার দেখুন।</p> : null}
             </>
           ) : <div className="user-list-empty">লেজার দেখতে কাস্টমার নির্বাচন করুন।</div>}
@@ -5847,6 +6003,7 @@ function CustomerLedgerPanel({ token, shopId, shop, onClose, showToast }) {
 }
 
 function SupplierLedgerPanel({ token, shopId, shop, onClose, showToast }) {
+  const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
     supplier_id: "",
@@ -5958,8 +6115,11 @@ function SupplierLedgerPanel({ token, shopId, shop, onClose, showToast }) {
                   ))}
                   {report.rows.length === 0 ? <tr><td colSpan="6">নির্বাচিত সময়ে কোনো লেনদেন নেই।</td></tr> : null}
                 </tbody>
-                <tfoot><tr><th colSpan="3">মোট · {numberFormatter.format(report.summary.transaction_count)}টি লেনদেন</th><td>৳ {formatMoney(report.summary.debit)}</td><td>৳ {formatMoney(report.summary.credit)}</td><td>৳ {formatMoney(report.closing_balance)}</td></tr></tfoot>
+                <tfoot>
+                  <tr><td className="report-end-footer" colSpan="6">— সমাপ্ত —</td></tr>
+                </tfoot>
               </table>
+              <p className="ledger-caption">মোট · {reportCountFormatter.format(report.summary.transaction_count)}টি লেনদেন</p>
               {report.truncated ? <p className="sales-report-limit">প্রদর্শিত সীমা {numberFormatter.format(report.limit)}টি লেনদেন। ছোট সময়সীমা নির্বাচন করে আবার দেখুন।</p> : null}
             </>
           )}
@@ -5969,7 +6129,113 @@ function SupplierLedgerPanel({ token, shopId, shop, onClose, showToast }) {
   );
 }
 
+function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose, showToast }) {
+  const formatMoney = formatReportMoney;
+  const [report, setReport] = useState(null);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [printedAt, setPrintedAt] = useState(null);
+  const title = type === "customer" ? "কাস্টমার বকেয়া তালিকা" : "মহাজন পাওনা তালিকা";
+  const subject = type === "customer" ? "কাস্টমার" : "মহাজন";
+
+  function printReport() {
+    setPrintedAt(new Date());
+    requestAnimationFrame(() => window.print());
+  }
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setReport(null);
+    apiRequest(`/reports/outstanding-balances.php?type=${encodeURIComponent(type)}`, { token, shopId })
+      .then((response) => {
+        if (active) setReport(response.data);
+      })
+      .catch((error) => {
+        if (active) showToast("error", error.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [type, token, shopId, showToast]);
+
+  const rows = report?.rows || [];
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const visibleRows = normalizedSearch
+    ? rows.filter((row) => [row.name, row.mobile_number, row.address]
+      .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedSearch)))
+    : rows;
+  const visibleDue = visibleRows.reduce((total, row) => total + Number(row.due || 0), 0);
+
+  return (
+    <div className="product-modal-backdrop stock-report-backdrop">
+      <section aria-labelledby="outstanding-report-title" aria-modal="true" className="product-modal stock-report-modal outstanding-report-modal" role="dialog">
+        <header className="product-modal-header no-print">
+          <span className="product-modal-icon">{type === "customer" ? <Users size={22} /> : <Wallet size={22} />}</span>
+          <div><h2 id="outstanding-report-title">{title}</h2><p>{type === "customer" ? "কাস্টমারের কাছ থেকে আদায়যোগ্য বর্তমান বকেয়ার তালিকা।" : "মহাজন/সাপ্লায়ারকে পরিশোধযোগ্য বর্তমান পাওনার তালিকা।"}</p></div>
+          <button aria-label={`${title} বন্ধ করুন`} className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        <div className="outstanding-report-tools no-print">
+          <label className="product-list-search">
+            <span>{subject} খুঁজুন</span>
+            <input className="product-field-control" onChange={(event) => setSearch(event.target.value)} placeholder="নাম, মোবাইল বা ঠিকানা" value={search} />
+          </label>
+          <button className="user-action-button" disabled={!visibleRows.length} onClick={printReport} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+        </div>
+        <div className="stock-report-print-heading outstanding-report-print-heading">
+          <ShopPrintHeader shop={shop} />
+          <span>{title}</span>
+          <small>প্রস্তুতের সময়: {report?.generated_at || "—"}</small>
+        </div>
+        {report ? (
+          <div className="sales-report-summary outstanding-report-summary">
+            <div><span>দেখানো {subject}</span><strong>{numberFormatter.format(report.summary.record_count)} জন</strong></div>
+            <div><span>{search ? "খুঁজে পাওয়া" : "দেখানো"} মোট {type === "customer" ? "বকেয়া" : "পাওনা"}</span><strong>৳ {formatMoney(search ? visibleDue : report.summary.total_due)}</strong></div>
+          </div>
+        ) : null}
+        <div className="sales-report-table-wrap outstanding-report-table-wrap">
+          {loading ? (
+            <div className="user-list-empty"><span className="button-spinner" /> রিপোর্ট তৈরি হচ্ছে...</div>
+          ) : !visibleRows.length ? (
+            <div className="user-list-empty">{rows.length ? "অনুসন্ধানের সাথে মেলে এমন কোনো রেকর্ড নেই।" : "বর্তমানে কোনো বকেয়া/পাওনা নেই।"}</div>
+          ) : (
+            <>
+              <table className="sales-report-table outstanding-report-table">
+                <thead><tr><th>ক্রম</th><th>{subject}</th><th>মোবাইল</th><th>ঠিকানা</th><th>{type === "customer" ? "বকেয়া" : "পাওনা"}</th></tr></thead>
+                <tbody>
+                  {visibleRows.map((row, index) => (
+                    <tr key={row.id}>
+                      <td>{numberFormatter.format(index + 1)}</td>
+                      <td><strong>{row.name}</strong></td>
+                      <td>{row.mobile_number || "—"}</td>
+                      <td>{row.address || "—"}</td>
+                      <td><strong>৳ {formatMoney(row.due)}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr><td className="report-end-footer" colSpan="5">— সমাপ্ত —</td></tr>
+                </tfoot>
+              </table>
+              {report.truncated && !search ? <p className="sales-report-limit">প্রথম {numberFormatter.format(report.limit)}টি রেকর্ড দেখানো হয়েছে। নাম/মোবাইল দিয়ে খুঁজে নির্দিষ্ট রেকর্ড দেখুন।</p> : null}
+            </>
+          )}
+        </div>
+        {type === "customer" && printedAt && visibleRows.length ? (
+          <div className="report-print-footer">
+            প্রিন্টের তারিখ: {reportPrintDateFormatter.format(printedAt)} · প্রিন্টের সময়: {reportPrintTimeFormatter.format(printedAt)} · প্রিন্টকারী: {printedBy}
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
 function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
+  const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
     date_from: `${today.slice(0, 7)}-01`,
@@ -6030,7 +6296,7 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
         {report ? (
           <>
             <div className="sales-report-summary profit-loss-summary">
-              <div><span>মোট বিল</span><strong>{numberFormatter.format(report.summary.bill_count)}টি</strong></div>
+              <div><span>মোট বিল</span><strong>{reportCountFormatter.format(report.summary.bill_count)}টি</strong></div>
               <div><span>মোট বিক্রয়</span><strong>৳ {formatMoney(report.summary.sales)}</strong></div>
               <div><span>ছাড়</span><strong>৳ {formatMoney(report.summary.discount)}</strong></div>
               <div><span>বিলে রিটার্ন</span><strong>৳ {formatMoney(report.summary.returns)}</strong></div>
@@ -6091,21 +6357,7 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
                   {report.rows.length === 0 ? <tr><td colSpan={report.report_type === "customer" ? 8 : 9}>নির্বাচিত সময়ে কোনো বিক্রয় নেই।</td></tr> : null}
                 </tbody>
                 <tfoot>
-                  <tr>
-                    <th colSpan={report.report_type === "customer" ? 2 : 3}>
-                      মোট · {report.report_type === "product"
-                        ? `${numberFormatter.format(report.truncated ? report.limit : report.group_count)}${report.truncated ? "+" : ""}টি প্রোডাক্ট`
-                        : report.report_type === "customer"
-                          ? `${numberFormatter.format(report.truncated ? report.limit : report.group_count)}${report.truncated ? "+" : ""} জন কাস্টমার`
-                          : `${numberFormatter.format(report.summary.bill_count)}টি বিল`}
-                    </th>
-                    <td>৳ {formatMoney(report.summary.sales)}</td>
-                    <td>৳ {formatMoney(report.summary.discount)}</td>
-                    <td>৳ {formatMoney(report.summary.returns)}</td>
-                    <td>৳ {formatMoney(report.summary.net_sales)}</td>
-                    <td>৳ {formatMoney(report.summary.cost_of_goods_sold)}</td>
-                    <td>৳ {formatMoney(report.summary.gross_profit)}</td>
-                  </tr>
+                  <tr><td className="report-end-footer" colSpan={report.report_type === "customer" ? 8 : 9}>— সমাপ্ত —</td></tr>
                 </tfoot>
               </table>
             </div>
@@ -6118,7 +6370,8 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
   );
 }
 
-function SalesReportPanel({ token, shopId, shop, onClose, onChanged, showToast, canEdit, canDelete }) {
+function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, showToast, canEdit, canDelete }) {
+  const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
     date_from: `${today.slice(0, 7)}-01`,
@@ -6127,6 +6380,7 @@ function SalesReportPanel({ token, shopId, shop, onClose, onChanged, showToast, 
     search: "",
   });
   const [report, setReport] = useState(null);
+  const [printedAt, setPrintedAt] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [loading, setLoading] = useState(false);
   const [loadingReceiptId, setLoadingReceiptId] = useState(null);
@@ -6205,6 +6459,11 @@ function SalesReportPanel({ token, shopId, shop, onClose, onChanged, showToast, 
     numberingSystem: "latn",
   }).format(new Date(`${value}T00:00:00Z`));
 
+  function printReport() {
+    setPrintedAt(new Date());
+    requestAnimationFrame(() => window.print());
+  }
+
   return (
     <div className={`product-modal-backdrop stock-report-backdrop${receipt ? " sales-report-receipt-open" : ""}`}>
       <section aria-labelledby="sales-report-title" aria-modal="true" className="product-modal stock-report-modal sales-report-modal" role="dialog">
@@ -6219,7 +6478,7 @@ function SalesReportPanel({ token, shopId, shop, onClose, onChanged, showToast, 
           <label><span>বিক্রয়ের স্থান</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, sale_source: event.target.value }))} options={[{ value: "", label: "সব স্থান" }, { value: "shop", label: "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="দোকান/গুদাম বাছুন" value={filters.sale_source} /></label>
           <label><span>বিল / কাস্টমার</span><input className="product-field-control" maxLength={120} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="বিল নম্বর, কাস্টমার নাম বা ID" value={filters.search} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
-          <button className="user-action-button" disabled={!report?.bills.length} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+          <button className="user-action-button" disabled={!report?.bills.length} onClick={printReport} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading sales-report-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -6227,7 +6486,7 @@ function SalesReportPanel({ token, shopId, shop, onClose, onChanged, showToast, 
         </div>
         {report ? (
           <div className="sales-report-summary">
-            <div><span>মোট বিল</span><strong>{numberFormatter.format(report.summary.bill_count)}টি</strong></div>
+            <div><span>মোট বিল</span><strong>{reportCountFormatter.format(report.summary.bill_count)}টি</strong></div>
             <div><span>মোট বিক্রয়</span><strong>৳ {formatMoney(report.summary.subtotal)}</strong></div>
             <div><span>বিক্রয় ফেরত</span><strong>৳ {formatMoney(report.summary.returned_amount)}</strong></div>
             <div><span>আদায়</span><strong>৳ {formatMoney(report.summary.collected_amount)}</strong></div>
@@ -6247,7 +6506,7 @@ function SalesReportPanel({ token, shopId, shop, onClose, onChanged, showToast, 
                     <td>{numberFormatter.format(bill.item_count)}টি · {numberFormatter.format(bill.total_quantity)}</td>
                     <td>৳ {formatMoney(bill.subtotal)}</td>
                     <td>৳ {formatMoney(bill.payment_received)}</td>
-                    <td>৳ {formatMoney(bill.present_due)}</td>
+                    <td><strong>৳ {formatMoney(bill.net_amount)}</strong></td>
                     <td className="no-print">
                       <details className="sales-report-action-menu">
                         <summary className="user-action-button" aria-label={`${bill.invoice_number} মেমো অ্যাকশন`}>
@@ -6263,11 +6522,19 @@ function SalesReportPanel({ token, shopId, shop, onClose, onChanged, showToast, 
                     </td>
                   </tr>
                 ))}</tbody>
+                <tfoot>
+                  <tr><td className="report-end-footer" colSpan="9">— সমাপ্ত —</td></tr>
+                </tfoot>
               </table>
               {report.bills.length >= report.limit ? <p className="sales-report-limit">সর্বোচ্চ {numberFormatter.format(report.limit)}টি বিল দেখানো হয়েছে। ফল কমাতে তারিখ বা অনুসন্ধান ব্যবহার করুন।</p> : null}
             </>
           ) : report ? <div className="user-list-empty">এই ফিল্টারে কোনো বিক্রয় বিল পাওয়া যায়নি।</div> : null}
         </div>
+        {printedAt && report?.bills.length ? (
+          <div className="report-print-footer">
+            প্রিন্টের তারিখ: {reportPrintDateFormatter.format(printedAt)} · প্রিন্টের সময়: {reportPrintTimeFormatter.format(printedAt)} · প্রিন্টকারী: {printedBy}
+          </div>
+        ) : null}
       </section>
       {receipt ? <SalesReceiptMemo receipt={receipt} shop={shop} onClose={() => setReceipt(null)} showToast={showToast} /> : null}
       {editingSale ? (
@@ -6299,6 +6566,7 @@ function PurchaseReportPanel({
   canDelete,
   canCreateSupplier = false,
 }) {
+  const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
     date_from: today,
@@ -6396,7 +6664,7 @@ function PurchaseReportPanel({
         </div>
         {report ? (
           <div className="purchase-report-summary">
-            <div><span>চালান</span><strong>{numberFormatter.format(report.summary.bill_count)}টি</strong></div>
+            <div><span>চালান</span><strong>{reportCountFormatter.format(report.summary.bill_count)}টি</strong></div>
             <div><span>মোট ক্রয়</span><strong>৳ {formatMoney(report.summary.total_purchase)}</strong></div>
             <div><span>সাপ্লায়ার রিটার্ন</span><strong>৳ {formatMoney(report.summary.total_returned)}</strong></div>
             <div><span>নিট ক্রয়</span><strong>৳ {formatMoney(report.summary.net_purchase)}</strong></div>
@@ -6443,7 +6711,9 @@ function PurchaseReportPanel({
                   </td>
                 </tr>
               ))}</tbody>
-              <tfoot><tr><th colSpan="4">মোট · {numberFormatter.format(report.summary.bill_count)}টি চালান</th><td>৳ {formatMoney(report.summary.total_purchase)}</td><td>৳ {formatMoney(report.summary.total_returned)}</td><td>৳ {formatMoney(report.summary.net_purchase)}</td><td className="no-print" /></tr></tfoot>
+              <tfoot>
+                <tr><td className="report-end-footer" colSpan="8">— সমাপ্ত —</td></tr>
+              </tfoot>
             </table>
           ) : report ? <div className="user-list-empty">এই ফিল্টারে কোনো ক্রয় চালান পাওয়া যায়নি।</div> : null}
         </div>
@@ -7513,6 +7783,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
   const [showSalesReport, setShowSalesReport] = useState(false);
   const [showCustomerLedger, setShowCustomerLedger] = useState(false);
   const [showSupplierLedger, setShowSupplierLedger] = useState(false);
+  const [outstandingReportType, setOutstandingReportType] = useState("");
   const [showProfitLoss, setShowProfitLoss] = useState(false);
   const [showPurchaseReport, setShowPurchaseReport] = useState(false);
   const [showWarehouseStock, setShowWarehouseStock] = useState(false);
@@ -7786,8 +8057,16 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       setShowCustomerLedger(true);
       return;
     }
+    if (module.key === "customer-due-list") {
+      setOutstandingReportType("customer");
+      return;
+    }
     if (module.key === "supplier-ledger") {
       setShowSupplierLedger(true);
+      return;
+    }
+    if (module.key === "supplier-payable-list") {
+      setOutstandingReportType("supplier");
       return;
     }
     if (module.key === "profit-loss") {
@@ -7851,6 +8130,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       if (count !== undefined) return `${numberFormatter.format(Number(count))} ${countInfo[1]}`;
       return dashboardSummaryLoading ? "লোড হচ্ছে…" : dashboardSummaryError ? "তথ্য নেই" : "—";
     }
+    if (moduleKey === "customer-due-list" || moduleKey === "supplier-payable-list") return "রিপোর্ট";
     return "শীঘ্রই";
   }
 
@@ -7886,6 +8166,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
           onDataChanged={refreshDashboardSummary}
           canDelete={canDeleteSetup}
           canEdit={canEditSetup}
+          shop={activeShop}
           showToast={showToast}
           shopId={selectedShopId}
           token={token}
@@ -8038,6 +8319,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
           canEdit={canEditSetup && canManageSales}
           onClose={() => setShowSalesReport(false)}
           onChanged={refreshDashboardSummary}
+          printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
           shopId={selectedShopId}
@@ -8060,6 +8342,17 @@ function WelcomePage({ user, token, onLogout, showToast }) {
           shop={activeShop}
           shopId={selectedShopId}
           token={token}
+        />
+      ) : null}
+      {outstandingReportType ? (
+        <OutstandingBalancePanel
+          onClose={() => setOutstandingReportType("")}
+          printedBy={displayName}
+          showToast={showToast}
+          shop={activeShop}
+          shopId={selectedShopId}
+          token={token}
+          type={outstandingReportType}
         />
       ) : null}
       {showProfitLoss ? (
