@@ -2614,6 +2614,13 @@ button {
   white-space: nowrap;
 }
 
+.sales-receipt-table td:nth-child(2),
+.sales-receipt-table td:nth-child(4),
+.sales-receipt-table td:nth-child(5) {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .sales-receipt-table tbody tr {
   break-inside: avoid;
   page-break-inside: avoid;
@@ -2651,6 +2658,8 @@ button {
 
 .sales-receipt-summary dd {
   font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .sales-receipt-net {
@@ -2952,6 +2961,12 @@ button {
     padding: 6px 7px;
   }
 
+  .sales-receipt-table td:nth-child(2),
+  .sales-receipt-table td:nth-child(4),
+  .sales-receipt-table td:nth-child(5) {
+    font-size: 12px;
+  }
+
   .sales-receipt-table th {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -2968,9 +2983,17 @@ button {
     line-height: 1.35;
   }
 
+  .sales-receipt-summary dd {
+    font-size: 12px;
+  }
+
   .sales-receipt-net {
     padding-top: 6px;
     font-size: 13px !important;
+  }
+
+  .sales-receipt-net dd {
+    font-size: 14px;
   }
 
   .sales-receipt-footer {

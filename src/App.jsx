@@ -105,6 +105,11 @@ function formatReportMoney(value) {
   return reportMoneyFormatter.format(Number.isFinite(amount) ? amount : 0);
 }
 
+function formatReceiptQuantity(value) {
+  const quantity = Number(value);
+  return reportCountFormatter.format(Number.isFinite(quantity) ? quantity : 0);
+}
+
 function promptDeletionReason(recordLabel, showToast) {
   const input = window.prompt(`“${recordLabel}” মুছে ফেলার কারণ লিখুন (আবশ্যক):`);
   if (input === null) return null;
@@ -3725,35 +3730,35 @@ function SalesForm({
                   {receipt.items.map((item, index) => (
                     <tr key={`sale-${index}`}>
                       <td>{item.product_name}</td>
-                      <td>{item.quantity}</td>
+                      <td>{formatReceiptQuantity(item.quantity)}</td>
                       <td>{item.unit || "—"}</td>
-                      <td>৳ {formatMoney(item.unit_price)}</td>
-                      <td>৳ {formatMoney(item.line_total)}</td>
+                      <td>৳ {formatReportMoney(item.unit_price)}</td>
+                      <td>৳ {formatReportMoney(item.line_total)}</td>
                     </tr>
                   ))}
                   {receipt.returns.map((item, index) => (
                     <tr className="sales-receipt-return" key={`return-${index}`}>
                       <td>ফেরত: {item.product_name}<small>{item.original_invoice_number}</small></td>
-                      <td>{item.quantity}</td>
+                      <td>{formatReceiptQuantity(item.quantity)}</td>
                       <td>{item.unit || "—"}</td>
-                      <td>৳ {formatMoney(item.unit_price)}</td>
-                      <td>− ৳ {formatMoney(item.line_total)}</td>
+                      <td>৳ {formatReportMoney(item.unit_price)}</td>
+                      <td>− ৳ {formatReportMoney(item.line_total)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <dl className="sales-receipt-summary">
-              <div><dt>বিক্রয় মূল্য</dt><dd>৳ {formatMoney(receipt.subtotal)}</dd></div>
-              <div><dt>ভ্যাট (+)</dt><dd>৳ {formatMoney(receipt.vat_amount)}</dd></div>
-              <div><dt>ছাড় (−)</dt><dd>৳ {formatMoney(receipt.discount_amount)}</dd></div>
-              {receipt.customer_id ? <div><dt>পূর্ববর্তী বকেয়া (+)</dt><dd>৳ {formatMoney(receipt.previous_due_amount)}</dd></div> : null}
-              <div><dt>বিক্রয় ফেরত (−)</dt><dd>৳ {formatMoney(receipt.sales_return_amount)}</dd></div>
-              <div><dt>জমা/পরিশোধ (−)</dt><dd>৳ {formatMoney(receipt.payment_received)}</dd></div>
-              {receipt.cash_refund_amount > 0 ? <div><dt>কাস্টমারকে ফেরত</dt><dd>৳ {formatMoney(receipt.cash_refund_amount)}</dd></div> : null}
-              <div><dt>বর্তমান বকেয়া</dt><dd>৳ {formatMoney(receipt.present_due)}</dd></div>
-              <div><dt>বিশেষ ছাড় (−)</dt><dd>৳ {formatMoney(receipt.special_discount_amount)}</dd></div>
-              <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "নিট পরিমাণ"}</dt><dd>৳ {formatMoney(Math.abs(receipt.net_amount))}</dd></div>
+              <div><dt>বিক্রয় মূল্য</dt><dd>৳ {formatReportMoney(receipt.subtotal)}</dd></div>
+              <div><dt>ভ্যাট (+)</dt><dd>৳ {formatReportMoney(receipt.vat_amount)}</dd></div>
+              <div><dt>ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.discount_amount)}</dd></div>
+              {receipt.customer_id ? <div><dt>পূর্ববর্তী বকেয়া (+)</dt><dd>৳ {formatReportMoney(receipt.previous_due_amount)}</dd></div> : null}
+              <div><dt>বিক্রয় ফেরত (−)</dt><dd>৳ {formatReportMoney(receipt.sales_return_amount)}</dd></div>
+              <div><dt>জমা/পরিশোধ (−)</dt><dd>৳ {formatReportMoney(receipt.payment_received)}</dd></div>
+              {receipt.cash_refund_amount > 0 ? <div><dt>কাস্টমারকে ফেরত</dt><dd>৳ {formatReportMoney(receipt.cash_refund_amount)}</dd></div> : null}
+              <div><dt>বর্তমান বকেয়া</dt><dd>৳ {formatReportMoney(receipt.present_due)}</dd></div>
+              <div><dt>বিশেষ ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.special_discount_amount)}</dd></div>
+              <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "নিট পরিমাণ"}</dt><dd>৳ {formatReportMoney(Math.abs(receipt.net_amount))}</dd></div>
             </dl>
             {receipt.items.some((item) => item.cost_allocations?.length) ? (
               <section className="sales-cost-analysis no-print">
@@ -4389,31 +4394,31 @@ function SalesReceiptMemo({ receipt, shop, onClose, showToast }) {
               <tbody>
                 {receipt.items.map((item, index) => (
                   <tr key={`sale-${index}`}>
-                    <td>{item.product_name}</td><td>{item.quantity}</td><td>{item.unit || "—"}</td>
-                    <td>৳ {formatMoney(item.unit_price)}</td><td>৳ {formatMoney(item.line_total)}</td>
+                    <td>{item.product_name}</td><td>{formatReceiptQuantity(item.quantity)}</td><td>{item.unit || "—"}</td>
+                    <td>৳ {formatReportMoney(item.unit_price)}</td><td>৳ {formatReportMoney(item.line_total)}</td>
                   </tr>
                 ))}
                 {receipt.returns.map((item, index) => (
                   <tr className="sales-receipt-return" key={`return-${index}`}>
                     <td>ফেরত: {item.product_name}<small>{item.original_invoice_number}</small></td>
-                    <td>{item.quantity}</td><td>{item.unit || "—"}</td>
-                    <td>৳ {formatMoney(item.unit_price)}</td><td>− ৳ {formatMoney(item.line_total)}</td>
+                    <td>{formatReceiptQuantity(item.quantity)}</td><td>{item.unit || "—"}</td>
+                    <td>৳ {formatReportMoney(item.unit_price)}</td><td>− ৳ {formatReportMoney(item.line_total)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <dl className="sales-receipt-summary">
-            <div><dt>বিক্রয় মূল্য</dt><dd>৳ {formatMoney(receipt.subtotal)}</dd></div>
-            <div><dt>ভ্যাট (+)</dt><dd>৳ {formatMoney(receipt.vat_amount)}</dd></div>
-            <div><dt>ছাড় (−)</dt><dd>৳ {formatMoney(receipt.discount_amount)}</dd></div>
-            {receipt.customer_id ? <div><dt>পূর্ববর্তী বকেয়া (+)</dt><dd>৳ {formatMoney(receipt.previous_due_amount)}</dd></div> : null}
-            <div><dt>বিক্রয় ফেরত (−)</dt><dd>৳ {formatMoney(receipt.sales_return_amount)}</dd></div>
-            <div><dt>জমা/পরিশোধ (−)</dt><dd>৳ {formatMoney(receipt.payment_received)}</dd></div>
-            {receipt.cash_refund_amount > 0 ? <div><dt>কাস্টমারকে ফেরত</dt><dd>৳ {formatMoney(receipt.cash_refund_amount)}</dd></div> : null}
-            <div><dt>বর্তমান বকেয়া</dt><dd>৳ {formatMoney(receipt.present_due)}</dd></div>
-            <div><dt>বিশেষ ছাড় (−)</dt><dd>৳ {formatMoney(receipt.special_discount_amount)}</dd></div>
-            <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "নিট পরিমাণ"}</dt><dd>৳ {formatMoney(Math.abs(receipt.net_amount))}</dd></div>
+            <div><dt>বিক্রয় মূল্য</dt><dd>৳ {formatReportMoney(receipt.subtotal)}</dd></div>
+            <div><dt>ভ্যাট (+)</dt><dd>৳ {formatReportMoney(receipt.vat_amount)}</dd></div>
+            <div><dt>ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.discount_amount)}</dd></div>
+            {receipt.customer_id ? <div><dt>পূর্ববর্তী বকেয়া (+)</dt><dd>৳ {formatReportMoney(receipt.previous_due_amount)}</dd></div> : null}
+            <div><dt>বিক্রয় ফেরত (−)</dt><dd>৳ {formatReportMoney(receipt.sales_return_amount)}</dd></div>
+            <div><dt>জমা/পরিশোধ (−)</dt><dd>৳ {formatReportMoney(receipt.payment_received)}</dd></div>
+            {receipt.cash_refund_amount > 0 ? <div><dt>কাস্টমারকে ফেরত</dt><dd>৳ {formatReportMoney(receipt.cash_refund_amount)}</dd></div> : null}
+            <div><dt>বর্তমান বকেয়া</dt><dd>৳ {formatReportMoney(receipt.present_due)}</dd></div>
+            <div><dt>বিশেষ ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.special_discount_amount)}</dd></div>
+            <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "নিট পরিমাণ"}</dt><dd>৳ {formatReportMoney(Math.abs(receipt.net_amount))}</dd></div>
           </dl>
           <SalesReceiptFooter />
           <div className="sales-receipt-actions no-print">
