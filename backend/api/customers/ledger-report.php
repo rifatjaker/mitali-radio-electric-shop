@@ -79,7 +79,8 @@ try {
     $openingQuery = $pdo->prepare(
         'SELECT COALESCE(c.opening_balance, 0)
              + COALESCE((
-                 SELECT SUM(s.subtotal + s.vat_amount - s.discount_amount
+                 SELECT SUM(s.subtotal + s.labor_cost + s.delivery_cost
+                            + s.vat_amount - s.discount_amount
                             - s.special_discount_amount - s.payment_received)
                  FROM sales s
                  WHERE s.shop_id = :sales_shop_id AND s.customer_id = :sales_customer_id
@@ -124,7 +125,8 @@ try {
             SELECT \'sale\' AS event_type, s.sale_date AS transaction_date, s.created_at AS sort_time,
                    COALESCE(s.invoice_number, CONCAT(\'বিক্রয় #\', s.id)) AS reference,
                    \'বিক্রয়\' AS description,
-                   s.subtotal + s.vat_amount - s.discount_amount - s.special_discount_amount AS debit,
+                   s.subtotal + s.labor_cost + s.delivery_cost + s.vat_amount
+                     - s.discount_amount - s.special_discount_amount AS debit,
                    s.payment_received AS credit
             FROM sales s
             WHERE s.shop_id = :sales_shop_id AND s.customer_id = :sales_customer_id

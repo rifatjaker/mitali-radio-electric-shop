@@ -352,6 +352,8 @@ CREATE TABLE IF NOT EXISTS sales (
   invoice_number VARCHAR(50) NULL,
   sale_date DATE NOT NULL,
   subtotal DECIMAL(14, 2) NOT NULL DEFAULT 0,
+  labor_cost DECIMAL(14, 2) NOT NULL DEFAULT 0,
+  delivery_cost DECIMAL(14, 2) NOT NULL DEFAULT 0,
   vat_amount DECIMAL(14, 2) NOT NULL DEFAULT 0,
   discount_amount DECIMAL(14, 2) NOT NULL DEFAULT 0,
   special_discount_amount DECIMAL(14, 2) NOT NULL DEFAULT 0,

@@ -42,7 +42,8 @@ try {
     $statement = $pdo->prepare(
         'SELECT s.id, s.invoice_number, s.sale_date, s.customer_id,
                 COALESCE(s.customer_name, c.customer_name, \'ওয়াক-ইন কাস্টমার\') AS customer_name,
-                s.sale_source, w.warehouse_name, s.subtotal, s.vat_amount,
+                s.sale_source, w.warehouse_name, s.subtotal, s.labor_cost,
+                s.delivery_cost, s.vat_amount,
                 s.discount_amount, s.special_discount_amount, s.previous_due_amount,
                 s.sales_return_amount, s.net_amount, s.payment_method,
                 s.payment_received, s.cash_refund_amount, s.present_due,
@@ -60,7 +61,8 @@ try {
                 OR CAST(s.id AS CHAR) = :sale_id_search)
          GROUP BY s.id, s.invoice_number, s.sale_date, s.customer_id,
                   s.customer_name, c.customer_name, s.sale_source,
-                  w.warehouse_name, s.subtotal, s.vat_amount, s.discount_amount,
+                  w.warehouse_name, s.subtotal, s.labor_cost, s.delivery_cost,
+                  s.vat_amount, s.discount_amount,
                   s.special_discount_amount, s.previous_due_amount, s.sales_return_amount,
                   s.net_amount, s.payment_method, s.payment_received,
                   s.cash_refund_amount, s.present_due
@@ -86,6 +88,8 @@ try {
         $bill['item_count'] = (int) $bill['item_count'];
         foreach ([
             'subtotal',
+            'labor_cost',
+            'delivery_cost',
             'vat_amount',
             'discount_amount',
             'special_discount_amount',
@@ -105,6 +109,8 @@ try {
     $summaryStatement = $pdo->prepare(
         'SELECT COUNT(*) AS bill_count,
                 COALESCE(SUM(subtotal), 0) AS subtotal,
+                COALESCE(SUM(labor_cost), 0) AS labor_cost,
+                COALESCE(SUM(delivery_cost), 0) AS delivery_cost,
                 COALESCE(SUM(sales_return_amount), 0) AS returned_amount,
                 COALESCE(SUM(payment_received), 0) AS collected_amount,
                 COALESCE(SUM(present_due), 0) AS present_due
@@ -130,7 +136,7 @@ try {
     ]);
     $summary = $summaryStatement->fetch();
     $summary['bill_count'] = (int) $summary['bill_count'];
-    foreach (['subtotal', 'returned_amount', 'collected_amount', 'present_due'] as $field) {
+    foreach (['subtotal', 'labor_cost', 'delivery_cost', 'returned_amount', 'collected_amount', 'present_due'] as $field) {
         $summary[$field] = (float) $summary[$field];
     }
 

@@ -2111,6 +2111,95 @@ button {
   padding-bottom: 4px;
 }
 
+.customer-payment-form {
+  padding-top: 16px;
+}
+
+.customer-payment-form .sales-form-grid {
+  gap: 11px 12px;
+}
+
+.customer-payment-form .product-form-field {
+  gap: 4px;
+}
+
+.customer-payment-form .product-field-control {
+  height: 39px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-color: #d8e3da;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(32, 54, 41, 0.04);
+  font-size: 12px;
+}
+
+.customer-payment-form .product-field-control:focus {
+  border-color: #44875c;
+  box-shadow: 0 0 0 3px rgba(56, 132, 79, 0.1);
+}
+
+.customer-payment-form .searchable-select-control-wrap .product-field-control {
+  height: 39px;
+  padding-right: 30px;
+  padding-left: 10px;
+}
+
+.customer-payment-form .customer-address-control {
+  height: 66px;
+  min-height: 66px;
+}
+
+.customer-payment-form .customer-payment-amount {
+  border-color: #b8d5bf;
+  background: linear-gradient(135deg, #fcfffc, #f3faf4);
+  color: #236d46;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.customer-payment-form .product-field-control.customer-payment-balance {
+  border-color: #dce8de;
+  background: linear-gradient(135deg, #f7faf7, #f0f6f1);
+  font-weight: 700;
+}
+
+.customer-payment-form .product-field-control.customer-payment-current-balance {
+  border-color: #b9d9c1;
+  background: linear-gradient(135deg, #f0faf2, #e5f4e8);
+  color: #1d7148;
+  font-size: 14px;
+}
+
+.sales-modal .sales-form-grid {
+  gap: 10px 12px;
+}
+
+.sales-modal .sales-form .product-form-field {
+  gap: 4px;
+}
+
+.sales-modal .sales-form .product-field-control {
+  height: 39px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-color: #d8e3da;
+  border-radius: 8px;
+  background-color: #fff;
+  box-shadow: 0 1px 2px rgba(32, 54, 41, 0.04);
+  font-size: 12px;
+}
+
+.sales-modal .sales-form .product-field-control:focus {
+  border-color: #44875c;
+  box-shadow: 0 0 0 3px rgba(56, 132, 79, 0.1);
+}
+
+.sales-modal .sales-form .searchable-select-control-wrap .product-field-control {
+  height: 39px;
+  padding-right: 30px;
+  padding-left: 10px;
+}
+
 .sales-form-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2254,6 +2343,16 @@ button {
   width: 100%;
   min-width: 0;
   height: 39px;
+}
+
+.sales-modal .sales-form .sales-cart-table th,
+.sales-modal .sales-form .sales-cart-table td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.sales-modal .sales-form .sales-cart-table .product-field-control {
+  height: 36px;
 }
 
 .sales-cart-table .searchable-select,
@@ -2413,6 +2512,11 @@ button {
   margin-top: 16px;
 }
 
+.sales-modal .sales-form .sales-summary-grid {
+  gap: 9px 10px;
+  margin-top: 12px;
+}
+
 .sales-summary-field {
   min-width: 0;
 }
@@ -2437,6 +2541,17 @@ button {
 .product-field-control.sales-summary-readonly {
   border-color: #e2e5e3;
   background-color: #f1f3f2;
+}
+
+.sales-modal .sales-form .product-field-control.sales-summary-readonly {
+  border-color: #dce8de;
+  background: linear-gradient(135deg, #f7faf7, #f0f6f1);
+}
+
+.sales-modal .sales-form .product-field-control.sales-summary-net {
+  border-color: #b9d9c1;
+  background: linear-gradient(135deg, #f0faf2, #e5f4e8);
+  color: #1d7148;
 }
 
 .sales-cash-refund {
@@ -2667,6 +2782,16 @@ button {
   border-top: 1px solid #dfe7e0;
   color: #236d46;
   font-size: 13px !important;
+  font-weight: 700;
+}
+
+.sales-receipt-new-due {
+  padding-top: 8px;
+  border-top: 1px solid #dfe7e0;
+  color: #435b49;
+}
+
+.sales-receipt-new-due dt {
   font-weight: 700;
 }
 
@@ -3461,9 +3586,26 @@ button {
   min-height: 40px;
 }
 
+.sales-report-modal .sales-report-filters .product-field-control {
+  height: 36px;
+  min-height: 36px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.sales-report-modal .sales-report-filters .searchable-select-control-wrap .product-field-control {
+  padding-right: 30px;
+}
+
+.sales-report-modal .sales-report-filters button {
+  min-height: 36px;
+}
+
 .sales-report-summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   padding: 12px 18px 0;
 }
@@ -3487,6 +3629,26 @@ button {
   font-size: 16px;
 }
 
+.sales-report-modal .sales-report-summary {
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.sales-report-modal .sales-report-summary > div {
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+
+.sales-report-modal .sales-report-summary span {
+  font-size: 12px;
+}
+
+.sales-report-modal .sales-report-summary strong {
+  font-size: 15px;
+  line-height: 1.2;
+}
+
 .report-print-footer {
   display: none;
 }
@@ -3499,7 +3661,7 @@ button {
 
 .sales-report-table {
   width: 100%;
-  min-width: 980px;
+  min-width: 1180px;
   border-collapse: separate;
   border-spacing: 0;
   color: #34483a;
@@ -3542,7 +3704,9 @@ button {
 
 .sales-report-table td:nth-child(6),
 .sales-report-table td:nth-child(7),
-.sales-report-table td:nth-child(8) {
+.sales-report-table td:nth-child(8),
+.sales-report-table td:nth-child(9),
+.sales-report-table td:nth-child(10) {
   text-align: right;
   white-space: nowrap;
 }
@@ -3561,6 +3725,23 @@ button {
 
 .profit-loss-modal {
   width: min(1360px, 100%);
+}
+
+.profit-loss-modal .sales-report-filters .product-field-control {
+  height: 36px;
+  min-height: 36px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.profit-loss-modal .sales-report-filters .searchable-select-control-wrap .product-field-control {
+  padding-right: 30px;
+}
+
+.profit-loss-modal .sales-report-filters button {
+  min-height: 36px;
 }
 
 .outstanding-report-modal {
@@ -3599,6 +3780,38 @@ button {
   padding-top: 4px;
 }
 
+.customer-due-list-modal .outstanding-report-tools .product-field-control {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.customer-due-list-modal .outstanding-report-tools button {
+  min-height: 36px;
+}
+
+.customer-due-list-modal .outstanding-report-summary {
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.customer-due-list-modal .outstanding-report-summary > div {
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+
+.customer-due-list-modal .outstanding-report-summary span {
+  font-size: 12px;
+}
+
+.customer-due-list-modal .outstanding-report-summary strong {
+  font-size: 15px;
+  line-height: 1.2;
+}
+
 .outstanding-report-table {
   min-width: 760px;
 }
@@ -3625,8 +3838,82 @@ button {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.customer-ledger-modal .sales-report-filters .product-field-control {
+  height: 36px;
+  min-height: 36px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.customer-ledger-modal .sales-report-filters .searchable-select-control-wrap .product-field-control {
+  padding-right: 30px;
+}
+
+.customer-ledger-modal .sales-report-filters button {
+  min-height: 36px;
+}
+
+.customer-ledger-modal .customer-ledger-summary {
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.customer-ledger-modal .customer-ledger-summary > div {
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+
+.customer-ledger-modal .customer-ledger-summary span {
+  font-size: 12px;
+}
+
+.customer-ledger-modal .customer-ledger-summary strong {
+  font-size: 15px;
+  line-height: 1.2;
+}
+
 .supplier-ledger-summary {
   grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.supplier-ledger-modal .sales-report-filters .product-field-control {
+  height: 36px;
+  min-height: 36px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.supplier-ledger-modal .sales-report-filters .searchable-select-control-wrap .product-field-control {
+  padding-right: 30px;
+}
+
+.supplier-ledger-modal .sales-report-filters button {
+  min-height: 36px;
+}
+
+.supplier-ledger-modal .supplier-ledger-summary {
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.supplier-ledger-modal .supplier-ledger-summary > div {
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+
+.supplier-ledger-modal .supplier-ledger-summary span {
+  font-size: 12px;
+}
+
+.supplier-ledger-modal .supplier-ledger-summary strong {
+  font-size: 15px;
+  line-height: 1.2;
 }
 
 .profit-loss-summary {
@@ -3641,6 +3928,10 @@ button {
 .profit-loss-summary .profit-loss-total strong {
   color: #17643b;
   font-size: 17px;
+}
+
+.profit-loss-summary .profit-loss-total strong.profit-loss-negative {
+  color: #b42318;
 }
 
 .profit-loss-notice {
@@ -3779,6 +4070,16 @@ button {
   font-size: 12px;
 }
 
+.profit-loss-modal .profit-loss-warning {
+  margin: 10px 18px 0;
+  padding: 9px 12px;
+  border-left: 3px solid #c84242;
+  background: #fff4f3;
+  color: #a52f2f;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 .purchase-report-filters label {
   display: grid;
   min-width: 0;
@@ -3832,6 +4133,43 @@ button {
 .purchase-report-summary strong {
   color: #236d46;
   font-size: 17px;
+}
+
+.purchase-report-modal .purchase-report-filters .product-field-control {
+  height: 36px;
+  min-height: 36px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.purchase-report-modal .purchase-report-filters .searchable-select-control-wrap .product-field-control {
+  padding-right: 30px;
+}
+
+.purchase-report-modal .purchase-report-filters button {
+  min-height: 36px;
+}
+
+.purchase-report-modal .purchase-report-summary {
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.purchase-report-modal .purchase-report-summary > div {
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+
+.purchase-report-modal .purchase-report-summary span {
+  font-size: 12px;
+}
+
+.purchase-report-modal .purchase-report-summary strong {
+  font-size: 15px;
+  line-height: 1.2;
 }
 
 .stock-report-filters label {
@@ -4158,14 +4496,50 @@ button {
     padding: 10px 12px 0;
   }
 
+  .purchase-report-modal .purchase-report-summary > div {
+    padding: 6px;
+  }
+
+  .purchase-report-modal .purchase-report-summary span {
+    font-size: 10px;
+  }
+
+  .purchase-report-modal .purchase-report-summary strong {
+    font-size: 12px;
+  }
+
   .customer-ledger-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 10px 12px 0;
   }
 
+  .customer-ledger-modal .customer-ledger-summary > div {
+    padding: 6px;
+  }
+
+  .customer-ledger-modal .customer-ledger-summary span {
+    font-size: 10px;
+  }
+
+  .customer-ledger-modal .customer-ledger-summary strong {
+    font-size: 12px;
+  }
+
   .supplier-ledger-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 10px 12px 0;
+  }
+
+  .supplier-ledger-modal .supplier-ledger-summary > div {
+    padding: 6px;
+  }
+
+  .supplier-ledger-modal .supplier-ledger-summary span {
+    font-size: 10px;
+  }
+
+  .supplier-ledger-modal .supplier-ledger-summary strong {
+    font-size: 12px;
   }
 
   .outstanding-report-tools {
@@ -4176,6 +4550,18 @@ button {
   .outstanding-report-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 10px 12px 0;
+  }
+
+  .customer-due-list-modal .outstanding-report-summary > div {
+    padding: 6px;
+  }
+
+  .customer-due-list-modal .outstanding-report-summary span {
+    font-size: 10px;
+  }
+
+  .customer-due-list-modal .outstanding-report-summary strong {
+    font-size: 12px;
   }
 
   .profit-loss-summary {
@@ -4401,7 +4787,8 @@ button {
     font-size: 12px;
   }
 
-  .profit-loss-notice {
+  .profit-loss-notice,
+  .profit-loss-modal .profit-loss-warning {
     margin: 0 0 8px;
     padding: 6px 8px;
     font-size: 9px;
@@ -4438,6 +4825,18 @@ button {
   }
 
   .sales-report-summary strong {
+    font-size: 12px;
+  }
+
+  .sales-report-modal .sales-report-summary > div {
+    padding: 6px;
+  }
+
+  .sales-report-modal .sales-report-summary span {
+    font-size: 10px;
+  }
+
+  .sales-report-modal .sales-report-summary strong {
     font-size: 12px;
   }
 

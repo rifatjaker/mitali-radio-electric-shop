@@ -25,7 +25,7 @@ try {
                 c.mobile_number AS customer_mobile_number, c.address AS customer_address,
                 u.display_name AS operator_name,
                 s.invoice_number, s.sale_date, DATE_FORMAT(s.created_at, \'%H:%i\') AS sale_time,
-                s.subtotal, s.vat_amount,
+                s.subtotal, s.labor_cost, s.delivery_cost, s.vat_amount,
                 s.discount_amount, s.special_discount_amount, s.previous_due_amount,
                 s.sales_return_amount, s.net_amount, s.payment_method,
                 s.payment_received, s.cash_refund_amount, s.present_due,
@@ -47,6 +47,8 @@ try {
     $sale['warehouse_id'] = $sale['warehouse_id'] === null ? null : (int) $sale['warehouse_id'];
     foreach ([
         'subtotal',
+        'labor_cost',
+        'delivery_cost',
         'vat_amount',
         'discount_amount',
         'special_discount_amount',

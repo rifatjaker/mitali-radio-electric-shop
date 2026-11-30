@@ -41,7 +41,8 @@ try {
     $statement = $pdo->prepare(
         'SELECT s.id, s.sale_date, s.invoice_number,
                 COALESCE(s.customer_name, c.customer_name, \'ওয়াক-ইন কাস্টমার\') AS customer_name,
-                s.sale_source, s.subtotal, s.discount_amount, s.special_discount_amount,
+                s.sale_source, s.subtotal, s.labor_cost, s.delivery_cost,
+                s.discount_amount, s.special_discount_amount,
                 COALESCE(returned.return_amount, 0) AS return_amount,
                 COALESCE(costs.cost_amount, 0) AS cost_amount,
                 COALESCE(costs.returned_cost, 0) AS returned_cost,
@@ -105,7 +106,10 @@ try {
 
     $rows = [];
     foreach ($sales as $sale) {
-        $salesAmount = round((float) $sale['subtotal'], 2);
+        $salesAmount = round(
+            (float) $sale['subtotal'] + (float) $sale['labor_cost'] + (float) $sale['delivery_cost'],
+            2
+        );
         $discountAmount = round(
             (float) $sale['discount_amount'] + (float) $sale['special_discount_amount'],
             2
@@ -134,7 +138,7 @@ try {
 
     $summaryStatement = $pdo->prepare(
         'SELECT COUNT(*) AS bill_count,
-                COALESCE(SUM(s.subtotal), 0) AS sales,
+                COALESCE(SUM(s.subtotal + s.labor_cost + s.delivery_cost), 0) AS sales,
                 COALESCE(SUM(s.discount_amount + s.special_discount_amount), 0) AS discount,
                 COALESCE(SUM(COALESCE(returned.return_amount, 0)), 0) AS returns,
                 COALESCE(SUM(COALESCE(costs.cost_amount, 0)), 0) AS gross_cost,
@@ -222,7 +226,9 @@ try {
                     COUNT(DISTINCT s.id) AS bill_count,
                     SUM(si.quantity) AS quantity,
                     SUM(COALESCE(returned.returned_quantity, 0)) AS returned_quantity,
-                    SUM(si.line_total) AS sales,
+                    SUM(si.line_total + CASE WHEN s.subtotal > 0
+                        THEN (s.labor_cost + s.delivery_cost) * si.line_total / s.subtotal
+                        ELSE 0 END) AS sales,
                     SUM(CASE WHEN s.subtotal > 0
                         THEN (s.discount_amount + s.special_discount_amount) * si.line_total / s.subtotal
                         ELSE 0 END) AS discount,

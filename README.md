@@ -71,6 +71,8 @@ SQL-এ plain-text পাসওয়ার্ড দেবেন না। PHP 
 
 ## API
 
+পুরোনো ডেটাবেজে বিক্রয় ফর্মের লেবার ও ডেলিভারি খরচ সংরক্ষণ করতে `backend/database/sales_labor_delivery_cost.sql` একবার চালান; নতুন ডেটাবেজে `schema.sql`-এ এই কলামগুলো অন্তর্ভুক্ত।
+
 `GET /dashboard/summary.php` `overview` পারমিশনধারী ইউজারের নির্বাচিত দোকানের আজকের বিক্রয়, আজকের দোকান/গুদাম ক্রয় এবং মোট পণ্যের সংখ্যা দেখায়। ওয়ারেন্টি ক্লেইমের তথ্য এখনো চালু নয়, কারণ ওয়ারেন্টি লেনদেন সংরক্ষণের মডিউল/ডেটাবেজ টেবিল তৈরি হয়নি।
 
 ইউজার ব্যবস্থাপনা এন্ডপয়েন্ট: `GET /users/list.php`, `POST /users/create.php`, `POST /users/update.php`, `POST /users/delete.php` (নিষ্ক্রিয়), `POST /users/activate.php` (আবার সক্রিয়)। দোকান ব্যবস্থাপনা: `GET /shops/list.php`, `POST /shops/create.php`, `POST /shops/update.php`। গুদাম ব্যবস্থাপনা: `GET /warehouses/list.php`, `POST /warehouses/create.php`, `POST /warehouses/update.php`। `GET /warehouses/stock.php?warehouse_id=...&search=...` নির্বাচিত দোকানের পণ্যগুলোর মধ্যে নির্বাচিত গুদামের বর্তমান স্টক দেখায়; ক্রয়/স্টক অথবা রিপোর্ট পারমিশনধারী ইউজার এটি ব্যবহার করতে পারেন.

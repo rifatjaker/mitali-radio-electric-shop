@@ -91,6 +91,8 @@ if (!in_array($paymentMethod, ['cash', 'mobile_banking', 'credit'], true)) {
     respond(422, false, 'নগদ, মোবাইল ব্যাংকিং অথবা বাকি পেমেন্ট নির্বাচন করুন।');
 }
 $vatAmount = salesAmount($body, 'vat_amount', 'ভ্যাট');
+$laborCost = salesAmount($body, 'labor_cost', 'লেবার খরচ');
+$deliveryCost = salesAmount($body, 'delivery_cost', 'ডেলিভারি খরচ');
 $discountAmount = salesAmount($body, 'discount_amount', 'ডিসকাউন্ট');
 $specialDiscountAmount = salesAmount($body, 'special_discount_amount', 'বিশেষ ছাড়');
 $paymentReceived = salesAmount($body, 'payment_received', 'জমা');
@@ -459,10 +461,14 @@ try {
     }
 
     $subtotal = array_sum(array_column($validatedItems, 'line_total'));
-    $grossAmount = round($subtotal + (float) $vatAmount - (float) $discountAmount, 2);
+    $grossAmount = round(
+        $subtotal + (float) $laborCost + (float) $deliveryCost
+        + (float) $vatAmount - (float) $discountAmount,
+        2
+    );
     if ($grossAmount < 0) {
         $pdo->rollBack();
-        respond(422, false, 'ছাড় ও ডিসকাউন্ট বিক্রয়মূল্য এবং ভ্যাটের চেয়ে বেশি হতে পারবে না।');
+        respond(422, false, 'ছাড় বিক্রয়মূল্য, লেবার, ডেলিভারি ও ভ্যাটের মোটের চেয়ে বেশি হতে পারবে না।');
     }
     $invoiceAmount = round($grossAmount - $returnTotal - (float) $specialDiscountAmount, 2);
     $cashRefund = 0.0;
@@ -655,6 +661,8 @@ try {
         'customer_name' => $resolvedCustomerName,
         'sale_date' => $saleDate,
         'subtotal' => $subtotal,
+        'labor_cost' => $laborCost,
+        'delivery_cost' => $deliveryCost,
         'vat_amount' => $vatAmount,
         'discount_amount' => $discountAmount,
         'special_discount_amount' => $specialDiscountAmount,
@@ -672,6 +680,7 @@ try {
         $invoiceNumber = $existingSale['invoice_number'];
         $bill = $pdo->prepare(
             'UPDATE sales SET customer_name = :customer_name, subtotal = :subtotal,
+                labor_cost = :labor_cost, delivery_cost = :delivery_cost,
                 vat_amount = :vat_amount, discount_amount = :discount_amount,
                 special_discount_amount = :special_discount_amount,
                 previous_due_amount = :previous_due_amount, sales_return_amount = :sales_return_amount,
@@ -683,6 +692,8 @@ try {
         $bill->execute([
             'customer_name' => $saleValues['customer_name'],
             'subtotal' => $saleValues['subtotal'],
+            'labor_cost' => $saleValues['labor_cost'],
+            'delivery_cost' => $saleValues['delivery_cost'],
             'vat_amount' => $saleValues['vat_amount'],
             'discount_amount' => $saleValues['discount_amount'],
             'special_discount_amount' => $saleValues['special_discount_amount'],
@@ -701,12 +712,12 @@ try {
         $bill = $pdo->prepare(
             'INSERT INTO sales (
                 shop_id, customer_id, sale_source, warehouse_id, customer_name, invoice_number, sale_date,
-                subtotal, vat_amount, discount_amount, special_discount_amount,
+                subtotal, labor_cost, delivery_cost, vat_amount, discount_amount, special_discount_amount,
                 previous_due_amount, sales_return_amount, net_amount, payment_method,
                 payment_received, cash_refund_amount, present_due, notes, created_by
              ) VALUES (
                  :shop_id, :customer_id, :sale_source, :warehouse_id, :customer_name, NULL, :sale_date,
-                :subtotal, :vat_amount, :discount_amount, :special_discount_amount,
+                :subtotal, :labor_cost, :delivery_cost, :vat_amount, :discount_amount, :special_discount_amount,
                 :previous_due_amount, :sales_return_amount, :net_amount, :payment_method,
                 :payment_received, :cash_refund_amount, :present_due, :notes, :created_by
              )'
@@ -907,7 +918,7 @@ try {
     $pdo->commit();
     $sms = null;
     if ($customerId !== null) {
-        $billAmount = (float) $subtotal + (float) $vatAmount
+        $billAmount = (float) $subtotal + (float) $laborCost + (float) $deliveryCost + (float) $vatAmount
             - (float) $discountAmount - $returnTotal - (float) $specialDiscountAmount;
         $smsText = sprintf(
             'প্রিয় %s, আপনার বিক্রয় মেমো %s। মোট বিল ৳%s, জমা ৳%s, বর্তমান বাকি ৳%s। ধন্যবাদ। মেসার্স মিতালী রেডিও ইলেকট্রিক, ফেনী',
@@ -915,7 +926,7 @@ try {
             $invoiceNumber,
             formatSmsMoney($billAmount),
             formatSmsMoney((float) $paymentReceived),
-            formatSmsMoney((float) $presentDue)
+            formatSmsMoney((float) $netAmount)
         );
         $sms = sendCustomerSms($customer['mobile_number'] ?? null, $smsText);
     }
@@ -939,6 +950,8 @@ try {
             'sale_time' => $saleTime,
             'operator_name' => $user['display_name'],
             'subtotal' => $subtotal,
+            'labor_cost' => (float) $laborCost,
+            'delivery_cost' => (float) $deliveryCost,
             'vat_amount' => (float) $vatAmount,
             'discount_amount' => (float) $discountAmount,
             'special_discount_amount' => (float) $specialDiscountAmount,

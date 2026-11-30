@@ -17,7 +17,7 @@ try {
         'SELECT
             (
                 SELECT COALESCE(SUM(
-                    subtotal + vat_amount - discount_amount
+                    subtotal + labor_cost + delivery_cost + vat_amount - discount_amount
                     - sales_return_amount - special_discount_amount
                 ), 0)
                 FROM sales
@@ -145,7 +145,7 @@ try {
             SELECT \'sale\' AS activity_type,
                    COALESCE(s.invoice_number, CONCAT(\'বিক্রয় #\', s.id)) AS reference,
                    COALESCE(NULLIF(s.customer_name, \'\'), c.customer_name, \'ওয়াক-ইন কাস্টমার\') AS party,
-                   s.subtotal + s.vat_amount - s.discount_amount
+                   s.subtotal + s.labor_cost + s.delivery_cost + s.vat_amount - s.discount_amount
                      - s.sales_return_amount - s.special_discount_amount AS amount,
                    s.sale_date AS activity_date,
                    s.created_at AS sort_date,

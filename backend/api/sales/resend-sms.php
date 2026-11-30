@@ -20,9 +20,10 @@ if ($saleId === false || $saleId === null || $saleId < 1) {
 try {
     $pdo = database();
     $statement = $pdo->prepare(
-        'SELECT s.customer_id, s.invoice_number, s.subtotal, s.vat_amount,
+        'SELECT s.customer_id, s.invoice_number, s.subtotal, s.labor_cost,
+                s.delivery_cost, s.vat_amount,
                 s.discount_amount, s.sales_return_amount, s.special_discount_amount,
-                s.payment_received, s.present_due,
+                s.payment_received, s.net_amount,
                 COALESCE(NULLIF(s.customer_name, \'\'), c.customer_name) AS customer_name,
                 c.mobile_number
          FROM sales s
@@ -39,7 +40,8 @@ try {
         respond(422, false, 'এই বিক্রয়টি ওয়াক-ইন; SMS পাঠানোর জন্য কাস্টমার নম্বর নেই।');
     }
 
-    $billAmount = (float) $sale['subtotal'] + (float) $sale['vat_amount']
+    $billAmount = (float) $sale['subtotal'] + (float) $sale['labor_cost']
+        + (float) $sale['delivery_cost'] + (float) $sale['vat_amount']
         - (float) $sale['discount_amount'] - (float) $sale['sales_return_amount']
         - (float) $sale['special_discount_amount'];
     $message = sprintf(
@@ -48,7 +50,7 @@ try {
         $sale['invoice_number'],
         formatSmsMoney($billAmount),
         formatSmsMoney((float) $sale['payment_received']),
-        formatSmsMoney((float) $sale['present_due'])
+        formatSmsMoney((float) $sale['net_amount'])
     );
     $sms = sendCustomerSms($sale['mobile_number'] ?? null, $message);
     if (!$sms['sent']) {

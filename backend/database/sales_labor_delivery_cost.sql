@@ -1,0 +1,3 @@
+ALTER TABLE sales
+  ADD COLUMN labor_cost DECIMAL(14, 2) NOT NULL DEFAULT 0 AFTER subtotal,
+  ADD COLUMN delivery_cost DECIMAL(14, 2) NOT NULL DEFAULT 0 AFTER labor_cost;
