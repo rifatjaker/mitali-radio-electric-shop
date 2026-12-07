@@ -63,8 +63,8 @@ foreach ($items as $item) {
         respond(422, false, 'চালানের পণ্যের তথ্য সঠিক নয়।');
     }
     $productId = filter_var($item['product_id'] ?? null, FILTER_VALIDATE_INT);
-    $quantity = trim((string) ($item['quantity'] ?? ''));
-    $unitPrice = trim((string) ($item['unit_price'] ?? ''));
+    $quantity = normalizeBengaliDigits(trim((string) ($item['quantity'] ?? '')));
+    $unitPrice = normalizeBengaliDigits(trim((string) ($item['unit_price'] ?? '')));
     if ($productId === false || $productId === null || $productId < 1) {
         respond(422, false, 'প্রতিটি সারিতে পণ্য নির্বাচন করুন।');
     }

@@ -59,8 +59,8 @@ foreach ($items as $item) {
         respond(422, false, 'চালানের পণ্যের তথ্য সঠিক নয়।');
     }
     $productId = filter_var($item['product_id'] ?? null, FILTER_VALIDATE_INT);
-    $quantity = trim((string) ($item['quantity'] ?? ''));
-    $unitPrice = trim((string) ($item['unit_price'] ?? ''));
+    $quantity = normalizeBengaliDigits(trim((string) ($item['quantity'] ?? '')));
+    $unitPrice = normalizeBengaliDigits(trim((string) ($item['unit_price'] ?? '')));
     if ($productId === false || $productId === null || $productId < 1
         || !preg_match('/^(?:\d{1,9})(?:\.\d{1,3})?$/', $quantity) || (float) $quantity <= 0
         || !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $unitPrice)) {
@@ -113,7 +113,7 @@ try {
     }
 
     $oldItemsQuery = $pdo->prepare(
-        'SELECT pi.id, pi.product_id, pi.quantity, p.current_stock, pb.warehouse_id,
+        'SELECT pi.id, pi.product_id, pi.quantity, p.current_stock,
                 scl.id AS layer_id, scl.remaining_quantity
          FROM purchase_items pi
          INNER JOIN products p ON p.id = pi.product_id AND p.shop_id = :shop_id

@@ -87,6 +87,22 @@ function respond(int $status, bool $success, string $message, array $data = []):
     exit;
 }
 
+function normalizeBengaliDigits(string $value): string
+{
+    return strtr($value, [
+        '০' => '0',
+        '১' => '1',
+        '২' => '2',
+        '৩' => '3',
+        '৪' => '4',
+        '৫' => '5',
+        '৬' => '6',
+        '৭' => '7',
+        '৮' => '8',
+        '৯' => '9',
+    ]);
+}
+
 function bootstrapApi(): void
 {
     $origin = getenv('APP_ORIGIN') ?: 'http://localhost:5173';

@@ -16,7 +16,7 @@ $supplierId = filter_var($body['supplier_id'] ?? null, FILTER_VALIDATE_INT);
 if ($supplierId === false || $supplierId === null || $supplierId < 1) {
     respond(422, false, 'সাপ্লায়ার নির্বাচন করুন।');
 }
-$paymentAmount = trim((string) ($body['payment_amount'] ?? ''));
+$paymentAmount = normalizeBengaliDigits(trim((string) ($body['payment_amount'] ?? '')));
 if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $paymentAmount) || (float) $paymentAmount <= 0) {
     respond(422, false, 'পেমেন্টের পরিমাণ শূন্যের বেশি এবং সর্বোচ্চ ২ দশমিক ঘরে লিখুন।');
 }

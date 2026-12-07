@@ -17,7 +17,7 @@ $customerId = filter_var($body['customer_id'] ?? null, FILTER_VALIDATE_INT);
 if ($customerId === false || $customerId === null || $customerId < 1) {
     respond(422, false, 'কাস্টমার নির্বাচন করুন।');
 }
-$paymentAmount = trim((string) ($body['payment_amount'] ?? ''));
+$paymentAmount = normalizeBengaliDigits(trim((string) ($body['payment_amount'] ?? '')));
 if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $paymentAmount) || (float) $paymentAmount <= 0) {
     respond(422, false, 'আদায়ের পরিমাণ শূন্যের বেশি এবং সর্বোচ্চ ২ দশমিক ঘরে লিখুন।');
 }
