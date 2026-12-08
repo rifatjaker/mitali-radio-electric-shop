@@ -8,6 +8,7 @@ const USER_PERMISSION_KEYS = [
     'purchase',
     'sales',
     'warranty',
+    'banking',
     'reports',
     'can_edit',
     'can_delete',
@@ -275,7 +276,7 @@ function requireOwner(): array
 function activeShop(PDO $pdo, int $shopId): ?array
 {
     $statement = $pdo->prepare(
-        'SELECT id, shop_name, memo_heading, address, contact_number
+        'SELECT id, shop_name, sale_location_name, memo_heading, address, contact_number
          FROM shops WHERE id = :id AND is_active = 1 LIMIT 1'
     );
     $statement->execute(['id' => $shopId]);

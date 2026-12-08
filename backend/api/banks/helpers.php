@@ -59,3 +59,40 @@ function bankTextLength(string $value): int
 {
     return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
 }
+
+function validatedBankTransaction(array $body): array
+{
+    $accountId = filter_var($body['bank_account_id'] ?? null, FILTER_VALIDATE_INT);
+    if ($accountId === false || $accountId === null || $accountId < 1) {
+        respond(422, false, 'ব্যাংক হিসাব নির্বাচন করুন।');
+    }
+
+    $transactionType = (string) ($body['transaction_type'] ?? '');
+    if (!in_array($transactionType, ['deposit', 'withdrawal'], true)) {
+        respond(422, false, 'জমা অথবা উত্তোলন নির্বাচন করুন।');
+    }
+
+    $amount = normalizeBengaliDigits(trim((string) ($body['amount'] ?? '')));
+    if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $amount) || (float) $amount <= 0) {
+        respond(422, false, 'টাকার পরিমাণ শূন্যের বেশি এবং সর্বোচ্চ ২ দশমিক ঘরে লিখুন।');
+    }
+
+    $transactionDate = trim((string) ($body['transaction_date'] ?? ''));
+    $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $transactionDate);
+    if (!$parsedDate || $parsedDate->format('Y-m-d') !== $transactionDate) {
+        respond(422, false, 'সঠিক লেনদেনের তারিখ লিখুন।');
+    }
+
+    $note = trim((string) ($body['note'] ?? ''));
+    if (bankTextLength($note) > 500 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', $note)) {
+        respond(422, false, 'বিবরণ ৫০০ অক্ষরের মধ্যে লিখুন।');
+    }
+
+    return [
+        'bank_account_id' => (int) $accountId,
+        'transaction_type' => $transactionType,
+        'transaction_date' => $transactionDate,
+        'amount' => $amount,
+        'note' => $note === '' ? null : $note,
+    ];
+}

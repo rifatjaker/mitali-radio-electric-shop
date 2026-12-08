@@ -12,13 +12,13 @@ try {
     $pdo = database();
     if ($user['role'] === 'owner') {
         $statement = $pdo->query(
-            'SELECT id, shop_name, memo_heading, address, contact_number
+            'SELECT id, shop_name, sale_location_name, memo_heading, address, contact_number
              FROM shops WHERE is_active = 1 ORDER BY id ASC'
         );
         $shops = $statement->fetchAll();
     } else {
         $statement = $pdo->prepare(
-            'SELECT id, shop_name, memo_heading, address, contact_number
+            'SELECT id, shop_name, sale_location_name, memo_heading, address, contact_number
              FROM shops WHERE id = :id AND is_active = 1 LIMIT 1'
         );
         $statement->execute(['id' => $user['shop_id']]);

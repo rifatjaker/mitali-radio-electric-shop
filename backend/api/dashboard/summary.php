@@ -93,6 +93,11 @@ try {
                 SELECT COUNT(*)
                 FROM warehouse_stock_transfers
                 WHERE shop_id = :total_transfers_shop_id
+            ) + (
+                SELECT COUNT(*)
+                FROM shop_stock_transfers
+                WHERE source_shop_id = :total_shop_out_transfers_shop_id
+                   OR destination_shop_id = :total_shop_in_transfers_shop_id
             ) AS total_transfers,
             (
                 SELECT COUNT(*)
@@ -131,6 +136,8 @@ try {
         'total_customer_payments_shop_id' => $shopId,
         'total_stock_damages_shop_id' => $shopId,
         'total_transfers_shop_id' => $shopId,
+        'total_shop_out_transfers_shop_id' => $shopId,
+        'total_shop_in_transfers_shop_id' => $shopId,
         'total_users_shop_id' => $shopId,
         'warehouse_stock_shop_id' => $shopId,
     ]);

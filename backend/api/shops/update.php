@@ -17,7 +17,8 @@ $shop = validatedShopDetails($body);
 
 try {
     $statement = database()->prepare(
-        'UPDATE shops SET shop_name = :shop_name, memo_heading = :memo_heading,
+        'UPDATE shops SET shop_name = :shop_name, sale_location_name = :sale_location_name,
+         memo_heading = :memo_heading,
          address = :address, contact_number = :contact_number
          WHERE id = :id AND is_active = 1'
     );
@@ -29,7 +30,7 @@ try {
             respond(404, false, 'দোকানটি পাওয়া যায়নি।');
         }
     }
-    respond(200, true, 'দোকানের মেমো ও যোগাযোগের তথ্য আপডেট হয়েছে।');
+    respond(200, true, 'দোকানের তথ্য আপডেট হয়েছে।');
 } catch (PDOException $exception) {
     error_log('Shop update failed: ' . $exception->getMessage());
     respond(500, false, 'দোকানের তথ্য আপডেট করা যায়নি। সার্ভার সেটিংস পরীক্ষা করুন।');

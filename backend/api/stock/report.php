@@ -84,6 +84,18 @@ try {
             INNER JOIN warehouse_stock_transfers wst ON wst.id = wsti.transfer_id
             WHERE wst.shop_id = :transfer_shop_id
               AND wst.transfer_date >= :transfer_movement_start
+            UNION ALL
+            SELECT ssti.product_id, sst.transfer_date, 0, 0, 0, 0, 0, -ssti.quantity
+            FROM shop_stock_transfer_items ssti
+            INNER JOIN shop_stock_transfers sst ON sst.id = ssti.transfer_id
+            WHERE sst.source_shop_id = :shop_out_transfer_shop_id
+              AND sst.transfer_date >= :shop_out_transfer_movement_start
+            UNION ALL
+            SELECT ssti.destination_product_id, sst.transfer_date, 0, 0, 0, 0, 0, ssti.quantity
+            FROM shop_stock_transfer_items ssti
+            INNER JOIN shop_stock_transfers sst ON sst.id = ssti.transfer_id
+            WHERE sst.destination_shop_id = :shop_in_transfer_shop_id
+              AND sst.transfer_date >= :shop_in_transfer_movement_start
         ),
         totals AS (
             SELECT product_id,
@@ -140,6 +152,10 @@ try {
         'damage_movement_start' => $dateFrom,
         'transfer_shop_id' => $shopId,
         'transfer_movement_start' => $dateFrom,
+        'shop_out_transfer_shop_id' => $shopId,
+        'shop_out_transfer_movement_start' => $dateFrom,
+        'shop_in_transfer_shop_id' => $shopId,
+        'shop_in_transfer_movement_start' => $dateFrom,
         'opening_start' => $dateFrom,
         'period_start' => $dateFrom,
         'period_end' => $dateTo,

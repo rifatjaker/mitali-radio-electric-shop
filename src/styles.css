@@ -140,10 +140,11 @@ button {
 }
 
 .brand-kicker {
-  margin: 0 0 -7px 4px;
+  margin: 0 0 8px 4px;
   color: #f8e7c7;
   font-size: 20px;
   font-weight: 600;
+  line-height: 1.35;
 }
 
 .brand-copy h1 {
@@ -3712,6 +3713,54 @@ body:has(.shop-switch-overlay) {
   border-bottom: 1px solid #e8eee8;
 }
 
+.cashbook-report-filters {
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+}
+
+.cashbook-report-filters-owner {
+  grid-template-columns: minmax(180px, 1fr) auto auto auto;
+}
+
+.cashbook-report-filters .cashbook-print-button,
+.cashbook-report-filters .cashbook-add-closing-button {
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.cashbook-report-filters .cashbook-print-button {
+  border-color: #2867a8;
+  background: linear-gradient(135deg, #3887d3, #245d9c);
+  box-shadow: 0 3px 8px rgba(37, 96, 157, 0.18);
+}
+
+.cashbook-report-filters .cashbook-print-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2e75bb, #1d4e85);
+  box-shadow: 0 4px 10px rgba(37, 96, 157, 0.25);
+  color: #fff;
+}
+
+.cashbook-report-filters .cashbook-add-closing-button {
+  border-color: #1d7148;
+  background: linear-gradient(135deg, #258353, #17603d);
+  box-shadow: 0 3px 8px rgba(29, 113, 72, 0.18);
+}
+
+.cashbook-report-filters .cashbook-add-closing-button:hover {
+  background: linear-gradient(135deg, #206f47, #124d32);
+  box-shadow: 0 4px 10px rgba(29, 113, 72, 0.25);
+  color: #fff;
+}
+
+.cashbook-report-filters .cashbook-print-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .sales-report-filters label {
   display: grid;
   min-width: 0;
@@ -3852,6 +3901,241 @@ body:has(.shop-switch-overlay) {
 .sales-report-table td:nth-child(10) {
   text-align: right;
   white-space: nowrap;
+}
+
+.cashbook-two-column {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+  padding: 14px 18px 20px;
+}
+
+.cashbook-side {
+  overflow: hidden;
+  border: 1px solid #dfe9e1;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.cashbook-side h3 {
+  margin: 0;
+  padding: 10px 14px;
+  background: #eaf5ed;
+  color: #236d46;
+  font-size: 15px;
+}
+
+.cashbook-expense-side h3 {
+  background: #fff0ed;
+  color: #a34a3d;
+}
+
+.cashbook-head-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #34483a;
+  font-size: 13px;
+}
+
+.cashbook-head-table th,
+.cashbook-head-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #e8eee8;
+  text-align: left;
+}
+
+.cashbook-head-table thead th {
+  background: #f8faf8;
+  color: #596a5e;
+  font-size: 12px;
+}
+
+.cashbook-head-table th:last-child,
+.cashbook-head-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cashbook-head-table .cashbook-opening-row th,
+.cashbook-head-table .cashbook-opening-row td {
+  background: #f4f8f4;
+  color: #236d46;
+  font-weight: 700;
+}
+
+.cashbook-closing-cash {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid #b9d8c0;
+  border-radius: 10px;
+  background: #eaf5ed;
+  color: #236d46;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cashbook-closing-cash strong {
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+.cashbook-closing-modal {
+  width: min(520px, 100%);
+}
+
+.cashbook-closing-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 20px;
+}
+
+.cashbook-closing-form label {
+  display: grid;
+  gap: 6px;
+  color: #43574a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cashbook-closing-form .product-field-control {
+  min-height: 42px;
+}
+
+.cashbook-closing-form-note {
+  margin: 0;
+  color: #66776c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cashbook-closing-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cashbook-closing-history {
+  padding: 0 20px 18px;
+}
+
+.cashbook-closing-history h3 {
+  margin: 0 0 8px;
+  color: #43574a;
+  font-size: 13px;
+}
+
+.cashbook-closing-history ul {
+  max-height: 190px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e1ebe3;
+  border-radius: 8px;
+  list-style: none;
+}
+
+.cashbook-closing-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  color: #596a5e;
+  font-size: 12px;
+}
+
+.cashbook-closing-history li + li {
+  border-top: 1px solid #e8eee8;
+}
+
+.cashbook-closing-history li strong {
+  color: #236d46;
+  white-space: nowrap;
+}
+
+.cashbook-closing-history-empty {
+  margin: 0;
+  color: #7b897f;
+  font-size: 12px;
+}
+
+.cashbook-head-table .cashbook-empty-head {
+  padding: 20px 12px;
+  color: #7b897f;
+  text-align: center;
+}
+
+.bank-summary-report {
+  padding: 14px 18px 0;
+}
+
+.bank-summary-report-heading,
+.bank-statement-section > h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  color: #34483a;
+  font-size: 15px;
+}
+
+.bank-summary-report-heading > span {
+  color: #748278;
+  font-size: 12px;
+}
+
+.bank-summary-table-wrap {
+  max-height: 260px;
+  margin-top: 9px;
+}
+
+.bank-summary-table-wrap table {
+  min-width: 720px;
+}
+
+.bank-summary-table-wrap th:last-child,
+.bank-summary-table-wrap td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bank-summary-table-wrap tfoot th {
+  border-top: 2px solid #cbd9ce;
+  background: #f4f8f4;
+  color: #236d46;
+  font-weight: 800;
+}
+
+.bank-statement-section {
+  padding-top: 16px;
+  border-top: 1px solid #e8eee8;
+}
+
+.bank-statement-section > h3 {
+  padding: 0 20px;
+}
+
+.bank-statement-filters {
+  grid-template-columns: repeat(3, minmax(140px, 1fr)) auto auto;
+}
+
+.bank-statement-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-top: 0;
+}
+
+.bank-statement-summary > div {
+  min-width: 0;
+}
+
+.bank-transactions-table-wrap {
+  max-height: 45vh;
 }
 
 .sales-report-table td:nth-child(2) strong {
@@ -4619,6 +4903,11 @@ body:has(.shop-switch-overlay) {
 }
 
 @media (max-width: 680px) {
+  .cashbook-two-column {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
   .stock-report-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 12px;
@@ -4632,6 +4921,23 @@ body:has(.shop-switch-overlay) {
   .sales-report-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 12px;
+  }
+
+  .bank-summary-report {
+    padding: 12px 12px 0;
+  }
+
+  .bank-statement-section > h3 {
+    padding: 0 12px;
+  }
+
+  .bank-statement-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bank-statement-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 12px 8px;
   }
 
   .purchase-report-summary {
@@ -4757,6 +5063,12 @@ body:has(.shop-switch-overlay) {
     border: 0;
     box-shadow: none;
     page: stock-report;
+  }
+
+  .cashbook-two-column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0;
   }
 
   .product-modal-backdrop:has(.product-setup-modal) {
@@ -5192,7 +5504,8 @@ body:has(.shop-switch-overlay) {
   transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
 }
 
-.product-brand-control {
+.product-brand-control,
+.product-category-control {
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr) 43px;
@@ -5200,11 +5513,13 @@ body:has(.shop-switch-overlay) {
   gap: 7px;
 }
 
-.product-brand-control > .searchable-select {
+.product-brand-control > .searchable-select,
+.product-category-control > .searchable-select {
   min-width: 0;
 }
 
-.product-brand-add-button {
+.product-brand-add-button,
+.product-category-add-button {
   display: grid;
   width: 43px;
   height: 43px;
@@ -5217,23 +5532,28 @@ body:has(.shop-switch-overlay) {
   transition: background 150ms ease, border-color 150ms ease;
 }
 
-.product-brand-add-button:hover {
+.product-brand-add-button:hover,
+.product-category-add-button:hover {
   border-color: #a9cdb0;
   background: #e4f2e7;
 }
 
-.product-brand-create {
+.product-brand-create,
+.product-category-create {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 6px;
 }
 
-.product-brand-create .product-field-control {
+.product-brand-create .product-field-control,
+.product-category-create .product-field-control {
   height: 38px;
 }
 
 .product-brand-confirm-button,
-.product-brand-cancel-button {
+.product-brand-cancel-button,
+.product-category-confirm-button,
+.product-category-cancel-button {
   padding: 0 10px;
   border: 1px solid #dfe7e0;
   border-radius: 8px;
@@ -5245,21 +5565,25 @@ body:has(.shop-switch-overlay) {
   font-weight: 600;
 }
 
-.product-brand-confirm-button {
+.product-brand-confirm-button,
+.product-category-confirm-button {
   border-color: #378554;
   background: #378554;
   color: #fff;
 }
 
-.product-brand-confirm-button:hover {
+.product-brand-confirm-button:hover,
+.product-category-confirm-button:hover {
   background: #286d42;
 }
 
-.product-brand-cancel-button:hover {
+.product-brand-cancel-button:hover,
+.product-category-cancel-button:hover {
   background: #f4f6f4;
 }
 
-.product-brand-hint {
+.product-brand-hint,
+.product-category-hint {
   color: #718075;
   font-size: 11px;
   line-height: 1.4;

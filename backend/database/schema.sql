@@ -7,6 +7,7 @@ USE a2techno_mitali_radio_electric;
 CREATE TABLE IF NOT EXISTS shops (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   shop_name VARCHAR(180) NOT NULL,
+  sale_location_name VARCHAR(180) NOT NULL DEFAULT 'দোকান',
   memo_heading VARCHAR(180) NOT NULL,
   address VARCHAR(255) NULL,
   contact_number VARCHAR(120) NULL,
@@ -180,6 +181,59 @@ CREATE TABLE IF NOT EXISTS bank_accounts (
     ON DELETE RESTRICT,
   CONSTRAINT fk_bank_accounts_created_by
     FOREIGN KEY (created_by) REFERENCES users (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS bank_transactions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  shop_id BIGINT UNSIGNED NOT NULL,
+  bank_account_id BIGINT UNSIGNED NOT NULL,
+  transaction_type ENUM('deposit', 'withdrawal') NOT NULL,
+  transaction_date DATE NOT NULL,
+  amount DECIMAL(12, 2) NOT NULL,
+  note VARCHAR(500) NULL,
+  created_by BIGINT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_bank_transactions_shop_date (shop_id, transaction_date, id),
+  KEY idx_bank_transactions_account_date (bank_account_id, transaction_date, id),
+  CONSTRAINT fk_bank_transactions_shop
+    FOREIGN KEY (shop_id) REFERENCES shops (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_bank_transactions_account
+    FOREIGN KEY (bank_account_id) REFERENCES bank_accounts (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_bank_transactions_created_by
+    FOREIGN KEY (created_by) REFERENCES users (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cashbook_closing_balances (
+  shop_id BIGINT UNSIGNED NOT NULL,
+  balance_date DATE NOT NULL,
+  closing_cash DECIMAL(12, 2) NOT NULL,
+  created_by BIGINT UNSIGNED NOT NULL,
+  updated_by BIGINT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (shop_id, balance_date),
+  KEY idx_cashbook_closing_created_by (created_by),
+  KEY idx_cashbook_closing_updated_by (updated_by),
+  CONSTRAINT fk_cashbook_closing_shop
+    FOREIGN KEY (shop_id) REFERENCES shops (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_cashbook_closing_created_by
+    FOREIGN KEY (created_by) REFERENCES users (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_cashbook_closing_updated_by
+    FOREIGN KEY (updated_by) REFERENCES users (id)
     ON UPDATE CASCADE
     ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -641,6 +695,55 @@ CREATE TABLE IF NOT EXISTS warehouse_stock_transfer_items (
     ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS shop_stock_transfers (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  source_shop_id BIGINT UNSIGNED NOT NULL,
+  destination_shop_id BIGINT UNSIGNED NOT NULL,
+  transfer_date DATE NOT NULL,
+  notes VARCHAR(500) NULL,
+  created_by BIGINT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_shop_stock_transfers_source_date (source_shop_id, transfer_date),
+  KEY idx_shop_stock_transfers_destination_date (destination_shop_id, transfer_date),
+  CONSTRAINT fk_shop_stock_transfers_source_shop
+    FOREIGN KEY (source_shop_id) REFERENCES shops (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_shop_stock_transfers_destination_shop
+    FOREIGN KEY (destination_shop_id) REFERENCES shops (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_shop_stock_transfers_created_by
+    FOREIGN KEY (created_by) REFERENCES users (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS shop_stock_transfer_items (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  transfer_id BIGINT UNSIGNED NOT NULL,
+  product_id BIGINT UNSIGNED NOT NULL,
+  destination_product_id BIGINT UNSIGNED NOT NULL,
+  quantity DECIMAL(12, 3) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_shop_stock_transfer_items_transfer (transfer_id),
+  KEY idx_shop_stock_transfer_items_product (product_id),
+  KEY idx_shop_stock_transfer_items_destination_product (destination_product_id),
+  CONSTRAINT fk_shop_stock_transfer_items_transfer
+    FOREIGN KEY (transfer_id) REFERENCES shop_stock_transfers (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_shop_stock_transfer_items_product
+    FOREIGN KEY (product_id) REFERENCES products (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_shop_stock_transfer_items_destination_product
+    FOREIGN KEY (destination_product_id) REFERENCES products (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS stock_cost_layers (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   shop_id BIGINT UNSIGNED NOT NULL,
@@ -650,6 +753,7 @@ CREATE TABLE IF NOT EXISTS stock_cost_layers (
   warehouse_id BIGINT UNSIGNED NULL,
   purchase_item_id BIGINT UNSIGNED NULL,
   transfer_item_id BIGINT UNSIGNED NULL,
+  shop_transfer_item_id BIGINT UNSIGNED NULL,
   received_date DATE NOT NULL,
   initial_quantity DECIMAL(12, 3) NOT NULL,
   remaining_quantity DECIMAL(12, 3) NOT NULL,
@@ -658,6 +762,7 @@ CREATE TABLE IF NOT EXISTS stock_cost_layers (
   PRIMARY KEY (id),
   UNIQUE KEY uq_stock_cost_layer_purchase_item (purchase_item_id),
   KEY idx_stock_cost_layers_transfer_item (transfer_item_id),
+  KEY idx_stock_cost_layers_shop_transfer_item (shop_transfer_item_id),
   KEY idx_stock_cost_layers_fifo (shop_id, product_id, received_date, id, remaining_quantity),
   KEY idx_stock_cost_layers_location (shop_id, location_type, warehouse_id, product_id, received_date, id),
   CONSTRAINT fk_stock_cost_layers_shop
@@ -678,6 +783,10 @@ CREATE TABLE IF NOT EXISTS stock_cost_layers (
     ON DELETE RESTRICT,
   CONSTRAINT fk_stock_cost_layers_transfer_item
     FOREIGN KEY (transfer_item_id) REFERENCES warehouse_stock_transfer_items (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_stock_cost_layers_shop_transfer_item
+    FOREIGN KEY (shop_transfer_item_id) REFERENCES shop_stock_transfer_items (id)
     ON UPDATE CASCADE
     ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -105,6 +105,8 @@ function setupForeignKeyReferenceExists(PDO $pdo, string $parentTable, int $reco
             ['stock_adjustments', 'product_id'],
             ['warehouse_stock', 'product_id'],
             ['warehouse_stock_transfer_items', 'product_id'],
+            ['shop_stock_transfer_items', 'product_id'],
+            ['shop_stock_transfer_items', 'destination_product_id'],
             ['stock_cost_layers', 'product_id'],
         ],
         'suppliers' => [

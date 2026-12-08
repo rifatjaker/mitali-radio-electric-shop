@@ -107,6 +107,23 @@ try {
             $pdo->rollBack();
             respond(409, false, 'এই বিলের পণ্যে পরবর্তী গুদাম স্থানান্তর আছে; বিল মুছা বন্ধ।');
         }
+        if ($sale['sale_source'] === 'shop') {
+            $shopTransferCheck = $pdo->prepare(
+                'SELECT 1 FROM shop_stock_transfer_items ssti
+                 INNER JOIN shop_stock_transfers sst ON sst.id = ssti.transfer_id
+                 WHERE sst.source_shop_id = ? AND sst.created_at > ?
+                   AND ssti.product_id IN (' . $placeholders . ')
+                 LIMIT 1'
+            );
+            $shopTransferCheck->execute(array_merge(
+                [$shopId, $sale['created_at']],
+                $productIds
+            ));
+            if ($shopTransferCheck->fetchColumn()) {
+                $pdo->rollBack();
+                respond(409, false, 'এই বিলের পণ্য পরবর্তী দোকান ট্রান্সফারে ব্যবহার হয়েছে; স্টক হিসাব নিরাপদ রাখতে বিল মুছা বন্ধ।');
+            }
+        }
     }
 
     $restoreShopStock = $pdo->prepare(

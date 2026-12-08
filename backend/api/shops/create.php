@@ -29,8 +29,8 @@ try {
     }
 
     $statement = $pdo->prepare(
-        'INSERT INTO shops (shop_name, memo_heading, address, contact_number)
-         VALUES (:shop_name, :memo_heading, :address, :contact_number)'
+        'INSERT INTO shops (shop_name, sale_location_name, memo_heading, address, contact_number)
+         VALUES (:shop_name, :sale_location_name, :memo_heading, :address, :contact_number)'
     );
     $statement->execute($shop);
     $shopId = (int) $pdo->lastInsertId();

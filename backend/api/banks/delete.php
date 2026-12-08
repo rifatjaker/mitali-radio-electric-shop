@@ -44,6 +44,9 @@ try {
          UNION ALL
          SELECT 1 FROM customer_payments
          WHERE bank_account_id = :customer_bank_account_id AND shop_id = :customer_shop_id
+         UNION ALL
+         SELECT 1 FROM bank_transactions
+         WHERE bank_account_id = :transaction_bank_account_id AND shop_id = :transaction_shop_id
          LIMIT 1'
     );
     $paymentCheck->execute([
@@ -51,10 +54,12 @@ try {
         'supplier_shop_id' => $shopId,
         'customer_bank_account_id' => $accountId,
         'customer_shop_id' => $shopId,
+        'transaction_bank_account_id' => $accountId,
+        'transaction_shop_id' => $shopId,
     ]);
     if ($paymentCheck->fetchColumn()) {
         $pdo->rollBack();
-        respond(409, false, 'পেমেন্টে ব্যবহৃত ব্যাংক হিসাব মুছে ফেলা যাবে না।');
+        respond(409, false, 'লেনদেনে ব্যবহৃত ব্যাংক হিসাব মুছে ফেলা যাবে না।');
     }
 
     recordDeletionAudit(

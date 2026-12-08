@@ -98,6 +98,24 @@ function formatBengaliDigits(value) {
   return String(value ?? "").replace(/\d/g, (digit) => BENGALI_DIGITS[Number(digit)]);
 }
 
+function localDateInputValue(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function localMonthStartInputValue(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-01`;
+}
+
+function formatBengaliReportDate(value) {
+  return new Intl.DateTimeFormat("bn-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+    numberingSystem: "latn",
+  }).format(new Date(`${value}T00:00:00Z`));
+}
+
 function ShopPrintHeader({ shop, className = "" }) {
   const memoHeading = shop?.memo_heading?.trim();
   const shopName = memoHeading || shop?.shop_name || "মিতালী রেডিও ইলেকট্রিক";
@@ -402,6 +420,7 @@ const DASHBOARD_TABS = [
     modules: [
       { key: "purchase-create", title: "নতুন ক্রয়", detail: "সাপ্লায়ারের ক্রয় এন্ট্রি", icon: Receipt },
       { key: "warehouse-transfer", title: "গুদাম থেকে দোকানে স্টক", detail: "গুদামের পণ্য দোকানের স্টকে স্থানান্তর করুন", icon: Truck },
+      { key: "shop-stock-transfer", title: "দোকান থেকে দোকানে স্টক", detail: "এক দোকানের স্টক অন্য দোকানে স্থানান্তর করুন", icon: Store },
       { key: "supplier-return", title: "সাপ্লায়ার রিটার্ন", detail: "ক্রয়ের পণ্য ফেরত দিয়ে দোকান স্টক কমান", icon: RotateCcw },
       { key: "stock-damage", title: "ড্যামেজ স্টক", detail: "নষ্ট পণ্য এন্ট্রি করে স্টক সমন্বয়", icon: Package },
       { title: "কম স্টকের পণ্য", detail: "পুনরায় অর্ডার করার তালিকা", icon: Package },
@@ -432,6 +451,15 @@ const DASHBOARD_TABS = [
     ],
   },
   {
+    id: "banking",
+    label: "অন্যান্য হিসাব",
+    icon: Landmark,
+    description: "ব্যাংকে জমা ও উত্তোলন এবং ক্যাশবুকের বিপরীত হিসাব",
+    modules: [
+      { key: "bank-transactions", title: "ব্যাংক জমা ও উত্তোলন", detail: "ব্যাংক ব্যালেন্স, জমা/উত্তোলন এন্ট্রি ও হিসাবের লেনদেন", icon: Landmark },
+    ],
+  },
+  {
     id: "reports",
     label: "রিপোর্ট",
     icon: BarChart3,
@@ -446,6 +474,7 @@ const DASHBOARD_TABS = [
       { key: "supplier-payable-list", title: "মহাজন পাওনা তালিকা", detail: "যেসব সাপ্লায়ার/মহাজনকে টাকা দিতে হবে, তালিকা ও মোট পাওনা দেখুন", icon: Wallet },
       { key: "stock-report", title: "স্টক রিপোর্ট", detail: "তারিখভিত্তিক মজুত, ক্রয়, বিক্রয় ও সমন্বয়", icon: FileText },
       { key: "warehouse-stock", title: "গুদাম স্টক রিপোর্ট", detail: "গুদামভিত্তিক মজুত দেখুন ও প্রিন্ট করুন", icon: Boxes },
+      { key: "cashbook-report", title: "ক্যাশবুক রিপোর্ট", detail: "নগদ জমা-খরচ ও ব্যাংক জমা/উত্তোলনের ক্যাশ-পক্ষ দেখুন", icon: Wallet },
     ],
   },
 ];
@@ -618,6 +647,8 @@ function ProductSetupForm({
     tracks_serial_number: false,
   });
   const [customCategory, setCustomCategory] = useState("");
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [categoryDraft, setCategoryDraft] = useState("");
   const [savedBrands, setSavedBrands] = useState([]);
   const [addingBrand, setAddingBrand] = useState(false);
   const [brandDraft, setBrandDraft] = useState("");
@@ -683,6 +714,8 @@ function ProductSetupForm({
       tracks_serial_number: false,
     });
     setCustomCategory("");
+    setAddingCategory(false);
+    setCategoryDraft("");
     setAddingBrand(false);
     setBrandDraft("");
     setCopyToAllShops(true);
@@ -706,6 +739,8 @@ function ProductSetupForm({
       tracks_serial_number: Boolean(product.tracks_serial_number),
     });
     setCustomCategory(categoryIsListed ? "" : product.category || "");
+    setAddingCategory(false);
+    setCategoryDraft("");
     setAddingBrand(false);
     setBrandDraft("");
     setEditingProduct(product);
@@ -967,13 +1002,42 @@ function ProductSetupForm({
 
   function categoryField() {
     const isCustomCategory = values.category === "__custom__";
+    const categories = [...new Set([
+      values.category === "__custom__" ? customCategory : values.category,
+      ...ELECTRICAL_CATEGORIES,
+      ...products.map((product) => product.category),
+    ]
+      .map((category) => String(category || "").trim())
+      .filter(Boolean))];
+    const categoryOptions = categories.map((category) => ({ value: category, label: category }));
+
+    function addCategory() {
+      const category = categoryDraft.trim();
+      if (!category) {
+        showToast("error", "ক্যাটাগরির নাম লিখুন।");
+        return;
+      }
+      if (Array.from(category).length > 100) {
+        showToast("error", "ক্যাটাগরির নাম ১০০ অক্ষরের মধ্যে লিখুন।");
+        return;
+      }
+      const existingCategory = categories.find(
+        (option) => option.toLocaleLowerCase() === category.toLocaleLowerCase(),
+      );
+      setCategoryManuallySelected(true);
+      setValues((current) => ({ ...current, category: existingCategory || category }));
+      setCustomCategory("");
+      setCategoryDraft("");
+      setAddingCategory(false);
+    }
+
     return (
-      <>
-        <label className="product-form-field" htmlFor="product-category">
-          <span className="product-field-label">
-            ক্যাটাগরি
-            <span className="optional-label">ঐচ্ছিক</span>
-          </span>
+      <div className="product-form-field product-category-field">
+        <label className="product-field-label" htmlFor="product-category">
+          ক্যাটাগরি
+          <span className="optional-label">ঐচ্ছিক</span>
+        </label>
+        <div className="product-category-control">
           <SearchableSelect
             className="product-field-control product-select-control"
             id="product-category"
@@ -984,14 +1048,63 @@ function ProductSetupForm({
             }}
             options={[
               { value: "", label: "ক্যাটাগরি নির্বাচন করুন" },
-              ...ELECTRICAL_CATEGORIES.map((category) => ({ value: category, label: category })),
+              ...categoryOptions,
               { value: "__custom__", label: "তালিকায় নেই — নিজে লিখুন" },
             ]}
             placeholder="ক্যাটাগরি লিখে খুঁজুন"
             value={values.category}
           />
-        </label>
-        {isCustomCategory && (
+          <button
+            aria-label="নতুন ক্যাটাগরি যোগ করুন"
+            className="product-category-add-button"
+            onClick={() => {
+              setAddingCategory((current) => !current);
+              setCategoryDraft("");
+            }}
+            title="নতুন ক্যাটাগরি যোগ করুন"
+            type="button"
+          >
+            <Plus size={18} />
+          </button>
+        </div>
+        {addingCategory ? (
+          <>
+            <div className="product-category-create">
+              <input
+                aria-label="নতুন ক্যাটাগরির নাম"
+                autoComplete="off"
+                className="product-field-control"
+                maxLength={100}
+                onChange={(event) => setCategoryDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addCategory();
+                  }
+                }}
+                placeholder="নতুন ক্যাটাগরির নাম"
+                value={categoryDraft}
+              />
+              <button className="product-category-confirm-button" onClick={addCategory} type="button">
+                যোগ করুন
+              </button>
+              <button
+                className="product-category-cancel-button"
+                onClick={() => {
+                  setAddingCategory(false);
+                  setCategoryDraft("");
+                }}
+                type="button"
+              >
+                বাতিল
+              </button>
+            </div>
+            <small className="product-category-hint">
+              পণ্য সংরক্ষণ করলে নতুন ক্যাটাগরিটি তালিকায় যুক্ত হবে।
+            </small>
+          </>
+        ) : null}
+        {isCustomCategory ? (
           <label className="product-form-field" htmlFor="product-custom-category">
             <span className="product-field-label">
               নতুন ক্যাটাগরির নাম
@@ -1007,8 +1120,8 @@ function ProductSetupForm({
               value={customCategory}
             />
           </label>
-        )}
-      </>
+        ) : null}
+      </div>
     );
   }
 
@@ -2380,7 +2493,7 @@ function BankSetupForm({ token, shopId, onClose, onDataChanged, showToast, canEd
                               aria-label={account.can_delete ? `${account.bank_name} হিসাব মুছুন` : `${account.bank_name} হিসাব মুছতে পারবেন না`}
                               className={`user-action-button user-action-delete product-action-trash${account.can_delete ? "" : " product-action-disabled"}`}
                               onClick={() => deleteAccount(account)}
-                              title={account.can_delete ? "হিসাব মুছুন" : "প্রারম্ভিক ব্যালেন্স আছে"}
+                              title={account.can_delete ? "হিসাব মুছুন" : account.has_transactions ? "লেনদেনে ব্যবহৃত" : "প্রারম্ভিক ব্যালেন্স আছে"}
                               type="button"
                             ><Trash2 size={16} /></button>
                           ) : null}
@@ -2408,12 +2521,552 @@ function BankSetupForm({ token, shopId, onClose, onDataChanged, showToast, canEd
               </div>
             ) : null}
             {canDelete && accounts.some((account) => !account.can_delete) ? (
-              <p className="user-management-note">প্রারম্ভিক ব্যালেন্স থাকা ব্যাংক হিসাব মুছে ফেলা যাবে না।</p>
+              <p className="user-management-note">প্রারম্ভিক ব্যালেন্স বা লেনদেন থাকা ব্যাংক হিসাব মুছে ফেলা যাবে না।</p>
             ) : null}
           </div>
         )}
       </section>
     </div>
+  );
+}
+
+function BankTransactionsPanel({ token, shopId, onClose, onDataChanged, showToast, canEdit, canDelete }) {
+  const [accounts, setAccounts] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [statementSummary, setStatementSummary] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState(null);
+  const [filters, setFilters] = useState(() => ({
+    date_from: localMonthStartInputValue(),
+    date_to: localDateInputValue(),
+    bank_account_id: "",
+  }));
+  const [values, setValues] = useState({
+    bank_account_id: "",
+    transaction_type: "deposit",
+    transaction_date: localDateInputValue(),
+    amount: "",
+    note: "",
+  });
+
+  async function loadData(nextFilters = filters) {
+    setLoading(true);
+    setTransactions([]);
+    setStatementSummary(null);
+    try {
+      const accountResponse = await apiRequest("/banks/list.php", { token, shopId });
+      const nextAccounts = accountResponse.data.accounts;
+      const selectedAccountId = nextAccounts.some((account) => String(account.id) === nextFilters.bank_account_id)
+        ? nextFilters.bank_account_id
+        : String(nextAccounts[0]?.id || "");
+      const resolvedFilters = { ...nextFilters, bank_account_id: selectedAccountId };
+      setAccounts(nextAccounts);
+      setFilters(resolvedFilters);
+
+      if (!selectedAccountId) return;
+
+      const query = new URLSearchParams(resolvedFilters);
+      const statementResponse = await apiRequest(`/banks/statement.php?${query.toString()}`, { token, shopId });
+      setTransactions(statementResponse.data.transactions);
+      setStatementSummary(statementResponse.data.summary);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadData();
+  }, [token, shopId]);
+
+  function startCreate() {
+    setEditingTransaction(null);
+    setValues({
+      bank_account_id: String(accounts[0]?.id || ""),
+      transaction_type: "deposit",
+      transaction_date: localDateInputValue(),
+      amount: "",
+      note: "",
+    });
+    setShowEditor(true);
+  }
+
+  function startEdit(transaction) {
+    setEditingTransaction(transaction);
+    setValues({
+      bank_account_id: String(transaction.bank_account_id),
+      transaction_type: transaction.transaction_type,
+      transaction_date: transaction.transaction_date,
+      amount: String(transaction.amount),
+      note: transaction.note || "",
+    });
+    setShowEditor(true);
+  }
+
+  function updateValue(event) {
+    const { name, value } = event.target;
+    setValues((current) => ({
+      ...current,
+      [name]: name === "amount" ? normalizeBengaliDigits(value) : value,
+    }));
+  }
+
+  async function submitTransaction(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const response = await apiRequest(
+        editingTransaction ? "/banks/transaction-update.php" : "/banks/transaction-create.php",
+        {
+          method: "POST",
+          token,
+          shopId,
+          body: JSON.stringify({
+            ...values,
+            ...(editingTransaction ? { id: editingTransaction.id } : {}),
+          }),
+        },
+      );
+      showToast("success", response.message);
+      setShowEditor(false);
+      setEditingTransaction(null);
+      await loadData(filters);
+      onDataChanged();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteTransaction(transaction) {
+    const title = transaction.transaction_type === "deposit" ? "ব্যাংকে জমা" : "ব্যাংক উত্তোলন";
+    if (!window.confirm(`${title} ৳${formatMoney(transaction.amount)} লেনদেনটি মুছবেন?`)) return;
+    const reason = promptDeletionReason(`${title} · ${transaction.bank_name}`, showToast);
+    if (!reason) return;
+    try {
+      const response = await apiRequest("/banks/transaction-delete.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({ id: transaction.id, reason }),
+      });
+      showToast("success", response.message);
+      await loadData(filters);
+      onDataChanged();
+    } catch (error) {
+      showToast("error", error.message);
+    }
+  }
+
+  const totalBalance = accounts.reduce((total, account) => total + Number(account.current_balance || 0), 0);
+
+  return (
+    <div className="product-modal-backdrop">
+      <section aria-labelledby="bank-transactions-title" aria-modal="true" className="product-modal stock-report-modal bank-transactions-modal" role="dialog">
+        <header className="product-modal-header">
+          <span className="product-modal-icon"><Landmark size={22} /></span>
+          <div>
+            <h2 id="bank-transactions-title">{showEditor ? (editingTransaction ? "ব্যাংক লেনদেন সম্পাদনা" : "নতুন ব্যাংক জমা / উত্তোলন") : "ব্যাংক লেনদেন"}</h2>
+            <p>ব্যাংকে জমা হলে ব্যাংক ব্যালেন্স বাড়বে; উত্তোলন হলে কমবে। ক্যাশবুকে জমা/খরচ বিপরীত পাশে দেখাবে।</p>
+          </div>
+          <button aria-label="ব্যাংক লেনদেন বন্ধ করুন" className="product-modal-close" disabled={saving} onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        {showEditor ? (
+          <form className="product-form" onSubmit={submitTransaction}>
+            <div className="product-form-grid">
+              <label className="product-form-field">
+                <span className="product-field-label">লেনদেনের ধরন</span>
+                <select className="product-field-control" name="transaction_type" onChange={updateValue} required value={values.transaction_type}>
+                  <option value="deposit">ব্যাংকে জমা (ক্যাশ খরচ)</option>
+                  <option value="withdrawal">ব্যাংক উত্তোলন (ক্যাশ জমা)</option>
+                </select>
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">ব্যাংক হিসাব</span>
+                <select className="product-field-control" name="bank_account_id" onChange={updateValue} required value={values.bank_account_id}>
+                  <option value="">ব্যাংক হিসাব বাছুন</option>
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.bank_name} · {account.account_name}{account.account_number ? ` · ${account.account_number}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">তারিখ</span>
+                <input className="product-field-control" name="transaction_date" onChange={updateValue} required type="date" value={values.transaction_date} />
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">টাকার পরিমাণ (৳)</span>
+                <input
+                  className="product-field-control"
+                  inputMode="decimal"
+                  maxLength={13}
+                  name="amount"
+                  onChange={updateValue}
+                  pattern={BENGALI_AMOUNT_PATTERN}
+                  required
+                  type="text"
+                  value={formatBengaliDigits(values.amount)}
+                />
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">বিবরণ</span>
+                <input className="product-field-control" maxLength={500} name="note" onChange={updateValue} value={values.note} />
+              </label>
+            </div>
+            <footer className="product-form-actions">
+              <span>{values.transaction_type === "deposit" ? "ব্যাংক ব্যালেন্স + · ক্যাশবুক খরচ" : "ব্যাংক ব্যালেন্স − · ক্যাশবুক জমা"}</span>
+              <div>
+                <button className="product-cancel-button" disabled={saving} onClick={() => setShowEditor(false)} type="button">বাতিল</button>
+                <button className="product-save-button" disabled={saving || accounts.length === 0} type="submit">
+                  {saving ? <span className="button-spinner" /> : <Save size={17} />}
+                  {saving ? "সংরক্ষণ হচ্ছে..." : editingTransaction ? "পরিবর্তন সংরক্ষণ" : "লেনদেন সংরক্ষণ"}
+                </button>
+              </div>
+            </footer>
+          </form>
+        ) : (
+          <div className="user-list-content">
+            <section aria-labelledby="bank-summary-title" className="bank-summary-report">
+              <div className="bank-summary-report-heading">
+                <h3 id="bank-summary-title">ব্যাংক সারাংশ</h3>
+                <span>{numberFormatter.format(accounts.length)}টি হিসাব</span>
+              </div>
+              {accounts.length ? (
+                <div className="user-table-wrap bank-summary-table-wrap">
+                  <table className="user-management-table">
+                    <thead><tr><th>ব্যাংকের নাম</th><th>হিসাবের নাম</th><th>হিসাব নম্বর</th><th>বর্তমান ব্যালেন্স (৳)</th></tr></thead>
+                    <tbody>
+                      {accounts.map((account) => (
+                        <tr key={account.id}>
+                          <td><strong>{account.bank_name}</strong></td>
+                          <td>{account.account_name}</td>
+                          <td>{account.account_number || "—"}</td>
+                          <td><strong>৳ {formatBengaliDigits(formatMoney(account.current_balance))}</strong></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot><tr><th colSpan="3">মোট ব্যাংক ব্যালেন্স</th><th>৳ {formatBengaliDigits(formatMoney(totalBalance))}</th></tr></tfoot>
+                  </table>
+                </div>
+              ) : !loading ? (
+                <div className="user-list-empty">প্রথমে সেটআপ → ব্যাংক সেটআপ থেকে ব্যাংক হিসাব যোগ করুন।</div>
+              ) : null}
+            </section>
+            <div className="bank-statement-section">
+              <h3>ব্যাংকভিত্তিক বিবরণী</h3>
+            <form className="sales-report-filters bank-statement-filters no-print" onSubmit={(event) => {
+              event.preventDefault();
+              loadData(filters);
+            }}>
+              <label><span>তারিখ থেকে</span><input className="product-field-control" name="date_from" onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
+              <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" name="date_to" onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
+              <label>
+                <span>ব্যাংক হিসাব</span>
+                <select className="product-field-control" disabled={accounts.length === 0} onChange={(event) => setFilters((current) => ({ ...current, bank_account_id: event.target.value }))} required value={filters.bank_account_id}>
+                  <option value="">ব্যাংক হিসাব বাছুন</option>
+                  {accounts.map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.account_name}</option>)}
+                </select>
+              </label>
+              <button className="product-save-button" disabled={loading || accounts.length === 0} type="submit">{loading ? <span className="button-spinner" /> : <Search size={16} />} বিবরণী দেখুন</button>
+              <button className="product-save-button" disabled={accounts.length === 0} onClick={startCreate} type="button"><Plus size={17} /> নতুন জমা / উত্তোলন</button>
+            </form>
+            {statementSummary && !loading ? (
+              <div className="sales-report-summary bank-statement-summary">
+                <div><span>প্রারম্ভিক ব্যালেন্স</span><strong>৳ {formatBengaliDigits(formatMoney(statementSummary.opening_balance))}</strong></div>
+                <div><span>মোট জমা</span><strong>৳ {formatBengaliDigits(formatMoney(statementSummary.total_deposits))}</strong></div>
+                <div><span>মোট উত্তোলন</span><strong>৳ {formatBengaliDigits(formatMoney(statementSummary.total_withdrawals))}</strong></div>
+                <div><span>শেষ ব্যালেন্স</span><strong>৳ {formatBengaliDigits(formatMoney(statementSummary.closing_balance))}</strong></div>
+              </div>
+            ) : null}
+            {accounts.length === 0 && !loading ? null : loading ? (
+              <div className="user-list-empty"><span className="button-spinner" /> ব্যাংক লেনদেন লোড হচ্ছে...</div>
+            ) : transactions.length === 0 ? (
+              <div className="user-list-empty">নির্বাচিত সময়ে এই হিসাবে কোনো ব্যাংক-সম্পর্কিত লেনদেন নেই।</div>
+            ) : (
+              <div className="user-table-wrap bank-transactions-table-wrap">
+                <table className="user-management-table">
+                  <thead><tr><th>তারিখ</th><th>লেনদেনের খাত</th><th>বিবরণ</th><th>জমা (৳)</th><th>উত্তোলন (৳)</th><th>চলতি ব্যালেন্স (৳)</th><th>এন্ট্রি করেছেন</th><th className="no-print">অ্যাকশন</th></tr></thead>
+                  <tbody>
+                    {transactions.map((transaction) => (
+                      <tr key={transaction.key}>
+                        <td>{formatBengaliReportDate(transaction.transaction_date)}</td>
+                        <td><strong>{transaction.head}</strong></td>
+                        <td>{transaction.note || "—"}</td>
+                        <td>{transaction.transaction_type === "deposit" ? `৳ ${formatBengaliDigits(formatMoney(transaction.amount))}` : "—"}</td>
+                        <td>{transaction.transaction_type === "withdrawal" ? `৳ ${formatBengaliDigits(formatMoney(transaction.amount))}` : "—"}</td>
+                        <td><strong>৳ {formatBengaliDigits(formatMoney(transaction.balance_after))}</strong></td>
+                        <td>{transaction.created_by_name || "—"}</td>
+                        <td className="no-print"><div className="user-list-actions">
+                          {transaction.source_type === "bank_transaction" && canEdit ? <button aria-label="ব্যাংক লেনদেন সম্পাদনা করুন" className="user-action-button product-action-edit" onClick={() => startEdit(transaction)} title="এডিট" type="button"><Pencil size={16} /></button> : null}
+                          {transaction.source_type === "bank_transaction" && canDelete ? <button aria-label="ব্যাংক লেনদেন মুছুন" className="user-action-button user-action-delete product-action-trash" onClick={() => deleteTransaction(transaction)} title="মুছুন" type="button"><Trash2 size={16} /></button> : null}
+                        </div></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function normalizeCashbookReport(data) {
+  if (
+    typeof data?.opening_cash_balance === "number"
+    && Number.isFinite(data.opening_cash_balance)
+    && Array.isArray(data?.income_heads)
+    && Array.isArray(data?.expense_heads)
+    && data.summary
+    && typeof data.summary.income === "number"
+    && Number.isFinite(data.summary.income)
+    && typeof data.summary.expense === "number"
+    && Number.isFinite(data.summary.expense)
+    && typeof data.summary.closing_cash === "number"
+    && Number.isFinite(data.summary.closing_cash)
+    && [...data.income_heads, ...data.expense_heads].every((head) => (
+      typeof head?.head === "string"
+      && typeof head.amount === "number"
+      && Number.isFinite(head.amount)
+    ))
+  ) {
+    return data;
+  }
+
+  throw new Error("ক্যাশবুক রিপোর্টের তথ্যের ফরম্যাট সঠিক নয়। সার্ভারের cashbook.php আপডেট করে আবার চেষ্টা করুন।");
+}
+
+function CashbookClosingBalanceModal({ token, shopId, initialDate, initialAmount, onClose, onSaved, showToast }) {
+  const [balanceDate, setBalanceDate] = useState(initialDate);
+  const [closingCash, setClosingCash] = useState(initialAmount === null ? "" : String(initialAmount));
+  const [history, setHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/reports/cashbook-closing-balance.php", { token, shopId })
+      .then((response) => {
+        if (!Array.isArray(response.data?.balances)) {
+          throw new Error("সংরক্ষিত নগদের ইতিহাস সঠিকভাবে পাওয়া যায়নি।");
+        }
+        if (active) setHistory(response.data.balances);
+      })
+      .catch((error) => {
+        if (active) showToast("error", error.message);
+      })
+      .finally(() => {
+        if (active) setLoadingHistory(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token, shopId]);
+
+  async function saveClosingCash(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const response = await apiRequest("/reports/cashbook-closing-balance.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({
+          balance_date: balanceDate,
+          closing_cash: closingCash,
+        }),
+      });
+      const savedBalance = response.data?.balance;
+      if (!savedBalance || typeof savedBalance.balance_date !== "string" || typeof savedBalance.closing_cash !== "number") {
+        throw new Error("সংরক্ষিত নগদের তথ্য সঠিকভাবে পাওয়া যায়নি।");
+      }
+      setHistory((current) => [
+        savedBalance,
+        ...current.filter((balance) => balance.balance_date !== savedBalance.balance_date),
+      ].sort((left, right) => right.balance_date.localeCompare(left.balance_date)).slice(0, 10));
+      showToast("success", "দিনশেষের নগদ সংরক্ষণ হয়েছে।");
+      onSaved();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="product-modal-backdrop">
+      <section aria-labelledby="cashbook-closing-modal-title" aria-modal="true" className="product-modal cashbook-closing-modal" role="dialog">
+        <header className="product-modal-header">
+          <span className="product-modal-icon"><Wallet size={22} /></span>
+          <div><h2 id="cashbook-closing-modal-title">দিনশেষের নগদ নির্ধারণ</h2><p>এই দিনের সমাপনী নগদ পরের দিনের প্রারম্ভিক নগদ হবে।</p></div>
+          <button aria-label="বন্ধ করুন" className="product-modal-close" disabled={saving} onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        <form className="cashbook-closing-form" onSubmit={saveClosingCash}>
+          <label>
+            <span>তারিখ</span>
+            <input
+              className="product-field-control"
+              max={localDateInputValue()}
+              onChange={(event) => {
+                setBalanceDate(event.target.value);
+                if (event.target.value !== initialDate) setClosingCash("");
+              }}
+              required
+              type="date"
+              value={balanceDate}
+            />
+          </label>
+          <label>
+            <span>সেই দিনের সমাপনী নগদ (৳)</span>
+            <input
+              autoComplete="off"
+              className="product-field-control"
+              inputMode="decimal"
+              maxLength={13}
+              onChange={(event) => setClosingCash(normalizeBengaliDigits(event.target.value))}
+              pattern={BENGALI_AMOUNT_PATTERN}
+              placeholder="যেমন: ১৫০০০"
+              required
+              type="text"
+              value={formatBengaliDigits(closingCash)}
+            />
+          </label>
+          <p className="cashbook-closing-form-note">একই তারিখে আবার সংরক্ষণ করলে আগের সমাপনী নগদ হালনাগাদ হবে।</p>
+          <footer className="cashbook-closing-form-actions">
+            <button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">বাতিল</button>
+            <button className="product-save-button" disabled={saving || loadingHistory || !balanceDate || closingCash.trim() === ""} type="submit">
+              {saving ? <span className="button-spinner" /> : <Save size={17} />}
+              {saving ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
+            </button>
+          </footer>
+        </form>
+        <section aria-label="সাম্প্রতিক সংরক্ষিত দিনশেষের নগদ" className="cashbook-closing-history">
+          <h3>সাম্প্রতিক সংরক্ষিত নগদ</h3>
+          {loadingHistory ? (
+            <p className="cashbook-closing-history-empty">ইতিহাস লোড হচ্ছে...</p>
+          ) : history.length ? (
+            <ul>
+              {history.map((balance) => (
+                <li key={balance.balance_date}>
+                  <span>{formatBengaliReportDate(balance.balance_date)}</span>
+                  <strong>৳ {reportMoneyFormatter.format(balance.closing_cash)}</strong>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="cashbook-closing-history-empty">এখনো কোনো দিনের নগদ সংরক্ষণ করা হয়নি।</p>
+          )}
+        </section>
+      </section>
+    </div>
+  );
+}
+
+function CashbookReportPanel({ token, shopId, shop, onClose, showToast, canSetClosingBalance }) {
+  const [filters, setFilters] = useState(() => ({ date: localDateInputValue() }));
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [showClosingBalanceModal, setShowClosingBalanceModal] = useState(false);
+
+  async function loadReport(nextFilters = filters) {
+    setLoading(true);
+    setReport(null);
+    try {
+      const query = new URLSearchParams(nextFilters);
+      const response = await apiRequest(`/reports/cashbook.php?${query.toString()}`, { token, shopId });
+      setReport(normalizeCashbookReport(response.data));
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadReport();
+  }, [token, shopId]);
+
+  const hasReportData = Boolean(report);
+
+  return (
+    <>
+    <div className="product-modal-backdrop">
+      <section aria-labelledby="cashbook-report-title" aria-modal="true" className="product-modal stock-report-modal cashbook-report-modal" role="dialog">
+        <header className="product-modal-header no-print">
+          <span className="product-modal-icon"><Wallet size={22} /></span>
+          <div><h2 id="cashbook-report-title">ক্যাশবুক রিপোর্ট</h2><p>নগদ জমা ও খরচ এবং ব্যাংকে জমা/উত্তোলনের ক্যাশ-পক্ষের হিসাব দেখুন।</p></div>
+          <button aria-label="ক্যাশবুক রিপোর্ট বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        <form className={`sales-report-filters cashbook-report-filters${canSetClosingBalance ? " cashbook-report-filters-owner" : ""} no-print`} onSubmit={(event) => {
+          event.preventDefault();
+          loadReport(filters);
+        }}>
+          <label><span>তারিখ</span><input className="product-field-control" max={localDateInputValue()} onChange={(event) => setFilters({ date: event.target.value })} required type="date" value={filters.date} /></label>
+          <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <Search size={16} />} রিপোর্ট দেখুন</button>
+          <button className="user-action-button cashbook-print-button" disabled={!hasReportData} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+          {canSetClosingBalance ? <button className="user-action-button cashbook-add-closing-button" onClick={() => setShowClosingBalanceModal(true)} type="button"><Plus size={16} /> দিনশেষের নগদ যোগ করুন</button> : null}
+        </form>
+        <div className="stock-report-print-heading cashbook-print-heading">
+          <ShopPrintHeader shop={shop} />
+          <span>ক্যাশবুক রিপোর্ট · {formatBengaliReportDate(report?.date || filters.date)}</span>
+        </div>
+        <p className="user-management-note cashbook-note">নগদ লেনদেন খাত অনুযায়ী একত্র করা হয়েছে। প্রারম্ভিক নগদ ব্যালেন্স আগের তারিখ পর্যন্ত নগদ জমা-খরচের হিসাব থেকে এসেছে।</p>
+        {report ? (
+          <div className="cashbook-two-column">
+            <section aria-labelledby="cashbook-income-title" className="cashbook-side cashbook-income-side">
+              <h3 id="cashbook-income-title">জমা</h3>
+              <table className="cashbook-head-table">
+                <thead><tr><th>খাতের নাম</th><th>মোট টাকা (৳)</th></tr></thead>
+                <tbody>
+                  <tr className="cashbook-opening-row"><th>প্রারম্ভিক নগদ ব্যালেন্স</th><td>{reportMoneyFormatter.format(report.opening_cash_balance)}</td></tr>
+                  {report.income_heads.length ? report.income_heads.map((head) => (
+                    <tr key={head.head}><td>{head.head}</td><td>{reportMoneyFormatter.format(head.amount)}</td></tr>
+                  )) : <tr><td className="cashbook-empty-head" colSpan="2">এই সময়ে কোনো জমা নেই</td></tr>}
+                </tbody>
+              </table>
+            </section>
+            <section aria-labelledby="cashbook-expense-title" className="cashbook-side cashbook-expense-side">
+              <h3 id="cashbook-expense-title">খরচ</h3>
+              <table className="cashbook-head-table">
+                <thead><tr><th>খাতের নাম</th><th>মোট টাকা (৳)</th></tr></thead>
+                <tbody>
+                  {report.expense_heads.length ? report.expense_heads.map((head) => (
+                    <tr key={head.head}><td>{head.head}</td><td>{reportMoneyFormatter.format(head.amount)}</td></tr>
+                  )) : <tr><td className="cashbook-empty-head" colSpan="2">এই সময়ে কোনো খরচ নেই</td></tr>}
+                </tbody>
+              </table>
+            </section>
+            <div className="cashbook-closing-cash"><span>আজকের নগদ</span><strong>{reportMoneyFormatter.format(report.summary.closing_cash)}</strong></div>
+          </div>
+        ) : loading ? (
+          <div className="user-list-empty"><span className="button-spinner" /> ক্যাশবুক রিপোর্ট তৈরি হচ্ছে...</div>
+        ) : null}
+      </section>
+    </div>
+    {showClosingBalanceModal ? (
+      <CashbookClosingBalanceModal
+        initialAmount={report?.manual_closing_cash ?? null}
+        initialDate={report?.date || filters.date}
+        onClose={() => setShowClosingBalanceModal(false)}
+        onSaved={() => {
+          loadReport(filters);
+        }}
+        showToast={showToast}
+        shopId={shopId}
+        token={token}
+      />
+    ) : null}
+    </>
   );
 }
 
@@ -2896,7 +3549,7 @@ function SalesReceiptHeader({ receipt, shop }) {
       <div className="sales-receipt-meta">
         <span><strong>বিল নম্বর</strong><b>{receipt.invoice_number}</b></span>
         <span><strong>তারিখ ও সময়</strong><b>{formattedDate}{formattedTime ? ` · ${formattedTime}` : ""}</b></span>
-        {!isCustomerReturn ? <span><strong>বিক্রয়ের স্থান</strong><b>{receipt.sale_source === "warehouse" ? receipt.warehouse_name : "দোকান"}</b></span> : null}
+        {!isCustomerReturn && receipt.sale_source === "warehouse" ? <span><strong>বিক্রয়ের স্থান</strong><b>{receipt.warehouse_name}</b></span> : null}
         <span><strong>অপারেটর</strong><b>{receipt.operator_name || "—"}</b></span>
         <span className="sales-receipt-customer-info">
           <strong>কাস্টমার:</strong>
@@ -4003,7 +4656,7 @@ function SalesForm({
                   id="sale-stock-source"
                   onChange={changeSaleSource}
                   options={[
-                    { value: "shop", label: "দোকান" },
+                    { value: "shop", label: shop?.sale_location_name?.trim() || "দোকান" },
                     { value: "warehouse", label: "গুদাম" },
                   ]}
                   placeholder="দোকান বা গুদাম খুঁজুন"
@@ -5688,6 +6341,267 @@ function WarehouseTransferPanel({ token, shopId, onClose, onSaved, showToast }) 
   );
 }
 
+function ShopStockTransferPanel({ token, shopId, shop, shops, onClose, onSaved, showToast }) {
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const otherShops = shops.filter((entry) => Number(entry.id) !== Number(shopId));
+  const [destinationShopId, setDestinationShopId] = useState(
+    otherShops[0] ? String(otherShops[0].id) : "",
+  );
+  const [sourceItems, setSourceItems] = useState([]);
+  const [destinationProducts, setDestinationProducts] = useState([]);
+  const [items, setItems] = useState([{ product_id: "", quantity: "" }]);
+  const [transferDate, setTransferDate] = useState(today);
+  const [notes, setNotes] = useState("");
+  const [loadingSource, setLoadingSource] = useState(true);
+  const [loadingDestination, setLoadingDestination] = useState(false);
+  const [sourceLoadError, setSourceLoadError] = useState("");
+  const [destinationLoadError, setDestinationLoadError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingSource(true);
+    setSourceLoadError("");
+    apiRequest("/products/list.php?stock_source=shop", { token, shopId })
+      .then((response) => {
+        if (active) setSourceItems(response.data.products);
+      })
+      .catch((error) => {
+        if (active) {
+          setSourceLoadError(error.message);
+          showToast("error", error.message);
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingSource(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, shopId, showToast]);
+
+  useEffect(() => {
+    if (!otherShops.some((entry) => String(entry.id) === destinationShopId)) {
+      setDestinationShopId(otherShops[0] ? String(otherShops[0].id) : "");
+    }
+  }, [destinationShopId, shops, shopId]);
+
+  useEffect(() => {
+    if (!destinationShopId) {
+      setDestinationProducts([]);
+      return undefined;
+    }
+    let active = true;
+    setLoadingDestination(true);
+    setDestinationLoadError("");
+    setDestinationProducts([]);
+    apiRequest("/products/list.php", { token, shopId: destinationShopId })
+      .then((response) => {
+        if (active) setDestinationProducts(response.data.products);
+      })
+      .catch((error) => {
+        if (active) {
+          setDestinationLoadError(error.message);
+          showToast("error", error.message);
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingDestination(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, destinationShopId, showToast]);
+
+  function matchingDestinationProduct(sourceProduct) {
+    const sourceCode = String(sourceProduct.product_code || "").trim();
+    return destinationProducts.find((product) => {
+      if (sourceCode) {
+        return String(product.product_code || "").trim().toLocaleLowerCase()
+          === sourceCode.toLocaleLowerCase();
+      }
+      return String(product.product_name || "").trim().toLocaleLowerCase()
+          === String(sourceProduct.product_name || "").trim().toLocaleLowerCase()
+        && String(product.brand || "").trim().toLocaleLowerCase()
+          === String(sourceProduct.brand || "").trim().toLocaleLowerCase()
+        && String(product.unit || "").trim().toLocaleLowerCase()
+          === String(sourceProduct.unit || "").trim().toLocaleLowerCase();
+    });
+  }
+
+  function updateItem(index, key, value) {
+    setItems((current) => current.map((item, itemIndex) => (
+      itemIndex === index
+        ? { ...item, [key]: key === "quantity" ? normalizeBengaliDigits(value) : value }
+        : item
+    )));
+  }
+
+  async function submitTransfer(event) {
+    event.preventDefault();
+    if (!destinationShopId || destinationShopId === String(shopId)) {
+      showToast("error", "অন্য একটি গন্তব্য দোকান নির্বাচন করুন।");
+      return;
+    }
+    if (items.some((item) => !item.product_id || !item.quantity || Number(item.quantity) <= 0)) {
+      showToast("error", "প্রতিটি সারিতে পণ্য এবং শূন্যের বেশি পরিমাণ দিন।");
+      return;
+    }
+    const productIds = items.map((item) => String(item.product_id));
+    if (new Set(productIds).size !== productIds.length) {
+      showToast("error", "একই পণ্য একাধিক সারিতে আছে; একটি সারিতে পরিমাণ একত্র করুন।");
+      return;
+    }
+    if (loadingDestination) {
+      showToast("error", "গন্তব্য দোকানের পণ্য তালিকা লোড হওয়া পর্যন্ত অপেক্ষা করুন।");
+      return;
+    }
+    if (destinationLoadError) {
+      showToast("error", destinationLoadError);
+      return;
+    }
+    const missingDestinationProduct = items.find((item) => {
+      const sourceProduct = sourceItems.find((product) => String(product.id) === String(item.product_id));
+      return !sourceProduct || !matchingDestinationProduct(sourceProduct);
+    });
+    if (missingDestinationProduct) {
+      const sourceProduct = sourceItems.find((product) => String(product.id) === String(missingDestinationProduct.product_id));
+      showToast("error", `${sourceProduct?.product_name || "নির্বাচিত পণ্য"} গন্তব্য দোকানে সেটআপ করা নেই। আগে সমতুল্য পণ্য সেটআপ করুন।`);
+      return;
+    }
+    const exceedsStock = items.some((item) => {
+      const product = sourceItems.find((entry) => String(entry.id) === String(item.product_id));
+      return !product || Number(item.quantity) > Number(product.available_stock ?? product.current_stock);
+    });
+    if (exceedsStock) {
+      showToast("error", "স্থানান্তরের পরিমাণ উৎস দোকানের স্টকের চেয়ে বেশি হতে পারবে না।");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await apiRequest("/shops/transfer-stock.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({
+          destination_shop_id: Number(destinationShopId),
+          transfer_date: transferDate,
+          notes,
+          items: items.map(({ product_id, quantity }) => ({ product_id, quantity })),
+        }),
+      });
+      showToast("success", response.message);
+      onSaved();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const productOptions = sourceItems.map((item) => {
+    const matchingProduct = matchingDestinationProduct(item);
+    const productCode = item.product_code ? ` · ${item.product_code}` : "";
+    const availableStock = item.available_stock ?? item.current_stock;
+    const stockDetails = ` · স্টক ${formatReceiptQuantity(availableStock)}${item.unit ? ` ${item.unit}` : ""}`;
+    return {
+      value: item.id,
+      label: `${item.product_name}${productCode}${stockDetails}${loadingDestination ? "" : matchingProduct ? "" : " · গন্তব্যে সেটআপ নেই"}`,
+    };
+  });
+
+  return (
+    <div className="product-modal-backdrop stock-report-backdrop">
+      <section aria-labelledby="shop-stock-transfer-title" aria-modal="true" className="product-modal warehouse-transfer-modal" role="dialog">
+        <header className="product-modal-header">
+          <span className="product-modal-icon"><Store size={22} /></span>
+          <div><h2 id="shop-stock-transfer-title">দোকান থেকে দোকানে স্টক</h2><p>উৎস দোকানের FIFO ক্রয়ব্যাচ ও ক্রয়দর অক্ষত রেখে অন্য দোকানে স্থানান্তর করুন।</p></div>
+          <button aria-label="স্টক স্থানান্তর বন্ধ করুন" className="product-modal-close" disabled={saving} onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        {otherShops.length === 0 ? (
+          <div className="user-list-empty">স্টক স্থানান্তরের জন্য অন্য কোনো সক্রিয় দোকান নেই। আগে দোকান সেটআপ করুন।</div>
+        ) : loadingSource ? (
+          <div className="user-list-empty"><span className="button-spinner" /> উৎস দোকানের স্টক লোড হচ্ছে...</div>
+        ) : sourceLoadError ? (
+          <div className="user-list-empty" role="alert">{sourceLoadError}</div>
+        ) : (
+          <form className="warehouse-transfer-form" onSubmit={submitTransfer}>
+            <div className="warehouse-transfer-fields">
+              <div className="product-form-field">
+                <span className="product-field-label">স্টক নেওয়া হবে</span>
+                <div className="product-field-control sales-summary-readonly">{shop?.shop_name || "বর্তমান দোকান"}</div>
+              </div>
+              <label className="product-form-field">
+                <span className="product-field-label">গন্তব্য দোকান</span>
+                <SearchableSelect
+                  ariaLabel="গন্তব্য দোকান নির্বাচন"
+                  onChange={(event) => {
+                    setDestinationShopId(event.target.value);
+                    setItems([{ product_id: "", quantity: "" }]);
+                  }}
+                  options={otherShops.map((entry) => ({ value: entry.id, label: entry.shop_name }))}
+                  placeholder="দোকানের নাম লিখে খুঁজুন"
+                  required
+                  value={destinationShopId}
+                />
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">স্থানান্তরের তারিখ</span>
+                <input className="product-field-control" max={today} onChange={(event) => setTransferDate(event.target.value)} required type="date" value={transferDate} />
+              </label>
+            </div>
+            {loadingDestination ? (
+              <div className="user-list-empty"><span className="button-spinner" /> গন্তব্য দোকানের পণ্য লোড হচ্ছে...</div>
+            ) : destinationLoadError ? (
+              <div className="user-list-empty" role="alert">{destinationLoadError}</div>
+            ) : sourceItems.length === 0 ? (
+              <div className="user-list-empty">উৎস দোকানে স্থানান্তরের জন্য কোনো স্টক নেই।</div>
+            ) : (
+              <>
+                <p className="user-management-note">গন্তব্য দোকানে একই পণ্য কোড, অথবা কোড না থাকলে একই নাম, ব্র্যান্ড ও ইউনিটের পণ্য আগে থেকে থাকতে হবে।</p>
+                <div className="warehouse-transfer-items">
+                  {items.map((item, index) => {
+                    const selectedItem = sourceItems.find((source) => String(source.id) === String(item.product_id));
+                    const matchingProduct = selectedItem ? matchingDestinationProduct(selectedItem) : null;
+                    const availableStock = selectedItem?.available_stock ?? selectedItem?.current_stock;
+                    return (
+                      <div className="warehouse-transfer-row" key={index}>
+                        <SearchableReportSelect
+                          label={`পণ্য ${index + 1}`}
+                          onChange={(value) => updateItem(index, "product_id", value)}
+                          options={productOptions}
+                          placeholder="পণ্যের নাম বা কোড খুঁজুন"
+                          value={item.product_id}
+                        />
+                        <label className="product-form-field">
+                          <span className="product-field-label">পরিমাণ{selectedItem ? ` · স্টক ${formatReceiptQuantity(availableStock)} ${selectedItem.unit || ""}` : ""}</span>
+                          <input className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => updateItem(index, "quantity", event.target.value)} pattern={BENGALI_QUANTITY_PATTERN} required type="text" value={formatBengaliDigits(item.quantity)} />
+                          {selectedItem && !matchingProduct ? <small>গন্তব্য দোকানে সমতুল্য পণ্য সেটআপ নেই।</small> : null}
+                        </label>
+                        <button aria-label={`পণ্য ${index + 1} বাদ দিন`} className="user-action-button warehouse-transfer-remove" disabled={items.length === 1} onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))} type="button"><X size={16} /></button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <button className="user-action-button warehouse-transfer-add" onClick={() => setItems((current) => [...current, { product_id: "", quantity: "" }])} type="button"><Plus size={16} /> আরেকটি পণ্য যোগ করুন</button>
+                <label className="product-form-field warehouse-transfer-notes">
+                  <span className="product-field-label">নোট <span className="optional-label">ঐচ্ছিক</span></span>
+                  <textarea className="product-field-control customer-address-control" maxLength={500} onChange={(event) => setNotes(event.target.value)} rows={2} value={notes} />
+                </label>
+              </>
+            )}
+            <footer className="product-form-actions purchase-form-actions">
+              <button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">বাতিল</button>
+              <button className="product-save-button" disabled={saving || loadingSource || loadingDestination || Boolean(sourceLoadError) || Boolean(destinationLoadError) || !sourceItems.length} type="submit">{saving ? <span className="button-spinner" /> : <Truck size={17} />}{saving ? "স্থানান্তর হচ্ছে..." : "দোকানে স্থানান্তর করুন"}</button>
+            </footer>
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}
+
 function WarehouseStockPanel({ token, shopId, shop, onClose, showToast }) {
   const formatMoney = formatReportMoney;
   const [warehouses, setWarehouses] = useState([]);
@@ -6488,14 +7402,6 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
     loadReport();
   }, [token, shopId]);
 
-  const formatReportDate = (value) => new Intl.DateTimeFormat("bn-BD", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-    numberingSystem: "latn",
-  }).format(new Date(`${value}T00:00:00Z`));
-
   return (
     <div className="product-modal-backdrop stock-report-backdrop">
       <section aria-labelledby="profit-loss-title" aria-modal="true" className="product-modal stock-report-modal profit-loss-modal" role="dialog">
@@ -6508,14 +7414,14 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
           <label><span>বিক্রয়ের তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
           <label><span>বিক্রয়ের তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
           <label><span>রিপোর্টের ধরন</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, report_type: event.target.value }))} options={[{ value: "memo", label: "মেমো প্রতি" }, { value: "product", label: "প্রোডাক্ট প্রতি" }, { value: "customer", label: "কাস্টমার প্রতি" }]} placeholder="রিপোর্টের ধরন বাছুন" value={filters.report_type} /></label>
-          <label><span>বিক্রয়ের স্থান</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, sale_source: event.target.value }))} options={[{ value: "", label: "সব স্থান" }, { value: "shop", label: "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="দোকান/গুদাম বাছুন" value={filters.sale_source} /></label>
+          <label><span>বিক্রয়ের স্থান</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, sale_source: event.target.value }))} options={[{ value: "", label: "সব স্থান" }, { value: "shop", label: shop?.sale_location_name?.trim() || "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="দোকান/গুদাম বাছুন" value={filters.sale_source} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
           <button className="user-action-button" disabled={!report?.rows.length} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading profit-loss-print-heading">
           <ShopPrintHeader shop={shop} />
-          <span>লাভ-ক্ষতি রিপোর্ট · {report?.report_type === "product" ? "প্রোডাক্ট প্রতি" : report?.report_type === "customer" ? "কাস্টমার প্রতি" : "মেমো প্রতি"} · {report?.date_from ? formatReportDate(report.date_from) : filters.date_from} থেকে {report?.date_to ? formatReportDate(report.date_to) : filters.date_to}</span>
-          {report?.sale_source ? <small>বিক্রয়ের স্থান: {report.sale_source === "warehouse" ? "গুদাম" : "দোকান"}</small> : null}
+          <span>লাভ-ক্ষতি রিপোর্ট · {report?.report_type === "product" ? "প্রোডাক্ট প্রতি" : report?.report_type === "customer" ? "কাস্টমার প্রতি" : "মেমো প্রতি"} · {report?.date_from ? formatBengaliReportDate(report.date_from) : filters.date_from} থেকে {report?.date_to ? formatBengaliReportDate(report.date_to) : filters.date_to}</span>
+          {report?.sale_source ? <small>বিক্রয়ের স্থান: {report.sale_source === "warehouse" ? "গুদাম" : shop?.sale_location_name?.trim() || "দোকান"}</small> : null}
         </div>
         {report ? (
           <>
@@ -6565,9 +7471,9 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
                         </>
                       ) : (
                         <>
-                          <td>{formatReportDate(row.sale_date)}</td>
+                          <td>{formatBengaliReportDate(row.sale_date)}</td>
                           <td><strong>{row.invoice_number}</strong><br />{row.customer_name}</td>
-                          <td>{row.sale_source === "warehouse" ? "গুদাম" : "দোকান"}</td>
+                          <td>{row.sale_source === "warehouse" ? "গুদাম" : shop?.sale_location_name?.trim() || "দোকান"}</td>
                         </>
                       )}
                       <td>৳ {formatMoney(row.sales)}</td>
@@ -6675,14 +7581,6 @@ function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, 
     }
   }
 
-  const formatReportDate = (value) => new Intl.DateTimeFormat("bn-BD", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-    numberingSystem: "latn",
-  }).format(new Date(`${value}T00:00:00Z`));
-
   function printReport() {
     setPrintedAt(new Date());
     requestAnimationFrame(() => window.print());
@@ -6699,14 +7597,14 @@ function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, 
         <form className="sales-report-filters no-print" onSubmit={loadReport}>
           <label><span>তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
           <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
-          <label><span>বিক্রয়ের স্থান</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, sale_source: event.target.value }))} options={[{ value: "", label: "সব স্থান" }, { value: "shop", label: "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="দোকান/গুদাম বাছুন" value={filters.sale_source} /></label>
+          <label><span>বিক্রয়ের স্থান</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, sale_source: event.target.value }))} options={[{ value: "", label: "সব স্থান" }, { value: "shop", label: shop?.sale_location_name?.trim() || "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="দোকান/গুদাম বাছুন" value={filters.sale_source} /></label>
           <label><span>বিল / কাস্টমার</span><input className="product-field-control" maxLength={120} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="বিল নম্বর, কাস্টমার নাম বা ID" value={filters.search} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
           <button className="user-action-button" disabled={!report?.bills.length} onClick={printReport} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading sales-report-print-heading">
           <ShopPrintHeader shop={shop} />
-          <span>বিক্রয় রিপোর্ট · {report?.date_from ? formatReportDate(report.date_from) : filters.date_from} থেকে {report?.date_to ? formatReportDate(report.date_to) : filters.date_to}</span>
+          <span>বিক্রয় রিপোর্ট · {report?.date_from ? formatBengaliReportDate(report.date_from) : filters.date_from} থেকে {report?.date_to ? formatBengaliReportDate(report.date_to) : filters.date_to}</span>
         </div>
         {report ? (
           <div className="sales-report-summary">
@@ -6725,10 +7623,10 @@ function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, 
                 <thead><tr><th>তারিখ</th><th>বিল নম্বর</th><th>কাস্টমার</th><th>স্থান</th><th>পণ্য</th><th>বিক্রয় মূল্য</th><th>লেবার</th><th>ডেলিভারি</th><th>আদায়</th><th>বর্তমান বকেয়া</th><th className="no-print">অ্যাকশন</th></tr></thead>
                 <tbody>{report.bills.map((bill) => (
                   <tr key={bill.id}>
-                    <td>{formatReportDate(bill.sale_date)}</td>
+                    <td>{formatBengaliReportDate(bill.sale_date)}</td>
                     <td><strong>{bill.invoice_number || `বিক্রয় #${bill.id}`}</strong></td>
                     <td>{bill.customer_name}</td>
-                    <td>{bill.sale_source === "warehouse" ? `গুদাম${bill.warehouse_name ? ` · ${bill.warehouse_name}` : ""}` : "দোকান"}</td>
+                    <td>{bill.sale_source === "warehouse" ? `গুদাম${bill.warehouse_name ? ` · ${bill.warehouse_name}` : ""}` : shop?.sale_location_name?.trim() || "দোকান"}</td>
                     <td>{numberFormatter.format(bill.item_count)}টি · {numberFormatter.format(bill.total_quantity)}</td>
                     <td>৳ {formatMoney(bill.subtotal)}</td>
                     <td>৳ {formatMoney(bill.labor_cost)}</td>
@@ -6974,6 +7872,7 @@ const USER_MENU_OPTIONS = [
   { key: "purchase", label: "ক্রয় ও স্টক" },
   { key: "sales", label: "বিক্রয়" },
   { key: "warranty", label: "ওয়ারেন্টি" },
+  { key: "banking", label: "অন্যান্য হিসাব" },
   { key: "reports", label: "রিপোর্ট" },
 ];
 
@@ -7375,6 +8274,7 @@ function ShopManagementPanel({ token, shops, onClose, onChanged, showToast }) {
   const [saving, setSaving] = useState(false);
   const [values, setValues] = useState({
     shop_name: "",
+    sale_location_name: "",
     memo_heading: "",
     address: "",
     contact_number: "",
@@ -7382,13 +8282,14 @@ function ShopManagementPanel({ token, shops, onClose, onChanged, showToast }) {
 
   function startCreate() {
     setEditingShop(false);
-    setValues({ shop_name: "", memo_heading: "", address: "", contact_number: "" });
+    setValues({ shop_name: "", sale_location_name: "", memo_heading: "", address: "", contact_number: "" });
   }
 
   function startEdit(shop) {
     setEditingShop(shop);
     setValues({
       shop_name: shop.shop_name,
+      sale_location_name: shop.sale_location_name || "",
       memo_heading: shop.memo_heading || "",
       address: shop.address || "",
       contact_number: shop.contact_number || "",
@@ -7439,7 +8340,7 @@ function ShopManagementPanel({ token, shops, onClose, onChanged, showToast }) {
           <span className="product-modal-icon"><Store size={22} /></span>
           <div>
             <h2 id="shop-management-title">দোকান পরিচালনা</h2>
-            <p>সর্বোচ্চ ৩টি দোকান; প্রতিটি দোকানের মেমো ও যোগাযোগের তথ্য আলাদা।</p>
+            <p>সর্বোচ্চ ৩টি দোকান; প্রতিটি দোকানের বিক্রয় স্থানের নাম, মেমো ও যোগাযোগের তথ্য আলাদা।</p>
           </div>
           <button
             aria-label="দোকান পরিচালনা বন্ধ করুন"
@@ -7465,6 +8366,20 @@ function ShopManagementPanel({ token, shops, onClose, onChanged, showToast }) {
                   required
                   value={values.shop_name}
                 />
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">পণ্য বিক্রির স্থানের নাম</span>
+                <input
+                  autoComplete="off"
+                  className="product-field-control"
+                  maxLength={180}
+                  name="sale_location_name"
+                  onChange={updateField}
+                  placeholder="যেমন: দোকান-১ (বাবুল)"
+                  required
+                  value={values.sale_location_name}
+                />
+                <small>এই নামটি শুধু নতুন বিক্রয় ফর্মের “পণ্য বিক্রির স্থান” হিসেবে দেখাবে।</small>
               </label>
               <label className="product-form-field">
                 <span className="product-field-label">মেমো হেডিং</span>
@@ -7907,6 +8822,7 @@ function DeleteAuditLogPanel({ token, onClose, showToast }) {
     customer: "কাস্টমার",
     supplier: "সাপ্লায়ার",
     bank_account: "ব্যাংক হিসাব",
+    bank_transaction: "ব্যাংক লেনদেন",
     sale: "বিক্রয় মেমো",
     purchase: "ক্রয় চালান",
     user: "ইউজার",
@@ -8000,6 +8916,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
   const [showSupplierForm, setShowSupplierForm] = useState(false);
   const [showSupplierPaymentForm, setShowSupplierPaymentForm] = useState(false);
   const [showBankSetup, setShowBankSetup] = useState(false);
+  const [showBankTransactions, setShowBankTransactions] = useState(false);
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
   const [showSalesForm, setShowSalesForm] = useState(false);
   const [showQuotationPanel, setShowQuotationPanel] = useState(false);
@@ -8014,8 +8931,10 @@ function WelcomePage({ user, token, onLogout, showToast }) {
   const [outstandingReportType, setOutstandingReportType] = useState("");
   const [showProfitLoss, setShowProfitLoss] = useState(false);
   const [showPurchaseReport, setShowPurchaseReport] = useState(false);
+  const [showCashbookReport, setShowCashbookReport] = useState(false);
   const [showWarehouseStock, setShowWarehouseStock] = useState(false);
   const [showWarehouseTransfer, setShowWarehouseTransfer] = useState(false);
+  const [showShopStockTransfer, setShowShopStockTransfer] = useState(false);
   const [showUserManagement, setShowUserManagement] = useState(false);
   const [showShopManagement, setShowShopManagement] = useState(false);
   const [showWarehouseManagement, setShowWarehouseManagement] = useState(false);
@@ -8272,6 +9191,10 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       setShowBankSetup(true);
       return;
     }
+    if (module.key === "bank-transactions") {
+      setShowBankTransactions(true);
+      return;
+    }
     if (module.key === "purchase-create") {
       setShowPurchaseForm(true);
       return;
@@ -8282,6 +9205,10 @@ function WelcomePage({ user, token, onLogout, showToast }) {
     }
     if (module.key === "warehouse-transfer") {
       setShowWarehouseTransfer(true);
+      return;
+    }
+    if (module.key === "shop-stock-transfer") {
+      setShowShopStockTransfer(true);
       return;
     }
     if (module.key === "supplier-return") {
@@ -8328,6 +9255,10 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       setShowPurchaseReport(true);
       return;
     }
+    if (module.key === "cashbook-report") {
+      setShowCashbookReport(true);
+      return;
+    }
     if (module.key === "sales-create") {
       setShowSalesForm(true);
       return;
@@ -8358,6 +9289,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       "bank-setup": ["total_bank_accounts", "হিসাব"],
       "purchase-create": ["total_purchases", "ক্রয়"],
       "warehouse-transfer": ["total_transfers", "ট্রান্সফার"],
+      "shop-stock-transfer": ["total_transfers", "ট্রান্সফার"],
       "supplier-return": ["total_supplier_returns", "রিটার্ন"],
       "supplier-payment": ["total_supplier_payments", "পেমেন্ট"],
       "customer-payment": ["total_customer_payments", "আদায়"],
@@ -8382,6 +9314,8 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       return dashboardSummaryLoading ? "লোড হচ্ছে…" : dashboardSummaryError ? "তথ্য নেই" : "—";
     }
     if (moduleKey === "customer-due-list" || moduleKey === "supplier-payable-list") return "রিপোর্ট";
+    if (moduleKey === "bank-transactions") return "লেনদেন";
+    if (moduleKey === "cashbook-report") return "রিপোর্ট";
     return "শীঘ্রই";
   }
 
@@ -8393,8 +9327,10 @@ function WelcomePage({ user, token, onLogout, showToast }) {
     "customer-setup",
     "supplier-setup",
     "bank-setup",
+    "bank-transactions",
     "purchase-create",
     "warehouse-transfer",
+    "shop-stock-transfer",
     "supplier-return",
     "supplier-payment",
     "stock-damage",
@@ -8407,6 +9343,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
     "purchase-report",
     "stock-report",
     "warehouse-stock",
+    "cashbook-report",
   ];
 
   return (
@@ -8453,6 +9390,27 @@ function WelcomePage({ user, token, onLogout, showToast }) {
           canDelete={canDeleteSetup}
           canEdit={canEditSetup}
           showToast={showToast}
+          shopId={selectedShopId}
+          token={token}
+        />
+      ) : null}
+      {showBankTransactions ? (
+        <BankTransactionsPanel
+          canDelete={canDeleteSetup}
+          canEdit={canEditSetup}
+          onClose={() => setShowBankTransactions(false)}
+          onDataChanged={refreshDashboardSummary}
+          showToast={showToast}
+          shopId={selectedShopId}
+          token={token}
+        />
+      ) : null}
+      {showCashbookReport ? (
+        <CashbookReportPanel
+          canSetClosingBalance={user.role === "owner"}
+          onClose={() => setShowCashbookReport(false)}
+          showToast={showToast}
+          shop={activeShop}
           shopId={selectedShopId}
           token={token}
         />
@@ -8650,6 +9608,20 @@ function WelcomePage({ user, token, onLogout, showToast }) {
           token={token}
         />
       ) : null}
+      {showShopStockTransfer ? (
+        <ShopStockTransferPanel
+          onClose={() => setShowShopStockTransfer(false)}
+          onSaved={() => {
+            setShowShopStockTransfer(false);
+            refreshDashboardSummary();
+          }}
+          showToast={showToast}
+          shop={activeShop}
+          shopId={selectedShopId}
+          shops={shops}
+          token={token}
+        />
+      ) : null}
       {showUserManagement ? (
         <UserManagementPanel
           onDataChanged={refreshDashboardSummary}
@@ -8835,7 +9807,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
                 </div>
                 <span className="module-count">
                   {activeSection.modules.filter(({ key }) => (
-                    (!["user-management", "shop-management", "warehouse-management"].includes(key))
+                    (!["user-management", "shop-management", "warehouse-management", "shop-stock-transfer"].includes(key))
                     || user.role === "owner"
                   )).length}টি মেনু
                 </span>
@@ -8845,6 +9817,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
                   .filter(({ key }) => key !== "user-management" || user.role === "owner")
                   .filter(({ key }) => key !== "shop-management" || user.role === "owner")
                   .filter(({ key }) => key !== "warehouse-management" || user.role === "owner")
+                  .filter(({ key }) => key !== "shop-stock-transfer" || user.role === "owner")
                   .map(({ key: moduleKey, title, detail, icon: Icon }) => (
                   <button
                     className="dashboard-module-card"

@@ -76,8 +76,22 @@ try {
         'stock_adjustments' => ['has_transactions'],
         'warehouse_stock' => ['has_transactions', 'has_warehouse_stock'],
         'warehouse_stock_transfer_items' => ['has_transactions'],
+        'shop_stock_transfer_items' => ['has_transactions'],
         'stock_cost_layers' => ['has_transactions'],
     ], array_column($products, 'id'));
+    if (setupTableHasColumn($pdo, 'shop_stock_transfer_items', 'destination_product_id') && $products !== []) {
+        $productIds = array_column($products, 'id');
+        $placeholders = implode(', ', array_fill(0, count($productIds), '?'));
+        $destinationReferences = $pdo->prepare(
+            'SELECT DISTINCT destination_product_id
+             FROM shop_stock_transfer_items
+             WHERE destination_product_id IN (' . $placeholders . ')'
+        );
+        $destinationReferences->execute($productIds);
+        foreach ($destinationReferences->fetchAll(PDO::FETCH_COLUMN) as $productId) {
+            $referenceFlags['has_transactions'][(int) $productId] = true;
+        }
+    }
     foreach ($products as &$product) {
         $product['id'] = (int) $product['id'];
         if (array_key_exists('available_stock', $product)) {
