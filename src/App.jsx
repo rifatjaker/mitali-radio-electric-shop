@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import {
   Activity,
   ArrowUpRight,
@@ -74,6 +74,28 @@ const reportPrintTimeFormatter = new Intl.DateTimeFormat("bn-BD", {
   hour12: true,
   numberingSystem: "beng",
 });
+
+function ReportPrintFooter({ printedBy, printedAt: initialPrintedAt, show = true }) {
+  const [printedAt, setPrintedAt] = useState(initialPrintedAt || null);
+
+  useEffect(() => {
+    function updatePrintTimestamp() {
+      flushSync(() => setPrintedAt(new Date()));
+    }
+
+    window.addEventListener("beforeprint", updatePrintTimestamp);
+    return () => window.removeEventListener("beforeprint", updatePrintTimestamp);
+  }, []);
+
+  if (!show || !printedAt) return null;
+
+  return (
+    <div className="report-print-footer">
+      প্রিন্টের তারিখ: {reportPrintDateFormatter.format(printedAt)} · প্রিন্টের সময়: {reportPrintTimeFormatter.format(printedAt)} · প্রিন্টকারী: {printedBy || "—"}
+    </div>
+  );
+}
+
 const numberFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 3,
 });
@@ -627,6 +649,7 @@ function ProductSetupForm({
   token,
   shopId,
   shop,
+  printedBy,
   onClose,
   onDataChanged,
   showToast,
@@ -1261,7 +1284,7 @@ function ProductSetupForm({
               </span>
               <div className="product-list-toolbar-actions no-print">
                 <button
-                  className="user-action-button"
+                  className="user-action-button cashbook-print-button"
                   disabled={loadingProducts || filteredProducts.length === 0}
                   onClick={printProducts}
                   type="button"
@@ -1387,11 +1410,6 @@ function ProductSetupForm({
                 মোট পণ্য: {numberFormatter.format(filteredProducts.length)}
                 {productSearch.trim() ? ` · অনুসন্ধান: ${productSearch.trim()}` : ""}
               </span>
-              <small>
-                প্রিন্টের তারিখ: {reportPrintDateFormatter.format(productPrintTimestamp)}
-                {" · "}
-                প্রিন্টের সময়: {reportPrintTimeFormatter.format(productPrintTimestamp)}
-              </small>
             </header>
             <table className="user-management-table product-setup-table product-setup-print-table">
               <thead>
@@ -1420,6 +1438,7 @@ function ProductSetupForm({
                 ))}
               </tbody>
             </table>
+            <ReportPrintFooter printedBy={printedBy} printedAt={productPrintTimestamp} />
           </div>
         ) : null}
       </section>
@@ -2972,7 +2991,7 @@ function CashbookClosingBalanceModal({ token, shopId, initialDate, initialAmount
   );
 }
 
-function CashbookReportPanel({ token, shopId, shop, onClose, showToast, canSetClosingBalance }) {
+function CashbookReportPanel({ token, shopId, shop, printedBy, onClose, showToast, canSetClosingBalance }) {
   const [filters, setFilters] = useState(() => ({ date: localDateInputValue() }));
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -3051,6 +3070,7 @@ function CashbookReportPanel({ token, shopId, shop, onClose, showToast, canSetCl
         ) : loading ? (
           <div className="user-list-empty"><span className="button-spinner" /> ক্যাশবুক রিপোর্ট তৈরি হচ্ছে...</div>
         ) : null}
+        <ReportPrintFooter printedBy={printedBy} show={hasReportData} />
       </section>
     </div>
     {showClosingBalanceModal ? (
@@ -6602,7 +6622,7 @@ function ShopStockTransferPanel({ token, shopId, shop, shops, onClose, onSaved, 
   );
 }
 
-function WarehouseStockPanel({ token, shopId, shop, onClose, showToast }) {
+function WarehouseStockPanel({ token, shopId, shop, printedBy, onClose, showToast }) {
   const formatMoney = formatReportMoney;
   const [warehouses, setWarehouses] = useState([]);
   const [warehouseId, setWarehouseId] = useState("");
@@ -6706,7 +6726,7 @@ function WarehouseStockPanel({ token, shopId, shop, onClose, showToast }) {
             </div>
             <div className="warehouse-stock-toolbar">
               <strong className="warehouse-stock-count">মোট পণ্য: {formatQuantity(visibleItems.length)}</strong>
-              <button className="warehouse-stock-print-button no-print" disabled={loadingStock || !items.length} onClick={() => window.print()} type="button"><Printer size={17} /> প্রিন্ট</button>
+              <button className="warehouse-stock-print-button cashbook-print-button no-print" disabled={loadingStock || !items.length} onClick={() => window.print()} type="button"><Printer size={17} /> প্রিন্ট</button>
             </div>
             <div className="warehouse-stock-print-heading">
               <ShopPrintHeader shop={shop} />
@@ -6732,6 +6752,7 @@ function WarehouseStockPanel({ token, shopId, shop, onClose, showToast }) {
                 </table>
               )}
             </div>
+            <ReportPrintFooter printedBy={printedBy} show={!loadingStock && items.length > 0} />
           </>
         )}
       </section>
@@ -6927,7 +6948,7 @@ function SearchableReportSelect({ label, value, options, placeholder, onChange }
   );
 }
 
-function StockReportPanel({ token, shopId, shop, onClose, showToast }) {
+function StockReportPanel({ token, shopId, shop, printedBy, onClose, showToast }) {
   const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({ date_from: today, date_to: today, product_id: "", category: "" });
@@ -6983,7 +7004,7 @@ function StockReportPanel({ token, shopId, shop, onClose, showToast }) {
             value={filters.category}
           />
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
-          <button className="user-action-button" disabled={!report} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
         </form>
         <div className="stock-report-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -7010,12 +7031,13 @@ function StockReportPanel({ token, shopId, shop, onClose, showToast }) {
             </table>
           ) : report ? <div className="user-list-empty">এই ফিল্টারে কোনো পণ্য পাওয়া যায়নি।</div> : null}
         </div>
+        <ReportPrintFooter printedBy={printedBy} show={Boolean(report)} />
       </section>
     </div>
   );
 }
 
-function CustomerLedgerPanel({ token, shopId, shop, onClose, showToast }) {
+function CustomerLedgerPanel({ token, shopId, shop, printedBy, onClose, showToast }) {
   const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
@@ -7079,7 +7101,7 @@ function CustomerLedgerPanel({ token, shopId, shop, onClose, showToast }) {
           <label><span>তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
           <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} লেজার দেখুন</button>
-          <button className="user-action-button" disabled={!report?.customer} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.customer} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
         </form>
         <div className="stock-report-print-heading customer-ledger-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -7135,12 +7157,13 @@ function CustomerLedgerPanel({ token, shopId, shop, onClose, showToast }) {
             </>
           ) : <div className="user-list-empty">লেজার দেখতে কাস্টমার নির্বাচন করুন।</div>}
         </div>
+        <ReportPrintFooter printedBy={printedBy} show={Boolean(report?.customer)} />
       </section>
     </div>
   );
 }
 
-function SupplierLedgerPanel({ token, shopId, shop, onClose, showToast }) {
+function SupplierLedgerPanel({ token, shopId, shop, printedBy, onClose, showToast }) {
   const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
@@ -7204,7 +7227,7 @@ function SupplierLedgerPanel({ token, shopId, shop, onClose, showToast }) {
           <label><span>তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
           <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} লেজার দেখুন</button>
-          <button className="user-action-button" disabled={!report?.supplier} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.supplier} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
         </form>
         <div className="stock-report-print-heading supplier-ledger-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -7262,6 +7285,7 @@ function SupplierLedgerPanel({ token, shopId, shop, onClose, showToast }) {
             </>
           )}
         </div>
+        <ReportPrintFooter printedBy={printedBy} show={Boolean(report?.supplier)} />
       </section>
     </div>
   );
@@ -7272,12 +7296,10 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
   const [report, setReport] = useState(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [printedAt, setPrintedAt] = useState(null);
   const title = type === "customer" ? "কাস্টমার বকেয়া তালিকা" : "মহাজন পাওনা তালিকা";
   const subject = type === "customer" ? "কাস্টমার" : "মহাজন";
 
   function printReport() {
-    setPrintedAt(new Date());
     requestAnimationFrame(() => window.print());
   }
 
@@ -7321,7 +7343,7 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
             <span>{subject} খুঁজুন</span>
             <input className="product-field-control" onChange={(event) => setSearch(event.target.value)} placeholder="নাম, মোবাইল বা ঠিকানা" value={search} />
           </label>
-          <button className="user-action-button" disabled={!visibleRows.length} onClick={printReport} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!visibleRows.length} onClick={printReport} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </div>
         <div className="stock-report-print-heading outstanding-report-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -7362,17 +7384,13 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
             </>
           )}
         </div>
-        {type === "customer" && printedAt && visibleRows.length ? (
-          <div className="report-print-footer">
-            প্রিন্টের তারিখ: {reportPrintDateFormatter.format(printedAt)} · প্রিন্টের সময়: {reportPrintTimeFormatter.format(printedAt)} · প্রিন্টকারী: {printedBy}
-          </div>
-        ) : null}
+        <ReportPrintFooter printedBy={printedBy} show={visibleRows.length > 0} />
       </section>
     </div>
   );
 }
 
-function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
+function ProfitLossPanel({ token, shopId, shop, printedBy, onClose, showToast }) {
   const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
@@ -7416,7 +7434,7 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
           <label><span>রিপোর্টের ধরন</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, report_type: event.target.value }))} options={[{ value: "memo", label: "মেমো প্রতি" }, { value: "product", label: "প্রোডাক্ট প্রতি" }, { value: "customer", label: "কাস্টমার প্রতি" }]} placeholder="রিপোর্টের ধরন বাছুন" value={filters.report_type} /></label>
           <label><span>বিক্রয়ের স্থান</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, sale_source: event.target.value }))} options={[{ value: "", label: "সব স্থান" }, { value: "shop", label: shop?.sale_location_name?.trim() || "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="দোকান/গুদাম বাছুন" value={filters.sale_source} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
-          <button className="user-action-button" disabled={!report?.rows.length} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.rows.length} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading profit-loss-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -7427,12 +7445,12 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
           <>
             <div className="sales-report-summary profit-loss-summary">
               <div><span>মোট বিল</span><strong>{reportCountFormatter.format(report.summary.bill_count)}টি</strong></div>
-              <div><span>মোট বিক্রয়</span><strong>৳ {formatMoney(report.summary.sales)}</strong></div>
-              <div><span>ছাড়</span><strong>৳ {formatMoney(report.summary.discount)}</strong></div>
-              <div><span>বিলে রিটার্ন</span><strong>৳ {formatMoney(report.summary.returns)}</strong></div>
-              <div><span>নিট বিক্রয়</span><strong>৳ {formatMoney(report.summary.net_sales)}</strong></div>
-              <div><span>বিক্রীত পণ্যের ক্রয়মূল্য</span><strong>৳ {formatMoney(report.summary.cost_of_goods_sold)}</strong></div>
-              <div className="profit-loss-total"><span>মোট লাভ</span><strong className={report.summary.gross_profit < 0 ? "profit-loss-negative" : ""}>৳ {formatMoney(report.summary.gross_profit)}</strong></div>
+              <div><span>মোট বিক্রয়</span><strong><span className="profit-loss-amount">৳ {formatMoney(report.summary.sales)}</span></strong></div>
+              <div><span>ছাড়</span><strong><span className="profit-loss-amount">৳ {formatMoney(report.summary.discount)}</span></strong></div>
+              <div><span>বিলে রিটার্ন</span><strong><span className="profit-loss-amount">৳ {formatMoney(report.summary.returns)}</span></strong></div>
+              <div><span>নিট বিক্রয়</span><strong><span className="profit-loss-amount">৳ {formatMoney(report.summary.net_sales)}</span></strong></div>
+              <div><span>বিক্রীত পণ্যের ক্রয়মূল্য</span><strong><span className="profit-loss-amount">৳ {formatMoney(report.summary.cost_of_goods_sold)}</span></strong></div>
+              <div className="profit-loss-total"><span>মোট লাভ</span><strong className={report.summary.gross_profit < 0 ? "profit-loss-negative" : ""}><span className="profit-loss-amount">৳ {formatMoney(report.summary.gross_profit)}</span></strong></div>
             </div>
             <p className="profit-loss-notice">
               এটি পণ্য বিক্রির মোট লাভ; দোকানভাড়া, বেতনসহ পরিচালন ব্যয় এখানে অন্তর্ভুক্ত নয়।
@@ -7476,12 +7494,12 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
                           <td>{row.sale_source === "warehouse" ? "গুদাম" : shop?.sale_location_name?.trim() || "দোকান"}</td>
                         </>
                       )}
-                      <td>৳ {formatMoney(row.sales)}</td>
-                      <td>৳ {formatMoney(row.discount)}</td>
-                      <td>৳ {formatMoney(row.returns)}</td>
-                      <td>৳ {formatMoney(row.net_sales)}</td>
-                      <td>৳ {formatMoney(row.cost_of_goods_sold)}{row.un_costed_items > 0 ? <small className="profit-loss-cost-warning">ক্রয়মূল্য অসম্পূর্ণ</small> : null}</td>
-                      <td><strong>৳ {formatMoney(row.gross_profit)}</strong></td>
+                      <td><span className="profit-loss-amount">৳ {formatMoney(row.sales)}</span></td>
+                      <td><span className="profit-loss-amount">৳ {formatMoney(row.discount)}</span></td>
+                      <td><span className="profit-loss-amount">৳ {formatMoney(row.returns)}</span></td>
+                      <td><span className="profit-loss-amount">৳ {formatMoney(row.net_sales)}</span></td>
+                      <td><span className="profit-loss-amount">৳ {formatMoney(row.cost_of_goods_sold)}</span>{row.un_costed_items > 0 ? <small className="profit-loss-cost-warning">ক্রয়মূল্য অসম্পূর্ণ</small> : null}</td>
+                      <td><strong><span className="profit-loss-amount">৳ {formatMoney(row.gross_profit)}</span></strong></td>
                     </tr>
                   ))}
                   {report.rows.length === 0 ? <tr><td colSpan={report.report_type === "customer" ? 8 : 9}>নির্বাচিত সময়ে কোনো বিক্রয় নেই।</td></tr> : null}
@@ -7495,6 +7513,7 @@ function ProfitLossPanel({ token, shopId, shop, onClose, showToast }) {
         ) : (
           <div className="user-list-empty">{loading ? <><span className="button-spinner" /> রিপোর্ট তৈরি হচ্ছে...</> : "রিপোর্ট দেখতে তারিখ নির্বাচন করুন।"}</div>
         )}
+        <ReportPrintFooter printedBy={printedBy} show={Boolean(report?.rows.length)} />
       </section>
     </div>
   );
@@ -7510,7 +7529,6 @@ function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, 
     search: "",
   });
   const [report, setReport] = useState(null);
-  const [printedAt, setPrintedAt] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [loading, setLoading] = useState(false);
   const [loadingReceiptId, setLoadingReceiptId] = useState(null);
@@ -7582,7 +7600,6 @@ function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, 
   }
 
   function printReport() {
-    setPrintedAt(new Date());
     requestAnimationFrame(() => window.print());
   }
 
@@ -7600,7 +7617,7 @@ function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, 
           <label><span>বিক্রয়ের স্থান</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, sale_source: event.target.value }))} options={[{ value: "", label: "সব স্থান" }, { value: "shop", label: shop?.sale_location_name?.trim() || "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="দোকান/গুদাম বাছুন" value={filters.sale_source} /></label>
           <label><span>বিল / কাস্টমার</span><input className="product-field-control" maxLength={120} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="বিল নম্বর, কাস্টমার নাম বা ID" value={filters.search} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
-          <button className="user-action-button" disabled={!report?.bills.length} onClick={printReport} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.bills.length} onClick={printReport} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading sales-report-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -7656,11 +7673,7 @@ function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, 
             </>
           ) : report ? <div className="user-list-empty">এই ফিল্টারে কোনো বিক্রয় বিল পাওয়া যায়নি।</div> : null}
         </div>
-        {printedAt && report?.bills.length ? (
-          <div className="report-print-footer">
-            প্রিন্টের তারিখ: {reportPrintDateFormatter.format(printedAt)} · প্রিন্টের সময়: {reportPrintTimeFormatter.format(printedAt)} · প্রিন্টকারী: {printedBy}
-          </div>
-        ) : null}
+        <ReportPrintFooter printedBy={printedBy} show={Boolean(report?.bills.length)} />
       </section>
       {receipt ? <SalesReceiptMemo receipt={receipt} shop={shop} onClose={() => setReceipt(null)} showToast={showToast} /> : null}
       {editingSale ? (
@@ -7688,6 +7701,7 @@ function PurchaseReportPanel({
   onClose,
   onChanged,
   showToast,
+  printedBy,
   canEdit,
   canDelete,
   canCreateSupplier = false,
@@ -7782,7 +7796,7 @@ function PurchaseReportPanel({
           <label><span>পণ্যের গন্তব্য</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, destination: event.target.value }))} options={[{ value: "", label: "সব গন্তব্য" }, { value: "shop", label: "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="গন্তব্য লিখে খুঁজুন" value={filters.destination} /></label>
           <label><span>চালান/সাপ্লায়ার/পণ্য</span><input className="product-field-control" maxLength={120} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="নাম, কোড বা চালান নম্বর" value={filters.search} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
-          <button className="user-action-button" disabled={!report} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
         </form>
         <div className="stock-report-print-heading purchase-report-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -7843,6 +7857,7 @@ function PurchaseReportPanel({
             </table>
           ) : report ? <div className="user-list-empty">এই ফিল্টারে কোনো ক্রয় চালান পাওয়া যায়নি।</div> : null}
         </div>
+        <ReportPrintFooter printedBy={printedBy} show={Boolean(report)} />
       </section>
     </div>
     {purchaseReceipt ? <ActivityReceiptMemo receipt={purchaseReceipt} type="purchase" shop={shop} onClose={() => setPurchaseReceipt(null)} /> : null}
@@ -9355,6 +9370,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
           canDelete={canDeleteSetup}
           canEdit={canEditSetup}
           canCopyToAllShops={user.role === "owner"}
+          printedBy={displayName}
           shop={activeShop}
           showToast={showToast}
           shopId={selectedShopId}
@@ -9409,6 +9425,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
         <CashbookReportPanel
           canSetClosingBalance={user.role === "owner"}
           onClose={() => setShowCashbookReport(false)}
+          printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
           shopId={selectedShopId}
@@ -9517,6 +9534,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       {showStockReport ? (
         <StockReportPanel
           onClose={() => setShowStockReport(false)}
+          printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
           shopId={selectedShopId}
@@ -9539,6 +9557,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       {showCustomerLedger ? (
         <CustomerLedgerPanel
           onClose={() => setShowCustomerLedger(false)}
+          printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
           shopId={selectedShopId}
@@ -9548,6 +9567,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       {showSupplierLedger ? (
         <SupplierLedgerPanel
           onClose={() => setShowSupplierLedger(false)}
+          printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
           shopId={selectedShopId}
@@ -9568,6 +9588,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       {showProfitLoss ? (
         <ProfitLossPanel
           onClose={() => setShowProfitLoss(false)}
+          printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
           shopId={selectedShopId}
@@ -9581,6 +9602,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
           canCreateSupplier={user.role === "owner" || user.permissions?.includes("setup")}
           onClose={() => setShowPurchaseReport(false)}
           onChanged={refreshDashboardSummary}
+          printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
           shopId={selectedShopId}
@@ -9590,6 +9612,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       {showWarehouseStock ? (
         <WarehouseStockPanel
           onClose={() => setShowWarehouseStock(false)}
+          printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
           shopId={selectedShopId}

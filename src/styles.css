@@ -3722,7 +3722,12 @@ body:has(.shop-switch-overlay) {
 }
 
 .cashbook-report-filters .cashbook-print-button,
-.cashbook-report-filters .cashbook-add-closing-button {
+.cashbook-report-filters .cashbook-add-closing-button,
+.stock-report-modal .cashbook-print-button,
+.product-setup-modal .cashbook-print-button,
+.warehouse-stock-modal .cashbook-print-button,
+.profit-loss-modal .cashbook-print-button,
+.sales-report-modal .cashbook-print-button {
   min-height: 36px;
   padding: 8px 12px;
   border-radius: 8px;
@@ -3732,13 +3737,23 @@ body:has(.shop-switch-overlay) {
   transition: background 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 
-.cashbook-report-filters .cashbook-print-button {
+.cashbook-report-filters .cashbook-print-button,
+.stock-report-modal .cashbook-print-button,
+.product-setup-modal .cashbook-print-button,
+.warehouse-stock-modal .cashbook-print-button,
+.profit-loss-modal .cashbook-print-button,
+.sales-report-modal .cashbook-print-button {
   border-color: #2867a8;
   background: linear-gradient(135deg, #3887d3, #245d9c);
   box-shadow: 0 3px 8px rgba(37, 96, 157, 0.18);
 }
 
-.cashbook-report-filters .cashbook-print-button:hover:not(:disabled) {
+.cashbook-report-filters .cashbook-print-button:hover:not(:disabled),
+.stock-report-modal .cashbook-print-button:hover:not(:disabled),
+.product-setup-modal .cashbook-print-button:hover:not(:disabled),
+.warehouse-stock-modal .cashbook-print-button:hover:not(:disabled),
+.profit-loss-modal .cashbook-print-button:hover:not(:disabled),
+.sales-report-modal .cashbook-print-button:hover:not(:disabled) {
   background: linear-gradient(135deg, #2e75bb, #1d4e85);
   box-shadow: 0 4px 10px rgba(37, 96, 157, 0.25);
   color: #fff;
@@ -3756,7 +3771,12 @@ body:has(.shop-switch-overlay) {
   color: #fff;
 }
 
-.cashbook-report-filters .cashbook-print-button:disabled {
+.cashbook-report-filters .cashbook-print-button:disabled,
+.stock-report-modal .cashbook-print-button:disabled,
+.product-setup-modal .cashbook-print-button:disabled,
+.warehouse-stock-modal .cashbook-print-button:disabled,
+.profit-loss-modal .cashbook-print-button:disabled,
+.sales-report-modal .cashbook-print-button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -4152,6 +4172,18 @@ body:has(.shop-switch-overlay) {
 
 .profit-loss-modal {
   width: min(1360px, 100%);
+}
+
+.profit-loss-modal .sales-report-table-wrap {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: clip;
+}
+
+.sales-report-modal .sales-report-table-wrap {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: clip;
 }
 
 .profit-loss-modal .sales-report-filters .product-field-control {
@@ -4726,6 +4758,14 @@ body:has(.shop-switch-overlay) {
   padding: 14px 18px 20px;
 }
 
+@media screen {
+  .stock-report-modal:has(.stock-report-table) .stock-report-table-wrap {
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: clip;
+  }
+}
+
 .stock-report-table {
   width: 100%;
   min-width: 1040px;
@@ -5065,6 +5105,56 @@ body:has(.shop-switch-overlay) {
     page: stock-report;
   }
 
+  .stock-report-backdrop:has(.profit-loss-modal) {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+
+  .profit-loss-modal {
+    position: static;
+    inset: auto;
+  }
+
+  .stock-report-backdrop:not(.sales-report-receipt-open):has(.sales-report-modal) {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+
+  .sales-report-modal {
+    position: static;
+    inset: auto;
+  }
+
+  .dashboard-shell:has(.profit-loss-modal) {
+    min-height: 0;
+    background: #fff;
+  }
+
+  .dashboard-shell:has(.profit-loss-modal) > :not(.stock-report-backdrop) {
+    display: none !important;
+  }
+
+  .dashboard-shell:has(.sales-report-modal):not(:has(.sales-report-receipt-open)) {
+    min-height: 0;
+    background: #fff;
+  }
+
+  .dashboard-shell:has(.sales-report-modal):not(:has(.sales-report-receipt-open)) > :not(.stock-report-backdrop) {
+    display: none !important;
+  }
+
   .cashbook-two-column {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -5242,6 +5332,10 @@ body:has(.shop-switch-overlay) {
     font-size: 12px;
   }
 
+  .profit-loss-summary .profit-loss-amount {
+    font-size: 14px;
+  }
+
   .profit-loss-notice,
   .profit-loss-modal .profit-loss-warning {
     margin: 0 0 8px;
@@ -5265,6 +5359,10 @@ body:has(.shop-switch-overlay) {
   .profit-loss-table th,
   .profit-loss-table td {
     padding: 4px 3px;
+  }
+
+  .profit-loss-table .profit-loss-amount {
+    font-size: 12px;
   }
   .sales-report-summary {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -5452,6 +5550,40 @@ body:has(.shop-switch-overlay) {
   @page warehouse-stock {
     size: A4 portrait;
     margin: 12mm;
+  }
+}
+
+@media print {
+  .product-modal-backdrop:not(.sales-report-receipt-open):has(.stock-report-modal, .warehouse-stock-modal, .product-setup-modal) {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+
+  .stock-report-modal,
+  .warehouse-stock-modal,
+  .product-setup-modal {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .dashboard-shell:has(.stock-report-modal, .warehouse-stock-modal, .product-setup-modal) {
+    min-height: 0;
+    background: #fff;
+  }
+
+  .dashboard-shell:has(.stock-report-modal, .warehouse-stock-modal, .product-setup-modal) > :not(:has(.stock-report-modal, .warehouse-stock-modal, .product-setup-modal)) {
+    display: none !important;
   }
 }
 
