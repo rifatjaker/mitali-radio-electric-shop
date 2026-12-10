@@ -3298,6 +3298,10 @@ body :is(p, small, td, th, label, dt, dd),
   color: #000 !important;
 }
 
+.dashboard-hero-copy > p {
+  color: #fff !important;
+}
+
 .profit-loss-summary > div,
 .profit-loss-summary > div *,
 .profit-loss-table .profit-loss-amount {
