@@ -45,7 +45,7 @@ function quotationDate(string $value, string $label): string
 
 function quotationAmount(array $body, string $key, string $label): float
 {
-    $value = trim((string) ($body[$key] ?? '0'));
+    $value = normalizeBengaliDigits(trim((string) ($body[$key] ?? '0')));
     if ($value === '') {
         return 0.0;
     }
@@ -74,8 +74,8 @@ foreach ($quoteItems as $item) {
         respond(422, false, 'কোটেশনের পণ্যের তথ্য সঠিক নয়।');
     }
     $productId = filter_var($item['product_id'] ?? null, FILTER_VALIDATE_INT);
-    $quantity = trim((string) ($item['quantity'] ?? ''));
-    $unitPrice = trim((string) ($item['unit_price'] ?? ''));
+    $quantity = normalizeBengaliDigits(trim((string) ($item['quantity'] ?? '')));
+    $unitPrice = normalizeBengaliDigits(trim((string) ($item['unit_price'] ?? '')));
     if ($productId === false || $productId === null || $productId < 1) {
         respond(422, false, 'প্রতিটি সারিতে পণ্য নির্বাচন করুন।');
     }

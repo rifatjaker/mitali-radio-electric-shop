@@ -24,7 +24,7 @@ if (strlen($search) > 180) {
 try {
     $pdo = database();
     $warehouseCheck = $pdo->prepare(
-        'SELECT id, warehouse_name FROM warehouses WHERE id = :id'
+        'SELECT id, warehouse_name FROM warehouses WHERE id = :id AND is_active = 1'
     );
     $warehouseCheck->execute(['id' => $warehouseId]);
     $warehouse = $warehouseCheck->fetch();

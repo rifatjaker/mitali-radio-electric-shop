@@ -3436,6 +3436,7 @@ function PurchaseForm({
                               className="product-field-control product-select-control"
                               id={`purchase-product-${item.rowId}`}
                               name={`purchase_product_${item.rowId}`}
+                              highlightMatch
                               onChange={(event) => updateItem(item.rowId, "product_id", event.target.value)}
                               portalOptions
                               placeholder="নাম বা কোড লিখে খুঁজুন"
@@ -3765,7 +3766,10 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast }) 
       setValues((current) => ({ ...current, customer_id: "", customer_name: value }));
       return;
     }
-    setValues((current) => ({ ...current, [name]: value }));
+    const fieldValue = ["vat_amount", "discount_amount"].includes(name)
+      ? normalizeBengaliDigits(value)
+      : value;
+    setValues((current) => ({ ...current, [name]: fieldValue }));
   }
 
   function updateQuotationItem(rowId, field, value) {
@@ -3779,7 +3783,10 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast }) 
           unit_price: product?.sale_price || "",
         };
       }
-      return { ...item, [field]: value };
+      const fieldValue = ["quantity", "unit_price"].includes(field)
+        ? normalizeBengaliDigits(value)
+        : value;
+      return { ...item, [field]: fieldValue };
     }));
   }
 
@@ -3968,6 +3975,7 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast }) 
                           className="product-field-control product-select-control"
                           id={`quotation-product-${item.rowId}`}
                           name={`quotation-product-${item.rowId}`}
+                          highlightMatch
                           onChange={(event) => updateQuotationItem(item.rowId, "product_id", event.target.value)}
                           options={products.map((entry) => ({
                             value: entry.id,
@@ -3979,11 +3987,11 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast }) 
                           value={item.product_id}
                         /></div></td>
                         <td><label className="sales-cart-cell-control" htmlFor={`quotation-qty-${item.rowId}`}><span className="purchase-input-group">
-                          <input aria-label={`${index + 1} নম্বর সারির পরিমাণ`} autoComplete="off" className="product-field-control" id={`quotation-qty-${item.rowId}`} min="0.001" onChange={(event) => updateQuotationItem(item.rowId, "quantity", event.target.value)} required step="0.001" type="number" value={item.quantity} />
+                          <input aria-label={`${index + 1} নম্বর সারির পরিমাণ`} autoComplete="off" className="product-field-control" id={`quotation-qty-${item.rowId}`} inputMode="decimal" maxLength={13} onChange={(event) => updateQuotationItem(item.rowId, "quantity", event.target.value)} pattern={BENGALI_QUANTITY_PATTERN} required type="text" value={formatBengaliDigits(item.quantity)} />
                           <span className="purchase-input-group-text">{selectedUnit?.label || product?.unit || "ইউনিট"}</span>
                         </span></label></td>
-                        <td><label className="sales-cart-cell-control" htmlFor={`quotation-price-${item.rowId}`}><input aria-label={`${index + 1} নম্বর সারির দর`} autoComplete="off" className="product-field-control" id={`quotation-price-${item.rowId}`} min="0" onChange={(event) => updateQuotationItem(item.rowId, "unit_price", event.target.value)} required step="0.01" type="number" value={item.unit_price} /></label></td>
-                        <td><input aria-label={`${index + 1} নম্বর সারির মোট মূল্য`} className="product-field-control purchase-line-total-input" readOnly type="text" value={formatMoney(lineTotal)} /></td>
+                        <td><label className="sales-cart-cell-control" htmlFor={`quotation-price-${item.rowId}`}><input aria-label={`${index + 1} নম্বর সারির দর`} autoComplete="off" className="product-field-control" id={`quotation-price-${item.rowId}`} inputMode="decimal" maxLength={13} onChange={(event) => updateQuotationItem(item.rowId, "unit_price", event.target.value)} pattern={BENGALI_AMOUNT_PATTERN} required type="text" value={formatBengaliDigits(item.unit_price)} /></label></td>
+                        <td><input aria-label={`${index + 1} নম্বর সারির মোট মূল্য`} className="product-field-control purchase-line-total-input" readOnly type="text" value={formatBengaliDigits(formatMoney(lineTotal))} /></td>
                         <td><button aria-label={`${index + 1} নম্বর পণ্য সরান`} className="purchase-remove-row" disabled={items.length <= 1} onClick={() => setItems((current) => current.filter((entry) => entry.rowId !== item.rowId))} type="button"><Trash2 size={16} /></button></td>
                       </tr>
                     );
@@ -3996,10 +4004,10 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast }) 
                   <textarea className="product-field-control customer-address-control" id="quotation-terms" maxLength={2000} name="terms" onChange={updateField} rows={3} value={values.terms} />
                 </label>
                 <div className="quotation-calculation">
-                  <label><span>পণ্যের মূল্য</span><strong>৳ {formatMoney(subtotal)}</strong></label>
-                  <label><span>ভ্যাট</span><input autoComplete="off" className="product-field-control" min="0" name="vat_amount" onChange={updateField} step="0.01" type="number" value={values.vat_amount} /></label>
-                  <label><span>ছাড়</span><input autoComplete="off" className="product-field-control" min="0" name="discount_amount" onChange={updateField} step="0.01" type="number" value={values.discount_amount} /></label>
-                  <label className="quotation-total"><span>মোট</span><strong>৳ {formatMoney(Math.max(0, totalAmount))}</strong></label>
+                  <label><span>পণ্যের মূল্য</span><strong>৳ {formatBengaliDigits(formatMoney(subtotal))}</strong></label>
+                  <label><span>ভ্যাট</span><input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} name="vat_amount" onChange={updateField} pattern={BENGALI_AMOUNT_PATTERN} type="text" value={formatBengaliDigits(values.vat_amount)} /></label>
+                  <label><span>ছাড়</span><input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} name="discount_amount" onChange={updateField} pattern={BENGALI_AMOUNT_PATTERN} type="text" value={formatBengaliDigits(values.discount_amount)} /></label>
+                  <label className="quotation-total"><span>মোট</span><strong>৳ {formatBengaliDigits(formatMoney(Math.max(0, totalAmount)))}</strong></label>
                 </div>
               </div>
               <footer className="product-form-actions">
@@ -6370,6 +6378,7 @@ function WarehouseTransferPanel({ token, shopId, onClose, onSaved, showToast }) 
                       <div className="warehouse-transfer-row" key={index}>
                         <SearchableReportSelect
                           label={`পণ্য ${index + 1}`}
+                          highlightMatch
                           onChange={(value) => updateItem(index, "product_id", value)}
                           options={productOptions}
                           placeholder="পণ্যের নাম বা কোড খুঁজুন"
@@ -6630,6 +6639,7 @@ function ShopStockTransferPanel({ token, shopId, shop, shops, onClose, onSaved, 
                       <div className="warehouse-transfer-row" key={index}>
                         <SearchableReportSelect
                           label={`পণ্য ${index + 1}`}
+                          highlightMatch
                           onChange={(value) => updateItem(index, "product_id", value)}
                           options={productOptions}
                           placeholder="পণ্যের নাম বা কোড খুঁজুন"
@@ -7003,7 +7013,7 @@ function SearchableSelect({
   );
 }
 
-function SearchableReportSelect({ label, value, options, placeholder, onChange }) {
+function SearchableReportSelect({ label, value, options, placeholder, onChange, highlightMatch = false }) {
   return (
     <SearchableSelect
       ariaLabel={label}
@@ -7013,6 +7023,7 @@ function SearchableReportSelect({ label, value, options, placeholder, onChange }
       options={[{ value: "", label: "সব" }, ...options]}
       placeholder={placeholder}
       value={value}
+      highlightMatch={highlightMatch}
     />
   );
 }
@@ -8577,6 +8588,7 @@ function WarehouseManagementPanel({ token, onClose, onDataChanged, showToast }) 
   const [loading, setLoading] = useState(true);
   const [editingWarehouse, setEditingWarehouse] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [statusBusyId, setStatusBusyId] = useState(null);
   const [values, setValues] = useState({
     warehouse_name: "",
     address: "",
@@ -8586,7 +8598,7 @@ function WarehouseManagementPanel({ token, onClose, onDataChanged, showToast }) 
   async function loadWarehouses() {
     setLoading(true);
     try {
-      const response = await apiRequest("/warehouses/list.php", { token });
+      const response = await apiRequest("/warehouses/list.php?include_inactive=1", { token });
       setWarehouses(response.data.warehouses);
       setMaxWarehouses(response.data.max_warehouses);
     } catch (error) {
@@ -8645,6 +8657,32 @@ function WarehouseManagementPanel({ token, onClose, onDataChanged, showToast }) 
       setSaving(false);
     }
   }
+
+  async function toggleWarehouseStatus(warehouse) {
+    setStatusBusyId(warehouse.id);
+    try {
+      const response = await apiRequest("/warehouses/update.php", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          id: warehouse.id,
+          warehouse_name: warehouse.warehouse_name,
+          address: warehouse.address || "",
+          contact_number: warehouse.contact_number || "",
+          is_active: !warehouse.is_active,
+        }),
+      });
+      showToast("success", response.message);
+      await loadWarehouses();
+      onDataChanged();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setStatusBusyId(null);
+    }
+  }
+
+  const activeWarehouseCount = warehouses.filter((warehouse) => warehouse.is_active).length;
 
   return (
     <div className="product-modal-backdrop">
@@ -8709,7 +8747,7 @@ function WarehouseManagementPanel({ token, onClose, onDataChanged, showToast }) 
               </label>
             </div>
             <footer className="product-form-actions">
-              <span>{numberFormatter.format(warehouses.length)}/{numberFormatter.format(maxWarehouses)}টি গুদাম</span>
+              <span>{numberFormatter.format(activeWarehouseCount)}/{numberFormatter.format(maxWarehouses)}টি সক্রিয় গুদাম</span>
               <div>
                 <button
                   className="product-cancel-button"
@@ -8729,8 +8767,8 @@ function WarehouseManagementPanel({ token, onClose, onDataChanged, showToast }) 
         ) : (
           <div className="user-list-content">
             <div className="user-list-toolbar">
-              <span>{numberFormatter.format(warehouses.length)}/{numberFormatter.format(maxWarehouses)}টি গুদাম খোলা হয়েছে · সব দোকানের জন্য</span>
-              {warehouses.length < maxWarehouses ? (
+              <span>{numberFormatter.format(activeWarehouseCount)}/{numberFormatter.format(maxWarehouses)}টি গুদাম সক্রিয় · সব দোকানের জন্য</span>
+              {activeWarehouseCount < maxWarehouses ? (
                 <button className="product-save-button" onClick={startCreate} type="button">
                   <UserPlus size={17} /> নতুন গুদাম
                 </button>
@@ -8749,6 +8787,7 @@ function WarehouseManagementPanel({ token, onClose, onDataChanged, showToast }) 
                       <th scope="col">গুদামের নাম</th>
                       <th scope="col">ঠিকানা</th>
                       <th scope="col">যোগাযোগ</th>
+                      <th scope="col">অবস্থা</th>
                       <th scope="col">অ্যাকশন</th>
                     </tr>
                   </thead>
@@ -8760,9 +8799,26 @@ function WarehouseManagementPanel({ token, onClose, onDataChanged, showToast }) 
                         <td>{warehouse.address || "ঠিকানা দেওয়া হয়নি"}</td>
                         <td>{warehouse.contact_number || "—"}</td>
                         <td>
+                          <span className={`warehouse-status-badge ${warehouse.is_active ? "warehouse-status-active" : "warehouse-status-inactive"}`}>
+                            {warehouse.is_active ? "সক্রিয়" : "নিষ্ক্রিয়"}
+                          </span>
+                        </td>
+                        <td>
                           <div className="user-list-actions">
                             <button aria-label={`${warehouse.warehouse_name} এডিট করুন`} className="user-action-button product-action-edit" onClick={() => startEdit(warehouse)} title="এডিট" type="button">
                               <Pencil size={16} />
+                            </button>
+                            <button
+                              aria-label={`${warehouse.warehouse_name} ${warehouse.is_active ? "নিষ্ক্রিয়" : "সক্রিয়"} করুন`}
+                              className={`user-action-button ${warehouse.is_active ? "user-action-delete" : "product-action-edit"}`}
+                              disabled={statusBusyId === warehouse.id || saving}
+                              onClick={() => toggleWarehouseStatus(warehouse)}
+                              type="button"
+                            >
+                              {statusBusyId === warehouse.id
+                                ? <span className="button-spinner" />
+                                : warehouse.is_active ? <X size={16} /> : <BadgeCheck size={16} />}
+                              {warehouse.is_active ? "নিষ্ক্রিয়" : "সক্রিয়"}
                             </button>
                           </div>
                         </td>
@@ -8772,9 +8828,9 @@ function WarehouseManagementPanel({ token, onClose, onDataChanged, showToast }) 
                 </table>
               </div>
             )}
-            {warehouses.length >= maxWarehouses ? (
+            {activeWarehouseCount >= maxWarehouses ? (
               <p className="user-management-note">
-                সর্বোচ্চ {numberFormatter.format(maxWarehouses)}টি গুদাম খোলা আছে। সীমা বাড়াতে ডেভেলপারের অনুমোদন নিতে হবে।
+                সর্বোচ্চ {numberFormatter.format(maxWarehouses)}টি গুদাম সক্রিয় আছে। নতুন গুদাম যোগ করতে একটি গুদাম নিষ্ক্রিয় করুন বা সীমা বাড়াতে ডেভেলপারের অনুমোদন নিন।
               </p>
             ) : null}
           </div>

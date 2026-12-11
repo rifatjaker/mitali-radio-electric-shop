@@ -112,6 +112,7 @@ try {
             (
                 SELECT COUNT(*)
                 FROM warehouses
+                WHERE is_active = 1
             ) AS total_warehouses,
             (
                 SELECT COUNT(*)

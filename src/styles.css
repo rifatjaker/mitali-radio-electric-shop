@@ -180,6 +180,14 @@ button {
   line-height: 1.8;
 }
 
+.brand-panel :is(.eyebrow, .brand-kicker, .brand-description, .brand-topline-copy, .brand-footer p) {
+  color: #fff !important;
+}
+
+.brand-panel .wholesale-badge {
+  color: #fff3cc;
+}
+
 .shop-illustration {
   position: absolute;
   right: 46px;
@@ -3577,7 +3585,7 @@ body :is(p, small, td, th, label, dt, dd),
 .warehouse-transfer-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(180px, 0.55fr) auto;
-  align-items: end;
+  align-items: start;
   gap: 12px;
   padding: 14px;
   border: 1px solid #e1ebe3;
@@ -3587,6 +3595,7 @@ body :is(p, small, td, th, label, dt, dd),
 
 .warehouse-transfer-remove {
   height: 42px;
+  margin-top: 23px;
   padding: 0 11px;
   color: #a63c3c;
 }
@@ -4942,10 +4951,15 @@ body :is(p, small, td, th, label, dt, dd),
 }
 
 .searchable-select-match {
+  display: inline;
+  padding: 0 1px;
   border-radius: 3px;
-  background: #ffe08a;
-  color: #5c3900;
+  background: #ffd54f !important;
+  box-shadow: 0 0 0 1px #d79a00;
+  color: #000 !important;
   font-weight: 700;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .searchable-select-option:hover,
@@ -7372,6 +7386,29 @@ body :is(p, small, td, th, label, dt, dd),
   min-width: 210px;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.warehouse-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.warehouse-status-active {
+  border-color: #b9d9c1;
+  background: #edf8ef;
+  color: #17643b;
+}
+
+.warehouse-status-inactive {
+  border-color: #d8deda;
+  background: #f3f5f3;
+  color: #59645d;
 }
 
 .warehouse-management-table td:last-child {

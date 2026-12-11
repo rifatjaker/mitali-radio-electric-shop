@@ -41,7 +41,9 @@ try {
         );
         $statement->execute(['shop_id' => $shopId]);
     } elseif ($stockSource === 'warehouse') {
-        $warehouseCheck = $pdo->prepare('SELECT id FROM warehouses WHERE id = :id');
+        $warehouseCheck = $pdo->prepare(
+            'SELECT id FROM warehouses WHERE id = :id AND is_active = 1'
+        );
         $warehouseCheck->execute(['id' => $warehouseId]);
         if (!$warehouseCheck->fetch()) {
             respond(422, false, 'নির্বাচিত গুদামটি পাওয়া যায়নি।');

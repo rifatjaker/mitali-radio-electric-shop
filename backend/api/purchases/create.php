@@ -95,7 +95,9 @@ try {
     }
 
     if ($destinationType === 'warehouse') {
-        $warehouseCheck = $pdo->prepare('SELECT id FROM warehouses WHERE id = :id FOR UPDATE');
+        $warehouseCheck = $pdo->prepare(
+            'SELECT id FROM warehouses WHERE id = :id AND is_active = 1 FOR UPDATE'
+        );
         $warehouseCheck->execute(['id' => $warehouseId]);
         if (!$warehouseCheck->fetch()) {
             $pdo->rollBack();

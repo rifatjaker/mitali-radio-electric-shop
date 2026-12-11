@@ -16,13 +16,18 @@ if (!userHasPermission($user, 'setup')
 }
 
 try {
-    $statement = database()->query(
-        'SELECT id, warehouse_name, address, contact_number
-         FROM warehouses ORDER BY id ASC'
-    );
+    $includeInactive = filter_var($_GET['include_inactive'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    $sql = 'SELECT id, warehouse_name, address, contact_number, is_active
+            FROM warehouses';
+    if (!$includeInactive) {
+        $sql .= ' WHERE is_active = 1';
+    }
+    $sql .= ' ORDER BY warehouse_name ASC, id ASC';
+    $statement = database()->query($sql);
     $warehouses = $statement->fetchAll();
     foreach ($warehouses as &$warehouse) {
         $warehouse['id'] = (int) $warehouse['id'];
+        $warehouse['is_active'] = (bool) $warehouse['is_active'];
     }
     unset($warehouse);
 

@@ -81,11 +81,12 @@ CREATE TABLE IF NOT EXISTS warehouses (
   warehouse_name VARCHAR(180) NOT NULL,
   address VARCHAR(255) NULL,
   contact_number VARCHAR(120) NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_by BIGINT UNSIGNED NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  KEY idx_warehouses_name (warehouse_name),
+  KEY idx_warehouses_active_name (is_active, warehouse_name),
   CONSTRAINT fk_warehouses_created_by
     FOREIGN KEY (created_by) REFERENCES users (id)
     ON UPDATE CASCADE

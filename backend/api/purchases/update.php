@@ -93,7 +93,9 @@ try {
         respond(422, false, 'নির্বাচিত সাপ্লায়ার এই দোকানের নয়।');
     }
     if ($destinationType === 'warehouse') {
-        $warehouseQuery = $pdo->prepare('SELECT id FROM warehouses WHERE id = :id FOR UPDATE');
+        $warehouseQuery = $pdo->prepare(
+            'SELECT id FROM warehouses WHERE id = :id AND is_active = 1 FOR UPDATE'
+        );
         $warehouseQuery->execute(['id' => $warehouseId]);
         if (!$warehouseQuery->fetch()) {
             $pdo->rollBack();

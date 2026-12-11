@@ -22,7 +22,9 @@ try {
         respond(403, false, 'শুধু সক্রিয় System Admin গুদাম খুলতে পারবেন।');
     }
 
-    $warehouseCount = (int) $pdo->query('SELECT COUNT(*) FROM warehouses')->fetchColumn();
+    $warehouseCount = (int) $pdo->query(
+        'SELECT COUNT(*) FROM warehouses WHERE is_active = 1'
+    )->fetchColumn();
     if ($warehouseCount >= MAX_WAREHOUSES) {
         $pdo->rollBack();
         respond(409, false, 'সর্বোচ্চ ৬টি গুদাম খোলা যাবে। সীমা বাড়াতে ডেভেলপারের সাথে যোগাযোগ করুন।');

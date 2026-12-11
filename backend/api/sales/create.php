@@ -569,7 +569,9 @@ try {
         }
     }
     if ($saleSource === 'warehouse') {
-        $warehouseCheck = $pdo->prepare('SELECT warehouse_name FROM warehouses WHERE id = :id FOR UPDATE');
+        $warehouseCheck = $pdo->prepare(
+            'SELECT warehouse_name FROM warehouses WHERE id = :id AND is_active = 1 FOR UPDATE'
+        );
         $warehouseCheck->execute(['id' => $warehouseId]);
         $warehouseName = $warehouseCheck->fetchColumn();
         if ($warehouseName === false) {

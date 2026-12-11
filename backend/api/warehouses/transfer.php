@@ -65,7 +65,7 @@ try {
     $pdo->beginTransaction();
 
     $warehouseCheck = $pdo->prepare(
-        'SELECT id FROM warehouses WHERE id = :id FOR UPDATE'
+        'SELECT id FROM warehouses WHERE id = :id AND is_active = 1 FOR UPDATE'
     );
     $warehouseCheck->execute(['id' => $warehouseId]);
     if (!$warehouseCheck->fetch()) {
