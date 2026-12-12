@@ -88,7 +88,14 @@ try {
                 SELECT COUNT(*)
                 FROM stock_adjustments
                 WHERE shop_id = :total_stock_damages_shop_id
+                  AND adjustment_type = \'damage\'
             ) AS total_stock_damages,
+            (
+                SELECT COUNT(*)
+                FROM stock_adjustments
+                WHERE shop_id = :total_stock_corrections_shop_id
+                  AND adjustment_type IN (\'correction_in\', \'correction_out\')
+            ) AS total_stock_corrections,
             (
                 SELECT COUNT(*)
                 FROM warehouse_stock_transfers
@@ -136,6 +143,7 @@ try {
         'total_supplier_payments_shop_id' => $shopId,
         'total_customer_payments_shop_id' => $shopId,
         'total_stock_damages_shop_id' => $shopId,
+        'total_stock_corrections_shop_id' => $shopId,
         'total_transfers_shop_id' => $shopId,
         'total_shop_out_transfers_shop_id' => $shopId,
         'total_shop_in_transfers_shop_id' => $shopId,
@@ -220,6 +228,7 @@ try {
         'total_supplier_payments' => (int) $summary['total_supplier_payments'],
         'total_customer_payments' => (int) $summary['total_customer_payments'],
         'total_stock_damages' => (int) $summary['total_stock_damages'],
+        'total_stock_corrections' => (int) $summary['total_stock_corrections'],
         'total_transfers' => (int) $summary['total_transfers'],
         'total_users' => (int) $summary['total_users'],
         'total_shops' => (int) $summary['total_shops'],

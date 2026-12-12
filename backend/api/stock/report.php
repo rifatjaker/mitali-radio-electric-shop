@@ -47,19 +47,20 @@ try {
         'WITH movements AS (
             SELECT pi.product_id, pb.purchase_date AS movement_date, pi.quantity AS purchase_quantity,
                    0 AS sale_quantity, 0 AS customer_return_quantity,
-                   0 AS supplier_return_quantity, 0 AS damage_quantity, 0 AS transfer_quantity
+                   0 AS supplier_return_quantity, 0 AS damage_quantity,
+                   0 AS correction_in_quantity, 0 AS correction_out_quantity, 0 AS transfer_quantity
             FROM purchase_items pi
             INNER JOIN purchase_bills pb ON pb.id = pi.purchase_id
             WHERE pb.shop_id = :purchase_shop_id AND pb.destination_type = \'shop\'
               AND pb.purchase_date >= :purchase_movement_start
             UNION ALL
-            SELECT si.product_id, s.sale_date, 0, si.quantity, 0, 0, 0, 0
+            SELECT si.product_id, s.sale_date, 0, si.quantity, 0, 0, 0, 0, 0, 0
             FROM sale_items si
             INNER JOIN sales s ON s.id = si.sale_id
             WHERE s.shop_id = :sale_shop_id AND s.sale_source = \'shop\'
               AND s.sale_date >= :sale_movement_start
             UNION ALL
-            SELECT si.product_id, sr.return_date, 0, 0, sr.quantity, 0, 0, 0
+            SELECT si.product_id, sr.return_date, 0, 0, sr.quantity, 0, 0, 0, 0, 0
             FROM sale_returns sr
             INNER JOIN sale_items si ON si.id = sr.original_sale_item_id
             INNER JOIN sales s ON s.id = sr.sale_id
@@ -68,30 +69,34 @@ try {
               AND original_sale.sale_source = \'shop\'
               AND sr.return_date >= :customer_return_movement_start
             UNION ALL
-            SELECT sri.product_id, sr.return_date, 0, 0, 0, sri.quantity, 0, 0
+            SELECT sri.product_id, sr.return_date, 0, 0, 0, sri.quantity, 0, 0, 0, 0
             FROM supplier_return_items sri
             INNER JOIN supplier_returns sr ON sr.id = sri.supplier_return_id
             WHERE sr.shop_id = :supplier_return_shop_id
               AND sr.return_date >= :supplier_return_movement_start
             UNION ALL
-            SELECT sa.product_id, sa.adjustment_date, 0, 0, 0, 0, sa.quantity, 0
+            SELECT sa.product_id, sa.adjustment_date, 0, 0, 0, 0,
+                   CASE WHEN sa.adjustment_type = \'damage\' THEN sa.quantity ELSE 0 END,
+                   CASE WHEN sa.adjustment_type = \'correction_in\' THEN sa.quantity ELSE 0 END,
+                   CASE WHEN sa.adjustment_type = \'correction_out\' THEN sa.quantity ELSE 0 END,
+                   0
             FROM stock_adjustments sa
-            WHERE sa.shop_id = :damage_shop_id AND sa.adjustment_type = \'damage\'
+            WHERE sa.shop_id = :damage_shop_id
               AND sa.adjustment_date >= :damage_movement_start
             UNION ALL
-            SELECT wsti.product_id, wst.transfer_date, 0, 0, 0, 0, 0, wsti.quantity
+            SELECT wsti.product_id, wst.transfer_date, 0, 0, 0, 0, 0, 0, 0, wsti.quantity
             FROM warehouse_stock_transfer_items wsti
             INNER JOIN warehouse_stock_transfers wst ON wst.id = wsti.transfer_id
             WHERE wst.shop_id = :transfer_shop_id
               AND wst.transfer_date >= :transfer_movement_start
             UNION ALL
-            SELECT ssti.product_id, sst.transfer_date, 0, 0, 0, 0, 0, -ssti.quantity
+            SELECT ssti.product_id, sst.transfer_date, 0, 0, 0, 0, 0, 0, 0, -ssti.quantity
             FROM shop_stock_transfer_items ssti
             INNER JOIN shop_stock_transfers sst ON sst.id = ssti.transfer_id
             WHERE sst.source_shop_id = :shop_out_transfer_shop_id
               AND sst.transfer_date >= :shop_out_transfer_movement_start
             UNION ALL
-            SELECT ssti.destination_product_id, sst.transfer_date, 0, 0, 0, 0, 0, ssti.quantity
+            SELECT ssti.destination_product_id, sst.transfer_date, 0, 0, 0, 0, 0, 0, 0, ssti.quantity
             FROM shop_stock_transfer_items ssti
             INNER JOIN shop_stock_transfers sst ON sst.id = ssti.transfer_id
             WHERE sst.destination_shop_id = :shop_in_transfer_shop_id
@@ -101,7 +106,8 @@ try {
             SELECT product_id,
                    SUM(CASE WHEN movement_date >= :opening_start
                        THEN purchase_quantity - sale_quantity + customer_return_quantity
-                            - supplier_return_quantity - damage_quantity + transfer_quantity ELSE 0 END) AS delta_after_start,
+                            - supplier_return_quantity - damage_quantity + correction_in_quantity
+                            - correction_out_quantity + transfer_quantity ELSE 0 END) AS delta_after_start,
                    SUM(CASE WHEN movement_date BETWEEN :period_start AND :period_end
                        THEN purchase_quantity ELSE 0 END) AS purchases,
                    SUM(CASE WHEN movement_date BETWEEN :sales_start AND :sales_end
@@ -112,6 +118,10 @@ try {
                        THEN supplier_return_quantity ELSE 0 END) AS supplier_returns,
                    SUM(CASE WHEN movement_date BETWEEN :damage_start AND :damage_end
                        THEN damage_quantity ELSE 0 END) AS damage,
+                   SUM(CASE WHEN movement_date BETWEEN :correction_start AND :correction_end
+                       THEN correction_in_quantity ELSE 0 END) AS correction_in,
+                   SUM(CASE WHEN movement_date BETWEEN :correction_out_start AND :correction_out_end
+                       THEN correction_out_quantity ELSE 0 END) AS correction_out,
                    SUM(CASE WHEN movement_date BETWEEN :transfer_start AND :transfer_end
                        THEN transfer_quantity ELSE 0 END) AS transfers
             FROM movements
@@ -124,11 +134,14 @@ try {
                COALESCE(t.customer_returns, 0) AS today_customer_return,
                COALESCE(t.supplier_returns, 0) AS today_supplier_return,
                COALESCE(t.damage, 0) AS today_damage,
+               COALESCE(t.correction_in, 0) AS today_correction_in,
+               COALESCE(t.correction_out, 0) AS today_correction_out,
                COALESCE(t.transfers, 0) AS today_transfer,
                COALESCE(p.current_stock, 0) - COALESCE(t.delta_after_start, 0)
                  + COALESCE(t.purchases, 0) - COALESCE(t.sales, 0)
                  + COALESCE(t.customer_returns, 0) - COALESCE(t.supplier_returns, 0)
-                 - COALESCE(t.damage, 0) + COALESCE(t.transfers, 0) AS balance
+                 - COALESCE(t.damage, 0) + COALESCE(t.correction_in, 0)
+                 - COALESCE(t.correction_out, 0) + COALESCE(t.transfers, 0) AS balance
         FROM products p
         LEFT JOIN totals t ON t.product_id = p.id
         WHERE p.shop_id = :products_shop_id
@@ -167,6 +180,10 @@ try {
         'supplier_end' => $dateTo,
         'damage_start' => $dateFrom,
         'damage_end' => $dateTo,
+        'correction_start' => $dateFrom,
+        'correction_end' => $dateTo,
+        'correction_out_start' => $dateFrom,
+        'correction_out_end' => $dateTo,
         'transfer_start' => $dateFrom,
         'transfer_end' => $dateTo,
         'products_shop_id' => $shopId,
@@ -188,6 +205,8 @@ try {
             'today_customer_return',
             'today_supplier_return',
             'today_damage',
+            'today_correction_in',
+            'today_correction_out',
             'today_transfer',
             'balance',
         ] as $field) {

@@ -111,6 +111,7 @@ const SALES_AMOUNT_FIELDS = new Set([
 const SALES_ITEM_NUMBER_FIELDS = new Set(["quantity", "unit_price"]);
 const BENGALI_QUANTITY_PATTERN = "[০-৯]{1,9}([.][০-৯]{1,3})?";
 const BENGALI_AMOUNT_PATTERN = "[০-৯]{1,10}([.][০-৯]{1,2})?";
+const BENGALI_SIGNED_AMOUNT_PATTERN = "-?[০-৯]{1,10}([.][০-৯]{1,2})?";
 
 function normalizeBengaliDigits(value) {
   return String(value ?? "").replace(/[০-৯]/g, (digit) => String(BENGALI_DIGITS.indexOf(digit)));
@@ -445,6 +446,7 @@ const DASHBOARD_TABS = [
       { key: "shop-stock-transfer", title: "দোকান থেকে দোকানে স্টক", detail: "এক দোকানের স্টক অন্য দোকানে স্থানান্তর করুন", icon: Store },
       { key: "supplier-return", title: "সাপ্লায়ার রিটার্ন", detail: "ক্রয়ের পণ্য ফেরত দিয়ে দোকান স্টক কমান", icon: RotateCcw },
       { key: "stock-damage", title: "ড্যামেজ স্টক", detail: "নষ্ট পণ্য এন্ট্রি করে স্টক সমন্বয়", icon: Package },
+      { key: "stock-correction", title: "স্টক সমন্বয়", detail: "ভুল opening/current stock কারণসহ বাড়ান বা কমান", icon: PackagePlus },
       { title: "কম স্টকের পণ্য", detail: "পুনরায় অর্ডার করার তালিকা", icon: Package },
       { key: "supplier-payment", title: "সাপ্লায়ার পেমেন্ট", detail: "নগদ বা ব্যাংকে পাওনা পরিশোধ", icon: Wallet },
     ],
@@ -810,7 +812,11 @@ function ProductSetupForm({
     }
     setValues((current) => ({
       ...current,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: type === "checkbox"
+        ? checked
+        : ["purchase_price", "sale_price", "current_stock", "min_stock"].includes(name)
+          ? normalizeBengaliDigits(value)
+          : value,
     }));
   }
 
@@ -857,9 +863,10 @@ function ProductSetupForm({
   }
 
   function textField(name, label, placeholder, options = {}) {
-    const { type = "text", step, min, suggestions, disabled = false } = options;
+    const { type = "text", suggestions, disabled = false } = options;
     const required = name === "product_name";
     const hasValue = Boolean(values[name].trim());
+    const numericField = type === "number";
     return (
       <label className="product-form-field" htmlFor={`product-${name}`} key={name}>
         <span className="product-field-label">
@@ -879,16 +886,21 @@ function ProductSetupForm({
             required && hasValue ? "has-value" : "",
           ].filter(Boolean).join(" ")}
           id={`product-${name}`}
+          inputMode={numericField ? "decimal" : undefined}
           list={suggestions ? `product-${name}-suggestions` : undefined}
-          min={min}
+          maxLength={numericField ? 13 : undefined}
           name={name}
           onChange={updateField}
+          pattern={numericField
+            ? (name === "current_stock" || name === "min_stock"
+              ? BENGALI_QUANTITY_PATTERN
+              : BENGALI_AMOUNT_PATTERN)
+            : undefined}
           placeholder={placeholder}
           required={required}
           disabled={disabled}
-          step={step}
-          type={type}
-          value={values[name]}
+          type={numericField ? "text" : type}
+          value={numericField ? formatBengaliDigits(values[name]) : values[name]}
         />
         {suggestions ? (
           <datalist id={`product-${name}-suggestions`}>
@@ -1211,7 +1223,7 @@ function ProductSetupForm({
             {textField("min_stock", "ন্যূনতম স্টক সীমা", "0", { type: "number", min: "0", step: "0.001" })}
           </div>
           {editingProduct?.has_transactions || editingProduct?.has_warehouse_stock ? (
-            <p className="user-management-note product-stock-note">লেনদেন বা গুদাম স্টক আছে—স্টক পরিবর্তন ক্রয়/বিক্রয়/ট্রান্সফার মডিউল থেকে করতে হবে।</p>
+            <p className="user-management-note product-stock-note">লেনদেন বা গুদাম স্টক আছে—এখানে সরাসরি স্টক বদলানো যাবে না। ভুল opening/current stock হলে ক্রয় ও স্টক → স্টক সমন্বয় থেকে কারণ লিখে পরিমাণ বাড়ান বা কমান।</p>
           ) : null}
 
           <label className="serial-option">
@@ -1542,7 +1554,12 @@ function CustomerSetupForm({
 
   function updateField(event) {
     const { name, value } = event.target;
-    setValues((current) => ({ ...current, [name]: value }));
+    setValues((current) => ({
+      ...current,
+      [name]: name === "opening_balance" || name === "credit_limit"
+        ? normalizeBengaliDigits(value)
+        : value,
+    }));
   }
 
   async function handleSubmit(event) {
@@ -1628,9 +1645,12 @@ function CustomerSetupForm({
             {...controlProps}
             autoComplete={name === "mobile_number" ? "tel" : "off"}
             inputMode={type === "number" ? "decimal" : name === "mobile_number" ? "tel" : undefined}
-            min={min}
-            step={step}
-            type={type}
+            maxLength={type === "number" ? (min === undefined ? 14 : 13) : undefined}
+            pattern={type === "number"
+              ? (min === undefined ? BENGALI_SIGNED_AMOUNT_PATTERN : BENGALI_AMOUNT_PATTERN)
+              : undefined}
+            type={type === "number" ? "text" : type}
+            value={type === "number" ? formatBengaliDigits(values[name]) : values[name]}
           />
         )}
         {name === "mobile_number" ? (
@@ -1966,7 +1986,10 @@ function SupplierSetupForm({
 
   function updateField(event) {
     const { name, value } = event.target;
-    setValues((current) => ({ ...current, [name]: value }));
+    setValues((current) => ({
+      ...current,
+      [name]: name === "previous_balance" ? normalizeBengaliDigits(value) : value,
+    }));
   }
 
   async function handleSubmit(event) {
@@ -2005,7 +2028,7 @@ function SupplierSetupForm({
   }
 
   function field(name, label, placeholder, options = {}) {
-    const { type = "text", min, step, maxLength, inputMode, multiline = false } = options;
+    const { type = "text", min, maxLength, inputMode, multiline = false } = options;
     const required = name === "supplier_name";
     const hasValue = Boolean(values[name].trim());
     const controlClass = [
@@ -2044,16 +2067,17 @@ function SupplierSetupForm({
             autoComplete={name.includes("mobile") ? "tel" : "off"}
             className={controlClass}
             id={id}
-            inputMode={inputMode}
-            maxLength={maxLength}
-            min={min}
+            inputMode={type === "number" ? "decimal" : inputMode}
+            maxLength={type === "number" ? (min === undefined ? 14 : 13) : maxLength}
             name={name}
             onChange={updateField}
+            pattern={type === "number"
+              ? (min === undefined ? BENGALI_SIGNED_AMOUNT_PATTERN : BENGALI_AMOUNT_PATTERN)
+              : undefined}
             placeholder={placeholder}
             required={required}
-            step={step}
-            type={type}
-            value={values[name]}
+            type={type === "number" ? "text" : type}
+            value={type === "number" ? formatBengaliDigits(values[name]) : values[name]}
           />
         )}
       </label>
@@ -2371,7 +2395,10 @@ function BankSetupForm({ token, shopId, onClose, onDataChanged, showToast, canEd
 
   function updateField(event) {
     const { name, value } = event.target;
-    setValues((current) => ({ ...current, [name]: value }));
+    setValues((current) => ({
+      ...current,
+      [name]: name === "opening_balance" ? normalizeBengaliDigits(value) : value,
+    }));
   }
 
   async function handleSubmit(event) {
@@ -2416,7 +2443,7 @@ function BankSetupForm({ token, shopId, onClose, onDataChanged, showToast, canEd
   const visibleAccounts = filteredAccounts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   function field(name, label, options = {}) {
-    const { type = "text", maxLength, step, min, placeholder = "" } = options;
+    const { type = "text", maxLength, min, placeholder = "" } = options;
     const required = name === "bank_name" || name === "account_name";
     return (
       <label className="product-form-field" htmlFor={`bank-${name.replaceAll("_", "-")}`} key={name}>
@@ -2425,15 +2452,15 @@ function BankSetupForm({ token, shopId, onClose, onDataChanged, showToast, canEd
           autoComplete="off"
           className="product-field-control"
           id={`bank-${name.replaceAll("_", "-")}`}
-          maxLength={maxLength}
-          min={min}
+          inputMode={type === "number" ? "decimal" : undefined}
+          maxLength={type === "number" ? 13 : maxLength}
           name={name}
           onChange={updateField}
+          pattern={type === "number" ? BENGALI_AMOUNT_PATTERN : undefined}
           placeholder={placeholder}
           required={required}
-          step={step}
-          type={type}
-          value={values[name]}
+          type={type === "number" ? "text" : type}
+          value={type === "number" ? formatBengaliDigits(values[name]) : values[name]}
         />
       </label>
     );
@@ -3493,7 +3520,7 @@ function PurchaseForm({
                             className="product-field-control purchase-line-total-input"
                             readOnly
                             type="text"
-                            value={formatReportMoney(lineTotal)}
+                            value={formatBengaliDigits(formatReportMoney(lineTotal))}
                           />
                         </td>
                         <td>
@@ -3526,7 +3553,7 @@ function PurchaseForm({
               />
             </label>
             <footer className="product-form-actions purchase-form-actions">
-              <strong>চালানের মোট: ৳ {formattedTotal}</strong>
+              <strong>চালানের মোট: ৳ {formatBengaliDigits(formattedTotal)}</strong>
               <div>
                 <button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">
                   বাতিল
@@ -5241,12 +5268,15 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
                       <input
                         autoComplete="off"
                         className="product-field-control"
-                        max={item.remaining_quantity}
-                        min="0"
-                        onChange={(event) => setQuantities((current) => ({ ...current, [item.sale_item_id]: event.target.value }))}
-                        step="0.001"
-                        type="number"
-                        value={quantities[item.sale_item_id] || ""}
+                        inputMode="decimal"
+                        maxLength={13}
+                        onChange={(event) => setQuantities((current) => ({
+                          ...current,
+                          [item.sale_item_id]: normalizeBengaliDigits(event.target.value),
+                        }))}
+                        pattern={BENGALI_QUANTITY_PATTERN}
+                        type="text"
+                        value={formatBengaliDigits(quantities[item.sale_item_id] || "")}
                       />
                     </span>
                   </label>
@@ -5260,7 +5290,7 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
                     ? `বকেয়া থেকে সমন্বয় · রিটার্নের পর বকেয়া ৳ ${formatMoney(Number(selectedCustomer.current_balance || 0) - returnTotal)}`
                     : "কাস্টমারকে নগদ ফেরত"}
                 </span>
-                <strong>৳ {formatMoney(returnTotal)}</strong>
+                <strong>৳ {formatBengaliDigits(formatMoney(returnTotal))}</strong>
               </div>
             ) : null}
             <footer className="product-form-actions purchase-form-actions">
@@ -5614,12 +5644,12 @@ function SupplierReturnForm({ token, shopId, onClose, onDataChanged, showToast }
             {selectedItems.map((item) => (
               <label className="sales-return-item stock-return-item" key={item.purchase_item_id}>
                 <span><strong>{item.product_name}</strong><small>ক্রয় {item.purchased_quantity} · ফেরতযোগ্য {item.remaining_quantity} · ক্রয়মূল্য ৳{formatMoney(Number(item.unit_price))}</small></span>
-                <span className="sales-return-quantity"><small>ফেরত পরিমাণ</small><input autoComplete="off" className="product-field-control" max={item.remaining_quantity} min="0" onChange={(event) => setQuantities((current) => ({ ...current, [item.purchase_item_id]: event.target.value }))} step="0.001" type="number" value={quantities[item.purchase_item_id] || ""} /></span>
+                <span className="sales-return-quantity"><small>ফেরত পরিমাণ</small><input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => setQuantities((current) => ({ ...current, [item.purchase_item_id]: normalizeBengaliDigits(event.target.value) }))} pattern={BENGALI_QUANTITY_PATTERN} type="text" value={formatBengaliDigits(quantities[item.purchase_item_id] || "")} /></span>
               </label>
             ))}
             <label className="product-form-field stock-entry-notes" htmlFor="supplier-return-notes"><span className="product-field-label">নোট <span className="optional-label">ঐচ্ছিক</span></span><textarea className="product-field-control customer-address-control" id="supplier-return-notes" maxLength={500} onChange={(event) => setNotes(event.target.value)} rows={2} value={notes} /></label>
             <footer className="product-form-actions purchase-form-actions">
-              <strong>রিটার্ন মূল্য: ৳ {formatMoney(returnTotal)}</strong>
+              <strong>রিটার্ন মূল্য: ৳ {formatBengaliDigits(formatMoney(returnTotal))}</strong>
               <div><button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">বাতিল</button><button className="product-save-button" disabled={saving || loadingItems || !selectedItems.length} type="submit">{saving ? <span className="button-spinner" /> : <Save size={17} />}{saving ? "সংরক্ষণ হচ্ছে..." : "সাপ্লায়ার রিটার্ন সংরক্ষণ"}</button></div>
             </footer>
           </form>
@@ -6158,8 +6188,12 @@ function DamageStockForm({ token, shopId, onClose, onDataChanged, showToast }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!values.product_id || !values.quantity) {
+    if (!values.product_id || !values.quantity || Number(values.quantity) <= 0) {
       showToast("error", "ড্যামেজ হওয়া পণ্য ও পরিমাণ দিন।");
+      return;
+    }
+    if (Number(values.quantity) > Number(selectedProduct?.current_stock || 0)) {
+      showToast("error", "ড্যামেজের পরিমাণ বর্তমান স্টকের চেয়ে বেশি হতে পারবে না।");
       return;
     }
     setSaving(true);
@@ -6198,6 +6232,7 @@ function DamageStockForm({ token, shopId, onClose, onDataChanged, showToast }) {
                   className="product-field-control product-select-control"
                   id="damage-product"
                   name="product_id"
+                  highlightMatch
                   onChange={(event) => updateProductSearch(event.target.value)}
                   options={products.map((product) => ({
                     value: product.id,
@@ -6209,11 +6244,155 @@ function DamageStockForm({ token, shopId, onClose, onDataChanged, showToast }) {
                 />
                 {selectedProduct ? <small>বর্তমান স্টক: {selectedProduct.current_stock} {selectedProduct.unit || ""}</small> : null}
               </label>
-              <label className="product-form-field" htmlFor="damage-quantity"><span className="product-field-label">ড্যামেজ পরিমাণ</span><input autoComplete="off" className="product-field-control" id="damage-quantity" max={selectedProduct?.current_stock} min="0.001" onChange={(event) => setValues((current) => ({ ...current, quantity: event.target.value }))} required step="0.001" type="number" value={values.quantity} /></label>
+              <label className="product-form-field" htmlFor="damage-quantity"><span className="product-field-label">ড্যামেজ পরিমাণ</span><input autoComplete="off" className="product-field-control" id="damage-quantity" inputMode="decimal" maxLength={13} onChange={(event) => setValues((current) => ({ ...current, quantity: normalizeBengaliDigits(event.target.value) }))} pattern={BENGALI_QUANTITY_PATTERN} required type="text" value={formatBengaliDigits(values.quantity)} /></label>
               <label className="product-form-field" htmlFor="damage-date"><span className="product-field-label">তারিখ</span><input className="product-field-control" id="damage-date" max={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)} onChange={(event) => setValues((current) => ({ ...current, adjustment_date: event.target.value }))} required type="date" value={values.adjustment_date} /></label>
             </div>
             <label className="product-form-field stock-entry-notes" htmlFor="damage-notes"><span className="product-field-label">কারণ/নোট <span className="optional-label">ঐচ্ছিক</span></span><textarea className="product-field-control customer-address-control" id="damage-notes" maxLength={500} onChange={(event) => setValues((current) => ({ ...current, notes: event.target.value }))} rows={2} value={values.notes} /></label>
             <footer className="product-form-actions purchase-form-actions"><button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">বাতিল</button><button className="product-save-button" disabled={saving || !products.length} type="submit">{saving ? <span className="button-spinner" /> : <Save size={17} />}{saving ? "সংরক্ষণ হচ্ছে..." : "ড্যামেজ স্টক সংরক্ষণ"}</button></footer>
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function StockCorrectionForm({ token, shopId, onClose, onDataChanged, showToast }) {
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const [products, setProducts] = useState([]);
+  const [values, setValues] = useState({
+    product_id: "",
+    adjustment_type: "correction_in",
+    quantity: "",
+    unit_cost: "",
+    adjustment_date: today,
+    notes: "",
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/products/list.php", { token, shopId })
+      .then((response) => {
+        if (active) setProducts(response.data.products);
+      })
+      .catch((error) => {
+        if (active) showToast("error", error.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, shopId, showToast]);
+
+  const selectedProduct = products.find((product) => product.id === Number(values.product_id));
+  const addingStock = values.adjustment_type === "correction_in";
+
+  function selectProduct(productId) {
+    const product = products.find((entry) => String(entry.id) === String(productId));
+    setValues((current) => ({
+      ...current,
+      product_id: product ? String(product.id) : "",
+      unit_cost: product?.purchase_price || "",
+    }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (!values.product_id || !values.quantity || Number(values.quantity) <= 0 || !values.notes.trim()) {
+      showToast("error", "পণ্য, সমন্বয়ের পরিমাণ এবং কারণ পূরণ করুন।");
+      return;
+    }
+    if (!addingStock && Number(values.quantity) > Number(selectedProduct?.current_stock || 0)) {
+      showToast("error", "কমাতে চাওয়া পরিমাণ বর্তমান দোকান স্টকের চেয়ে বেশি।");
+      return;
+    }
+    if (addingStock && (values.unit_cost.trim() === "" || Number(values.unit_cost) < 0)) {
+      showToast("error", "বাড়তি স্টকের প্রতি ইউনিট ক্রয়মূল্য লিখুন।");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await apiRequest("/stock/adjust.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify(values),
+      });
+      showToast("success", response.message);
+      onDataChanged();
+      onClose();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="product-modal-backdrop">
+      <section aria-labelledby="stock-correction-title" aria-modal="true" className="product-modal stock-entry-modal" role="dialog">
+        <header className="product-modal-header">
+          <span className="product-modal-icon"><PackagePlus size={22} /></span>
+          <div><h2 id="stock-correction-title">স্টক সমন্বয়</h2><p>ভুল opening/current stock ঠিক করতে যতটুকু পার্থক্য, শুধু সেটুকু এন্ট্রি করুন।</p></div>
+          <button aria-label="ফর্ম বন্ধ করুন" className="product-modal-close" disabled={saving} onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        {loading ? <div className="user-list-empty"><span className="button-spinner" /> পণ্যের তালিকা লোড হচ্ছে...</div> : (
+          <form className="product-form" onSubmit={handleSubmit}>
+            <div className="sales-form-grid">
+              <label className="product-form-field">
+                <span className="product-field-label">সমন্বয়ের ধরন</span>
+                <select className="product-field-control" onChange={(event) => setValues((current) => ({ ...current, adjustment_type: event.target.value }))} value={values.adjustment_type}>
+                  <option value="correction_in">স্টক বাড়ান</option>
+                  <option value="correction_out">স্টক কমান</option>
+                </select>
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">পণ্য খুঁজুন</span>
+                <SearchableSelect
+                  ariaLabel="স্টক সমন্বয়ের পণ্য নির্বাচন"
+                  className="product-field-control product-select-control"
+                  id="stock-correction-product"
+                  name="product_id"
+                  highlightMatch
+                  onChange={(event) => selectProduct(event.target.value)}
+                  options={products.map((product) => ({
+                    value: product.id,
+                    label: `${product.product_name}${product.product_code ? ` · ${product.product_code}` : ` · #${product.id}`}`,
+                  }))}
+                  placeholder="নাম বা কোড লিখুন"
+                  required
+                  value={values.product_id}
+                />
+                {selectedProduct ? <small>বর্তমান দোকান স্টক: {selectedProduct.current_stock} {selectedProduct.unit || ""}</small> : null}
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">{addingStock ? "যে পরিমাণ যোগ হবে" : "যে পরিমাণ বাদ যাবে"}</span>
+                <input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => setValues((current) => ({ ...current, quantity: normalizeBengaliDigits(event.target.value) }))} pattern={BENGALI_QUANTITY_PATTERN} required type="text" value={formatBengaliDigits(values.quantity)} />
+              </label>
+              {addingStock ? (
+                <label className="product-form-field">
+                  <span className="product-field-label">প্রতি ইউনিট ক্রয়মূল্য (৳)</span>
+                  <input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => setValues((current) => ({ ...current, unit_cost: normalizeBengaliDigits(event.target.value) }))} pattern={BENGALI_AMOUNT_PATTERN} required type="text" value={formatBengaliDigits(values.unit_cost)} />
+                </label>
+              ) : null}
+              <label className="product-form-field">
+                <span className="product-field-label">সমন্বয়ের তারিখ</span>
+                <input className="product-field-control" max={today} onChange={(event) => setValues((current) => ({ ...current, adjustment_date: event.target.value }))} required type="date" value={values.adjustment_date} />
+              </label>
+            </div>
+            <label className="product-form-field stock-entry-notes">
+              <span className="product-field-label">কেন সমন্বয় করছেন</span>
+              <textarea className="product-field-control customer-address-control" maxLength={500} onChange={(event) => setValues((current) => ({ ...current, notes: event.target.value }))} required rows={2} value={values.notes} />
+            </label>
+            <p className="user-management-note product-stock-note">উদাহরণ: ভুল opening stock ১০০, সঠিক ৮০ হলে “স্টক কমান” দিয়ে ২০ লিখুন—১০০ নয়। এন্ট্রিটি ক্রয়/বিক্রয় না হয়ে সমন্বয় হিসেবে রিপোর্টে থাকবে।</p>
+            <footer className="product-form-actions purchase-form-actions">
+              <button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">বাতিল</button>
+              <button className="product-save-button" disabled={saving || !products.length} type="submit">{saving ? <span className="button-spinner" /> : <Save size={17} />}{saving ? "সংরক্ষণ হচ্ছে..." : "সমন্বয় সংরক্ষণ"}</button>
+            </footer>
           </form>
         )}
       </section>
@@ -6277,7 +6456,9 @@ function WarehouseTransferPanel({ token, shopId, onClose, onSaved, showToast }) 
 
   function updateItem(index, key, value) {
     setItems((current) => current.map((item, itemIndex) => (
-      itemIndex === index ? { ...item, [key]: value } : item
+      itemIndex === index
+        ? { ...item, [key]: key === "quantity" ? normalizeBengaliDigits(value) : value }
+        : item
     )));
   }
 
@@ -6386,7 +6567,7 @@ function WarehouseTransferPanel({ token, shopId, onClose, onSaved, showToast }) 
                         />
                         <label className="product-form-field">
                           <span className="product-field-label">পরিমাণ{selectedItem ? ` · স্টক ${selectedItem.quantity} ${selectedItem.unit || ""}` : ""}</span>
-                          <input autoComplete="off" className="product-field-control" max={selectedItem?.quantity || undefined} min="0.001" onChange={(event) => updateItem(index, "quantity", event.target.value)} required step="0.001" type="number" value={item.quantity} />
+                          <input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => updateItem(index, "quantity", event.target.value)} pattern={BENGALI_QUANTITY_PATTERN} required type="text" value={formatBengaliDigits(item.quantity)} />
                         </label>
                         <button aria-label={`পণ্য ${index + 1} বাদ দিন`} className="user-action-button warehouse-transfer-remove" disabled={items.length === 1} onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))} type="button"><X size={16} /></button>
                       </div>
@@ -7093,7 +7274,7 @@ function StockReportPanel({ token, shopId, shop, printedBy, onClose, showToast }
         <div className="stock-report-table-wrap">
           {loading && !report ? <div className="user-list-empty"><span className="button-spinner" /> স্টক রিপোর্ট তৈরি হচ্ছে...</div> : report?.rows.length ? (
             <table className="stock-report-table">
-              <thead><tr><th>পণ্য</th><th>পূর্বের দিনের স্টক</th><th>নির্বাচিত সময়ে ক্রয়</th><th>গুদাম থেকে স্থানান্তর</th><th>নির্বাচিত সময়ে বিক্রয়</th><th>কাস্টমার ফেরত</th><th>সাপ্লায়ার ফেরত</th><th>ড্যামেজ</th><th>বর্তমান ব্যালেন্স</th></tr></thead>
+              <thead><tr><th>পণ্য</th><th>পূর্বের দিনের স্টক</th><th>নির্বাচিত সময়ে ক্রয়</th><th>গুদাম থেকে স্থানান্তর</th><th>নির্বাচিত সময়ে বিক্রয়</th><th>কাস্টমার ফেরত</th><th>সাপ্লায়ার ফেরত</th><th>ড্যামেজ</th><th>স্টক বাড়ানো</th><th>স্টক কমানো</th><th>বর্তমান ব্যালেন্স</th></tr></thead>
               <tbody>{report.rows.map((row) => (
                 <tr key={row.product_id}>
                   <td><strong>{row.product_name}</strong><small>{[row.product_code, row.category].filter(Boolean).join(" · ") || "—"}</small></td>
@@ -7104,10 +7285,12 @@ function StockReportPanel({ token, shopId, shop, printedBy, onClose, showToast }
                   <td>{formatQuantity(row.today_customer_return)}</td>
                   <td>{formatQuantity(row.today_supplier_return)}</td>
                   <td>{formatQuantity(row.today_damage)}</td>
+                  <td>{formatQuantity(row.today_correction_in)}</td>
+                  <td>{formatQuantity(row.today_correction_out)}</td>
                   <td><strong>{formatQuantity(row.balance)} {row.unit || ""}</strong></td>
                 </tr>
               ))}</tbody>
-              <tfoot><tr><th>মোট পণ্য: {report.rows.length}</th><td colSpan="8">রিপোর্ট তৈরির সময়: {new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", numberingSystem: "latn" }).format(new Date())}</td></tr></tfoot>
+              <tfoot><tr><th>মোট পণ্য: {report.rows.length}</th><td colSpan="10">রিপোর্ট তৈরির সময়: {new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", numberingSystem: "latn" }).format(new Date())}</td></tr></tfoot>
             </table>
           ) : report ? <div className="user-list-empty">এই ফিল্টারে কোনো পণ্য পাওয়া যায়নি।</div> : null}
         </div>
@@ -9064,6 +9247,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   const [showCustomerReturnForm, setShowCustomerReturnForm] = useState(false);
   const [showSupplierReturnForm, setShowSupplierReturnForm] = useState(false);
   const [showDamageStockForm, setShowDamageStockForm] = useState(false);
+  const [showStockCorrectionForm, setShowStockCorrectionForm] = useState(false);
   const [showStockReport, setShowStockReport] = useState(false);
   const [showSalesReport, setShowSalesReport] = useState(false);
   const [showCustomerLedger, setShowCustomerLedger] = useState(false);
@@ -9364,6 +9548,10 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       setShowDamageStockForm(true);
       return;
     }
+    if (module.key === "stock-correction") {
+      setShowStockCorrectionForm(true);
+      return;
+    }
     if (module.key === "stock-report") {
       setShowStockReport(true);
       return;
@@ -9435,6 +9623,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       "supplier-payment": ["total_supplier_payments", "পেমেন্ট"],
       "customer-payment": ["total_customer_payments", "আদায়"],
       "stock-damage": ["total_stock_damages", "এন্ট্রি"],
+      "stock-correction": ["total_stock_corrections", "এন্ট্রি"],
       "sales-create": ["total_sales", "বিক্রয়"],
       "quotation-create": ["total_quotations", "কোটেশন"],
       "sales-return": ["total_sales_returns", "রিটার্ন"],
@@ -9475,6 +9664,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     "supplier-return",
     "supplier-payment",
     "stock-damage",
+    "stock-correction",
     "sales-create",
     "quotation-create",
     "sales-return",
@@ -9651,6 +9841,15 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       {showDamageStockForm ? (
         <DamageStockForm
           onClose={() => setShowDamageStockForm(false)}
+          onDataChanged={refreshDashboardSummary}
+          showToast={showToast}
+          shopId={selectedShopId}
+          token={token}
+        />
+      ) : null}
+      {showStockCorrectionForm ? (
+        <StockCorrectionForm
+          onClose={() => setShowStockCorrectionForm(false)}
           onDataChanged={refreshDashboardSummary}
           showToast={showToast}
           shopId={selectedShopId}
