@@ -9045,7 +9045,7 @@ function DeleteAuditLogPanel({ token, onClose, showToast }) {
   );
 }
 
-function WelcomePage({ user, token, onLogout, showToast }) {
+function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   const [activeTab, setActiveTab] = useState(() => (
     user.role === "owner" || user.permissions?.includes("overview")
       ? "overview"
@@ -9121,11 +9121,12 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       if (pending) return;
       pending = true;
       try {
-        await apiRequest("/auth/heartbeat.php", {
+        const response = await apiRequest("/auth/heartbeat.php", {
           method: "POST",
           token,
           body: JSON.stringify({}),
         });
+        if (response.data.token) onTokenRefresh(token, response.data.token);
         failed = false;
       } catch (error) {
         if (!failed) showToast("error", error.message);
@@ -9145,7 +9146,7 @@ function WelcomePage({ user, token, onLogout, showToast }) {
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [token, showToast]);
+  }, [token, onTokenRefresh, showToast]);
 
   useEffect(() => {
     if (!visibleTabs.some((tab) => tab.id === activeTab) && visibleTabs.length > 0) {
@@ -10192,6 +10193,15 @@ export default function App() {
     setToast({ id: Date.now(), type, message });
   }, []);
 
+  const handleTokenRefresh = useCallback((previousToken, nextToken) => {
+    setSession((current) => (
+      current?.token === previousToken ? { ...current, token: nextToken } : current
+    ));
+    if (sessionStorage.getItem("mitali_token") === previousToken) {
+      sessionStorage.setItem("mitali_token", nextToken);
+    }
+  }, []);
+
   function dismissToast() {
     setToast(initialToast);
   }
@@ -10269,6 +10279,7 @@ export default function App() {
           user={session.user}
           token={session.token}
           onLogout={handleLogout}
+          onTokenRefresh={handleTokenRefresh}
           showToast={showToast}
         />
       ) : (
