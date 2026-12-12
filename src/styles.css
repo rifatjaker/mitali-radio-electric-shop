@@ -3016,22 +3016,22 @@ body:has(.shop-switch-overlay) {
 
 .sales-receipt-table th:nth-child(1),
 .sales-receipt-table td:nth-child(1) {
-  width: 36%;
-}
-
-.sales-receipt-table th:nth-child(2),
-.sales-receipt-table td:nth-child(2),
-.sales-receipt-table th:nth-child(3),
-.sales-receipt-table td:nth-child(3) {
-  width: 12%;
+  width: 7%;
   text-align: center;
 }
 
+.sales-receipt-table th:nth-child(3),
+.sales-receipt-table td:nth-child(3),
 .sales-receipt-table th:nth-child(4),
 .sales-receipt-table td:nth-child(4) {
-  width: 18%;
-  text-align: right;
-  white-space: nowrap;
+  width: 10%;
+  text-align: center;
+}
+
+.sales-receipt-table th:nth-child(2),
+.sales-receipt-table td:nth-child(2) {
+  width: 29%;
+  text-align: left;
 }
 
 .sales-receipt-table th:nth-child(5),
@@ -3041,9 +3041,16 @@ body:has(.shop-switch-overlay) {
   white-space: nowrap;
 }
 
-.sales-receipt-table td:nth-child(2),
-.sales-receipt-table td:nth-child(4),
-.sales-receipt-table td:nth-child(5) {
+.sales-receipt-table th:nth-child(6),
+.sales-receipt-table td:nth-child(6) {
+  width: 22%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sales-receipt-table td:nth-child(3),
+.sales-receipt-table td:nth-child(5),
+.sales-receipt-table td:nth-child(6) {
   font-size: 13px;
   font-weight: 600;
 }
@@ -3201,6 +3208,31 @@ body:has(.shop-switch-overlay) {
 
 .sales-cost-row .sales-cost-loss {
   color: #a64b3f;
+}
+
+.sales-cost-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #dce5dd;
+  color: #34483a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sales-cost-total strong {
+  color: #236d46;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.sales-cost-total .sales-cost-loss {
+  color: #a64b3f;
+}
+
+.sales-receipt-profit-loss {
+  margin-top: 14px;
 }
 
 .sales-receipt-actions {
@@ -3456,9 +3488,9 @@ body :is(p, small, td, th, label, dt, dd),
     padding: 6px 7px;
   }
 
-  .sales-receipt-table td:nth-child(2),
-  .sales-receipt-table td:nth-child(4),
-  .sales-receipt-table td:nth-child(5) {
+  .sales-receipt-table td:nth-child(3),
+  .sales-receipt-table td:nth-child(5),
+  .sales-receipt-table td:nth-child(6) {
     font-size: 13px;
   }
 
@@ -5604,8 +5636,8 @@ body :is(p, small, td, th, label, dt, dd),
     font-size: 12px;
   }
 
-  .sales-receipt-table td:nth-child(4),
   .sales-receipt-table td:nth-child(5),
+  .sales-receipt-table td:nth-child(6),
   .sales-receipt-summary dd,
   .profit-loss-summary > div,
   .profit-loss-summary > div *,

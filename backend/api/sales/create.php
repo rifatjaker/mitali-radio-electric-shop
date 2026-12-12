@@ -953,37 +953,55 @@ try {
     if ($sms !== null) {
         $responseMessage .= ' ' . $sms['message'];
     }
+    $responseItems = $validatedItems;
+    if ($user['role'] !== 'owner') {
+        foreach ($responseItems as &$responseItem) {
+            unset(
+                $responseItem['cost_allocations'],
+                $responseItem['cost_total'],
+                $responseItem['gross_profit']
+            );
+        }
+        unset($responseItem);
+    }
+    $saleResponse = [
+        'id' => $saleId,
+        'customer_id' => $customerId,
+        'sale_source' => $saleSource,
+        'warehouse_id' => $warehouseId,
+        'warehouse_name' => $warehouseName,
+        'invoice_number' => $invoiceNumber,
+        'customer_name' => $resolvedCustomerName ?? 'ওয়াক-ইন কাস্টমার',
+        'customer_mobile_number' => $customerId !== null ? ($customer['mobile_number'] ?? null) : null,
+        'customer_address' => $customerId !== null ? ($customer['address'] ?? null) : null,
+        'sale_date' => $saleDate,
+        'sale_time' => $saleTime,
+        'operator_name' => $user['display_name'],
+        'subtotal' => $subtotal,
+        'labor_cost' => (float) $laborCost,
+        'delivery_cost' => (float) $deliveryCost,
+        'vat_amount' => (float) $vatAmount,
+        'discount_amount' => (float) $discountAmount,
+        'special_discount_amount' => (float) $specialDiscountAmount,
+        'previous_due_amount' => $previousDue,
+        'sales_return_amount' => $returnTotal,
+        'net_amount' => $netAmount,
+        'payment_method' => $paymentMethod,
+        'payment_received' => (float) $paymentReceived,
+        'cash_refund_amount' => $cashRefund,
+        'present_due' => $presentDue,
+        'items' => $responseItems,
+        'returns' => $validatedReturnsWithSource,
+    ];
+    if ($user['role'] === 'owner' && $validatedItems !== []) {
+        $saleResponse['profit_loss_total'] = round(array_sum(array_map(
+            static fn(array $item): float => (float) ($item['gross_profit'] ?? 0),
+            $validatedItems
+        )), 2);
+    }
     respond($editSaleId === null ? 201 : 200, true, $responseMessage, [
         'sms' => $sms,
-        'sale' => [
-            'id' => $saleId,
-            'customer_id' => $customerId,
-            'sale_source' => $saleSource,
-            'warehouse_id' => $warehouseId,
-            'warehouse_name' => $warehouseName,
-            'invoice_number' => $invoiceNumber,
-            'customer_name' => $resolvedCustomerName ?? 'ওয়াক-ইন কাস্টমার',
-            'customer_mobile_number' => $customerId !== null ? ($customer['mobile_number'] ?? null) : null,
-            'customer_address' => $customerId !== null ? ($customer['address'] ?? null) : null,
-            'sale_date' => $saleDate,
-            'sale_time' => $saleTime,
-            'operator_name' => $user['display_name'],
-            'subtotal' => $subtotal,
-            'labor_cost' => (float) $laborCost,
-            'delivery_cost' => (float) $deliveryCost,
-            'vat_amount' => (float) $vatAmount,
-            'discount_amount' => (float) $discountAmount,
-            'special_discount_amount' => (float) $specialDiscountAmount,
-            'previous_due_amount' => $previousDue,
-            'sales_return_amount' => $returnTotal,
-            'net_amount' => $netAmount,
-            'payment_method' => $paymentMethod,
-            'payment_received' => (float) $paymentReceived,
-            'cash_refund_amount' => $cashRefund,
-            'present_due' => $presentDue,
-            'items' => $validatedItems,
-            'returns' => $validatedReturnsWithSource,
-        ],
+        'sale' => $saleResponse,
     ]);
 } catch (PDOException $exception) {
     if (isset($pdo) && $pdo->inTransaction()) {

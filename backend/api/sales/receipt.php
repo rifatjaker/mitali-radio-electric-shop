@@ -80,6 +80,30 @@ try {
     }
     unset($item);
 
+    if ($user['role'] === 'owner') {
+        $profitQuery = $pdo->prepare(
+            'SELECT COUNT(*) AS item_count,
+                    COUNT(CASE WHEN COALESCE(costs.cost_quantity, 0) + 0.000001 >= si.quantity THEN 1 END) AS costed_item_count,
+                    SUM(costs.profit_loss_total) AS profit_loss_total
+             FROM sale_items si
+             LEFT JOIN (
+                 SELECT sca.sale_item_id,
+                        SUM(sca.quantity) AS cost_quantity,
+                        SUM(ROUND(ROUND(sca.quantity * cost_item.unit_price, 2) - sca.cost_total, 2)) AS profit_loss_total
+                 FROM sale_cost_allocations sca
+                 INNER JOIN sale_items cost_item ON cost_item.id = sca.sale_item_id
+                 GROUP BY sca.sale_item_id
+             ) costs ON costs.sale_item_id = si.id
+             WHERE si.sale_id = :sale_id'
+        );
+        $profitQuery->execute(['sale_id' => $saleId]);
+        $profit = $profitQuery->fetch();
+        if ((int) $profit['item_count'] > 0
+            && (int) $profit['item_count'] === (int) $profit['costed_item_count']) {
+            $sale['profit_loss_total'] = round((float) $profit['profit_loss_total'], 2);
+        }
+    }
+
     $returnQuery = $pdo->prepare(
         'SELECT sr.quantity, sr.unit_price, sr.line_total,
                 p.product_name, p.unit, original.invoice_number AS original_invoice_number

@@ -3711,7 +3711,7 @@ function QuotationMemo({ quotation, shop, onClose }) {
   ), document.body);
 }
 
-function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast }) {
+function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, isAdmin = false }) {
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const defaultValidity = new Date(`${today}T00:00:00`);
   defaultValidity.setDate(defaultValidity.getDate() + 30);
@@ -4081,6 +4081,7 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast }) 
       {conversionQuote ? (
         <SalesForm
           initialQuote={conversionQuote}
+          isAdmin={isAdmin}
           onClose={() => setConversionQuote(null)}
           onQuoteConverted={() => {
             loadQuotations();
@@ -4100,6 +4101,7 @@ function SalesForm({
   token,
   shopId,
   shop,
+  isAdmin = false,
   onClose,
   onSaved = () => {},
   onQuoteConverted = () => {},
@@ -4117,6 +4119,15 @@ function SalesForm({
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [saving, setSaving] = useState(false);
   const [receipt, setReceipt] = useState(null);
+  const receiptProfitLoss = receipt
+    ? Number(receipt.profit_loss_total ?? receipt.items.reduce(
+      (total, item) => total + (item.cost_allocations || []).reduce(
+        (itemTotal, allocation) => itemTotal + Number(allocation.gross_profit || 0),
+        0,
+      ),
+      0,
+    ))
+    : 0;
   const [showQuickCustomerForm, setShowQuickCustomerForm] = useState(false);
   const [values, setValues] = useState({
     customer_id: "",
@@ -4655,11 +4666,12 @@ function SalesForm({
             <div className="sales-receipt-lines">
               <table className="sales-receipt-table">
                 <thead>
-                  <tr><th>পণ্যের নাম</th><th>পরিমাণ</th><th>ইউনিট</th><th>দর</th><th>মোট মূল্য</th></tr>
+                  <tr><th>ক্রমিক নং</th><th>পণ্যের নাম</th><th>পরিমাণ</th><th>ইউনিট</th><th>দর</th><th>মোট মূল্য</th></tr>
                 </thead>
                 <tbody>
                   {receipt.items.map((item, index) => (
                     <tr key={`sale-${index}`}>
+                      <td>{formatReceiptQuantity(index + 1)}</td>
                       <td>{item.product_name}</td>
                       <td>{formatReceiptQuantity(item.quantity)}</td>
                       <td>{item.unit || "—"}</td>
@@ -4669,6 +4681,7 @@ function SalesForm({
                   ))}
                   {receipt.returns.map((item, index) => (
                     <tr className="sales-receipt-return" key={`return-${index}`}>
+                      <td>{formatReceiptQuantity(receipt.items.length + index + 1)}</td>
                       <td>ফেরত: {item.product_name}<small>{item.original_invoice_number}</small></td>
                       <td>{formatReceiptQuantity(item.quantity)}</td>
                       <td>{item.unit || "—"}</td>
@@ -4700,18 +4713,24 @@ function SalesForm({
               <div><dt>বিশেষ ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.special_discount_amount)}</dd></div>
               <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"}</dt><dd>৳ {formatReportMoney(Math.abs(receipt.net_amount))}</dd></div>
             </dl>
-            {receipt.items.some((item) => item.cost_allocations?.length) ? (
+            {isAdmin && receipt.items.some((item) => item.cost_allocations?.length) ? (
               <section className="sales-cost-analysis no-print">
                 <h3>অভ্যন্তরীণ ব্যাচভিত্তিক লাভ/ক্ষতি <small>(ভ্যাট ও বিল-ছাড়ের আগে)</small></h3>
                 {receipt.items.flatMap((item, itemIndex) => item.cost_allocations.map((allocation, allocationIndex) => (
                   <div className="sales-cost-row" key={`cost-${itemIndex}-${allocationIndex}`}>
-                    <span>{item.product_name} · {allocation.quantity} × ক্রয়দর ৳{formatMoney(allocation.unit_cost)}</span>
-                    <span>বিক্রয়দর ৳{formatMoney(allocation.sale_unit_price)}</span>
+                    <span>{item.product_name} · {allocation.quantity} × ক্রয়দর ৳{formatReportMoney(allocation.unit_cost)}</span>
+                    <span>বিক্রয়দর ৳{formatReportMoney(allocation.sale_unit_price)}</span>
                     <strong className={allocation.gross_profit < 0 ? "sales-cost-loss" : ""}>
-                      {allocation.gross_profit < 0 ? "ক্ষতি" : "লাভ"} ৳{formatMoney(Math.abs(allocation.gross_profit))}
+                      {allocation.gross_profit < 0 ? "ক্ষতি" : "লাভ"} ৳{formatReportMoney(Math.abs(allocation.gross_profit))}
                     </strong>
                   </div>
                 )))}
+                <div className="sales-cost-total">
+                  <span>মোট পণ্যের লাভ/ক্ষতি</span>
+                  <strong className={receiptProfitLoss < 0 ? "sales-cost-loss" : ""}>
+                    {receiptProfitLoss < 0 ? "ক্ষতি" : "লাভ"} ৳{formatReportMoney(Math.abs(receiptProfitLoss))}
+                  </strong>
+                </div>
               </section>
             ) : null}
             <SalesReceiptFooter />
@@ -5307,8 +5326,12 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
   );
 }
 
-function SalesReceiptMemo({ receipt, shop, onClose, showToast }) {
+function SalesReceiptMemo({ receipt, shop, onClose, showToast, isAdmin = false }) {
   const isCustomerReturn = receipt.document_type === "customer_return";
+  const hasProfitLoss = isAdmin
+    && !isCustomerReturn
+    && Number.isFinite(Number(receipt.profit_loss_total))
+    && receipt.items.length > 0;
   useEffect(() => {
     document.body.classList.add("printing-sales-memo");
     return () => document.body.classList.remove("printing-sales-memo");
@@ -5351,16 +5374,18 @@ function SalesReceiptMemo({ receipt, shop, onClose, showToast }) {
           <SalesReceiptHeader receipt={receipt} shop={shop} />
           <div className="sales-receipt-lines">
             <table className="sales-receipt-table">
-              <thead><tr><th>পণ্যের নাম</th><th>পরিমাণ</th><th>ইউনিট</th><th>দর</th><th>মোট মূল্য</th></tr></thead>
+              <thead><tr><th>ক্রমিক নং</th><th>পণ্যের নাম</th><th>পরিমাণ</th><th>ইউনিট</th><th>দর</th><th>মোট মূল্য</th></tr></thead>
               <tbody>
                 {receipt.items.map((item, index) => (
                   <tr key={`sale-${index}`}>
+                    <td>{formatReceiptQuantity(index + 1)}</td>
                     <td>{item.product_name}</td><td>{formatReceiptQuantity(item.quantity)}</td><td>{item.unit || "—"}</td>
                     <td>৳ {formatReportMoney(item.unit_price)}</td><td>৳ {formatReportMoney(item.line_total)}</td>
                   </tr>
                 ))}
                 {receipt.returns.map((item, index) => (
                   <tr className="sales-receipt-return" key={`return-${index}`}>
+                    <td>{formatReceiptQuantity(receipt.items.length + index + 1)}</td>
                     <td>ফেরত: {item.product_name}<small>{item.original_invoice_number}</small></td>
                     <td>{formatReceiptQuantity(item.quantity)}</td><td>{item.unit || "—"}</td>
                     <td>৳ {formatReportMoney(item.unit_price)}</td><td>− ৳ {formatReportMoney(item.line_total)}</td>
@@ -5391,6 +5416,17 @@ function SalesReceiptMemo({ receipt, shop, onClose, showToast }) {
             <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"}</dt><dd>৳ {formatReportMoney(Math.abs(receipt.net_amount))}</dd></div>
           </dl>
           <SalesReceiptFooter />
+          {hasProfitLoss ? (
+            <section className="sales-cost-analysis sales-receipt-profit-loss no-print">
+              <h3>মেমোর পণ্যের লাভ/ক্ষতি <small>(ভ্যাট ও বিল-ছাড়ের আগে)</small></h3>
+              <div className="sales-cost-total">
+                <span>মোট লাভ/ক্ষতি</span>
+                <strong className={receipt.profit_loss_total < 0 ? "sales-cost-loss" : ""}>
+                  {receipt.profit_loss_total < 0 ? "ক্ষতি" : "লাভ"} ৳{formatReportMoney(Math.abs(receipt.profit_loss_total))}
+                </strong>
+              </div>
+            </section>
+          ) : null}
           <div className="sales-receipt-actions no-print">
             <button className="user-action-button sales-receipt-print-button" onClick={() => window.print()} type="button"><Printer size={17} /> প্রিন্ট মেমো</button>
             <button className="user-action-button sales-receipt-share-button" onClick={shareReceipt} type="button"><Share2 size={17} /> শেয়ার</button>
@@ -7782,7 +7818,7 @@ function ProfitLossPanel({ token, shopId, shop, printedBy, onClose, showToast })
   );
 }
 
-function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, showToast, canEdit, canDelete }) {
+function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, showToast, canEdit, canDelete, isAdmin = false }) {
   const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({
@@ -7938,10 +7974,11 @@ function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, 
         </div>
         <ReportPrintFooter printedBy={printedBy} show={Boolean(report?.bills.length)} />
       </section>
-      {receipt ? <SalesReceiptMemo receipt={receipt} shop={shop} onClose={() => setReceipt(null)} showToast={showToast} /> : null}
+      {receipt ? <SalesReceiptMemo receipt={receipt} shop={shop} onClose={() => setReceipt(null)} showToast={showToast} isAdmin={isAdmin} /> : null}
       {editingSale ? (
         <SalesForm
           initialSale={editingSale}
+          isAdmin={isAdmin}
           onClose={() => setEditingSale(null)}
           onSaved={() => {
             onChanged();
@@ -9752,6 +9789,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
         <SalesReceiptMemo
           onClose={() => setActivityMemo(null)}
           receipt={activityMemo.receipt}
+          isAdmin={user.role === "owner"}
           shop={activeShop}
           showToast={showToast}
         />
@@ -9780,6 +9818,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       ) : null}
       {showQuotationPanel ? (
         <QuotationPanel
+          isAdmin={user.role === "owner"}
           onClose={() => setShowQuotationPanel(false)}
           onChanged={refreshDashboardSummary}
           showToast={showToast}
@@ -9791,6 +9830,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       {showSalesForm ? (
         <SalesForm
           canCreateCustomer={user.role === "owner" || user.permissions?.includes("setup")}
+          isAdmin={user.role === "owner"}
           onClose={() => setShowSalesForm(false)}
           onSaved={refreshDashboardSummary}
           showToast={showToast}
@@ -9870,6 +9910,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
         <SalesReportPanel
           canDelete={canDeleteSetup && canManageSales}
           canEdit={canEditSetup && canManageSales}
+          isAdmin={user.role === "owner"}
           onClose={() => setShowSalesReport(false)}
           onChanged={refreshDashboardSummary}
           printedBy={displayName}
