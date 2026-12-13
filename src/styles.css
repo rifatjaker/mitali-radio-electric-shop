@@ -3048,6 +3048,37 @@ body:has(.shop-switch-overlay) {
   white-space: nowrap;
 }
 
+.sales-receipt-purchase-table th:nth-child(1),
+.sales-receipt-purchase-table td:nth-child(1) {
+  width: 34%;
+  text-align: left;
+}
+
+.sales-receipt-purchase-table th:nth-child(2),
+.sales-receipt-purchase-table td:nth-child(2) {
+  width: 17%;
+  text-align: center;
+}
+
+.sales-receipt-purchase-table th:nth-child(3),
+.sales-receipt-purchase-table td:nth-child(3) {
+  width: 12%;
+  text-align: center;
+}
+
+.sales-receipt-purchase-table th:nth-child(4),
+.sales-receipt-purchase-table td:nth-child(4) {
+  width: 16%;
+  text-align: center;
+}
+
+.sales-receipt-purchase-table th:nth-child(5),
+.sales-receipt-purchase-table td:nth-child(5) {
+  width: 21%;
+  text-align: right;
+  white-space: nowrap;
+}
+
 .sales-receipt-table td:nth-child(3),
 .sales-receipt-table td:nth-child(5),
 .sales-receipt-table td:nth-child(6) {
@@ -3308,6 +3339,12 @@ body:has(.shop-switch-overlay) {
 }
 
 @media print {
+  table th {
+    text-align: center !important;
+  }
+}
+
+@media print {
   body * {
     color: #000 !important;
   }
@@ -3492,6 +3529,17 @@ body :is(p, small, td, th, label, dt, dd),
   .sales-receipt-table td:nth-child(5),
   .sales-receipt-table td:nth-child(6) {
     font-size: 13px;
+  }
+
+  .sales-receipt-purchase-table td:nth-child(4),
+  .sales-receipt-purchase-table td:nth-child(5) {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .sales-receipt-purchase-summary .sales-receipt-net dd {
+    font-size: 17px;
+    font-weight: 700;
   }
 
   .sales-receipt-table th {
@@ -3767,6 +3815,10 @@ body :is(p, small, td, th, label, dt, dd),
 .stock-report-modal {
   width: min(1400px, 100%);
   max-height: 94vh;
+}
+
+.stock-report-modal table th {
+  text-align: center !important;
 }
 
 .quotation-panel {
@@ -5390,6 +5442,7 @@ body :is(p, small, td, th, label, dt, dd),
   .profit-loss-modal {
     position: static;
     inset: auto;
+    page: profit-loss-report;
   }
 
   .stock-report-backdrop:not(.sales-report-receipt-open):has(.sales-report-modal) {
@@ -5406,6 +5459,7 @@ body :is(p, small, td, th, label, dt, dd),
   .sales-report-modal {
     position: static;
     inset: auto;
+    page: sales-report;
   }
 
   .dashboard-shell:has(.profit-loss-modal) {
@@ -5527,7 +5581,6 @@ body :is(p, small, td, th, label, dt, dd),
   }
 
   @page product-setup {
-    size: landscape;
     margin: 10mm;
   }
 
@@ -5784,7 +5837,14 @@ body :is(p, small, td, th, label, dt, dd),
   }
 
   @page stock-report {
-    size: landscape;
+    margin: 10mm;
+  }
+
+  @page profit-loss-report {
+    margin: 10mm;
+  }
+
+  @page sales-report {
     margin: 10mm;
   }
 }
@@ -5846,7 +5906,6 @@ body :is(p, small, td, th, label, dt, dd),
   }
 
   @page warehouse-stock {
-    size: A4 portrait;
     margin: 12mm;
   }
 }

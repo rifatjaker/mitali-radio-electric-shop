@@ -5486,20 +5486,20 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
           {isPurchase ? (
             <>
               <div className="sales-receipt-lines">
-                <table className="sales-receipt-table">
+                <table className="sales-receipt-table sales-receipt-purchase-table">
                   <thead><tr><th>পণ্যের নাম</th><th>পরিমাণ</th><th>ইউনিট</th><th>দর</th><th>মোট মূল্য</th></tr></thead>
                   <tbody>{receipt.items.map((item, index) => (
                     <tr key={`purchase-${index}`}>
                       <td>{item.product_name}{item.product_code ? <small>{item.product_code}</small> : null}</td>
                       <td>{numberFormatter.format(Number(item.quantity) || 0)}</td><td>{item.unit || "—"}</td>
-                      <td>৳ {formatMoney(item.unit_price)}</td><td>৳ {formatMoney(item.line_total)}</td>
+                      <td>৳ {formatBengaliDigits(formatMoney(item.unit_price))}</td><td>৳ {formatBengaliDigits(formatMoney(item.line_total))}</td>
                     </tr>
                   ))}</tbody>
                 </table>
               </div>
-              <dl className="sales-receipt-summary">
+              <dl className="sales-receipt-summary sales-receipt-purchase-summary">
                 <div><dt>পণ্যের গন্তব্য</dt><dd>{receipt.destination_type === "warehouse" ? `গুদাম${receipt.warehouse_name ? ` · ${receipt.warehouse_name}` : ""}` : "দোকান"}</dd></div>
-                <div className="sales-receipt-net"><dt>মোট ক্রয়</dt><dd>৳ {formatMoney(receipt.total_amount)}</dd></div>
+                <div className="sales-receipt-net"><dt>মোট ক্রয়</dt><dd>৳ {formatBengaliDigits(formatMoney(receipt.total_amount))}</dd></div>
               </dl>
             </>
           ) : (
