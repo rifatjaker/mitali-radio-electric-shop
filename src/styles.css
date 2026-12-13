@@ -3999,7 +3999,7 @@ body :is(p, small, td, th, label, dt, dd),
 
 .stock-report-filters {
   display: grid;
-  grid-template-columns: repeat(4, minmax(120px, 1fr)) auto auto;
+  grid-template-columns: repeat(5, minmax(120px, 1fr)) auto auto;
   align-items: end;
   gap: 10px;
   padding: 16px 20px;

@@ -33,6 +33,10 @@ $category = trim((string) ($_GET['category'] ?? ''));
 if ((function_exists('mb_strlen') ? mb_strlen($category, 'UTF-8') : strlen($category)) > 100) {
     respond(422, false, 'ক্যাটাগরি ১০০ অক্ষরের মধ্যে লিখুন।');
 }
+$stockStatus = (string) ($_GET['stock_status'] ?? '');
+if (!in_array($stockStatus, ['', 'with_stock', 'without_stock'], true)) {
+    respond(422, false, 'সঠিক স্টকের অবস্থা নির্বাচন করুন।');
+}
 $productId = null;
 if (isset($_GET['product_id']) && $_GET['product_id'] !== '') {
     $productId = filter_var($_GET['product_id'], FILTER_VALIDATE_INT);
@@ -126,7 +130,8 @@ try {
                        THEN transfer_quantity ELSE 0 END) AS transfers
             FROM movements
             GROUP BY product_id
-        )
+        ),
+        report_rows AS (
         SELECT p.id AS product_id, p.product_name, p.product_code, p.category, p.unit,
                COALESCE(p.current_stock, 0) - COALESCE(t.delta_after_start, 0) AS previous_day_stock,
                COALESCE(t.purchases, 0) AS today_purchase,
@@ -149,7 +154,14 @@ try {
           AND (:search_text = \'\' OR p.product_name LIKE :product_name_search
                OR p.product_code LIKE :product_code_search)
           AND (:category_filter = \'\' OR p.category = :category_match)
-        ORDER BY p.product_name, p.id'
+        )
+        SELECT * FROM report_rows
+        WHERE CASE :stock_status
+                  WHEN \'with_stock\' THEN balance > 0
+                  WHEN \'without_stock\' THEN balance <= 0
+                  ELSE 1
+              END = 1
+        ORDER BY product_name, product_id'
     );
     $searchPattern = '%' . $search . '%';
     $statement->execute([
@@ -194,6 +206,7 @@ try {
         'product_code_search' => $searchPattern,
         'category_filter' => $category,
         'category_match' => $category,
+        'stock_status' => $stockStatus,
     ]);
     $rows = $statement->fetchAll();
     foreach ($rows as &$row) {

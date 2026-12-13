@@ -7248,7 +7248,7 @@ function SearchableReportSelect({ label, value, options, placeholder, onChange, 
 function StockReportPanel({ token, shopId, shop, printedBy, onClose, showToast }) {
   const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const [filters, setFilters] = useState({ date_from: today, date_to: today, product_id: "", category: "" });
+  const [filters, setFilters] = useState({ date_from: today, date_to: today, product_id: "", category: "", stock_status: "with_stock" });
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -7292,6 +7292,7 @@ function StockReportPanel({ token, shopId, shop, printedBy, onClose, showToast }
             }))}
             placeholder="পণ্য বা কোড খুঁজুন"
             value={filters.product_id}
+            highlightMatch
           />
           <SearchableReportSelect
             label="ক্যাটাগরি"
@@ -7300,6 +7301,18 @@ function StockReportPanel({ token, shopId, shop, printedBy, onClose, showToast }
             placeholder="ক্যাটাগরি খুঁজুন"
             value={filters.category}
           />
+          <label>
+            <span>স্টকের অবস্থা</span>
+            <select
+              className="product-field-control"
+              onChange={(event) => setFilters((current) => ({ ...current, stock_status: event.target.value }))}
+              value={filters.stock_status}
+            >
+              <option value="">সব পণ্য</option>
+              <option value="with_stock">স্টক আছে</option>
+              <option value="without_stock">স্টক নেই (০ বা কম)</option>
+            </select>
+          </label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
           <button className="user-action-button cashbook-print-button" disabled={!report} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
         </form>
