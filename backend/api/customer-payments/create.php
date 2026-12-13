@@ -75,15 +75,19 @@ try {
 
     $insert = $pdo->prepare(
         'INSERT INTO customer_payments (
-            shop_id, customer_id, payment_amount, payment_method, bank_account_id, note, created_by
+            shop_id, customer_id, payment_amount, previous_due, current_due,
+            payment_method, bank_account_id, note, created_by
          ) VALUES (
-            :shop_id, :customer_id, :payment_amount, :payment_method, :bank_account_id, :note, :created_by
+            :shop_id, :customer_id, :payment_amount, :previous_due, :current_due,
+            :payment_method, :bank_account_id, :note, :created_by
          )'
     );
     $insert->execute([
         'shop_id' => $shopId,
         'customer_id' => $customerId,
         'payment_amount' => $paymentAmount,
+        'previous_due' => $previousDue,
+        'current_due' => $currentDue,
         'payment_method' => $paymentMethod,
         'bank_account_id' => $bankAccountId,
         'note' => $note,

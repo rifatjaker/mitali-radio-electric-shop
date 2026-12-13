@@ -2897,6 +2897,14 @@ body:has(.shop-switch-overlay) {
   color: #26352b;
 }
 
+.sales-receipt-bismillah {
+  margin-bottom: 10px;
+  color: #203629;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .sales-receipt-heading {
   display: grid;
   gap: 10px;

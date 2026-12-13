@@ -19,7 +19,8 @@ if ($paymentId === false || $paymentId === null || $paymentId < 1) {
 
 try {
     $statement = database()->prepare(
-        'SELECT cp.id, cp.payment_amount, cp.payment_method, cp.note,
+        'SELECT cp.id, cp.payment_amount, cp.previous_due, cp.current_due,
+                cp.payment_method, cp.note,
                 DATE(cp.created_at) AS payment_date,
                 DATE_FORMAT(cp.created_at, \'%H:%i\') AS payment_time,
                 c.customer_name, c.mobile_number AS customer_mobile_number, c.address AS customer_address,
@@ -39,6 +40,9 @@ try {
     }
     $payment['id'] = (int) $payment['id'];
     $payment['payment_amount'] = (float) $payment['payment_amount'];
+    foreach (['previous_due', 'current_due'] as $field) {
+        $payment[$field] = $payment[$field] === null ? null : (float) $payment[$field];
+    }
     respond(200, true, 'কাস্টমার আদায়ের রসিদ পাওয়া গেছে।', ['payment' => $payment]);
 } catch (PDOException $exception) {
     error_log('Customer payment receipt lookup failed for user ' . $user['id'] . ': ' . $exception->getMessage());

@@ -276,6 +276,8 @@ CREATE TABLE IF NOT EXISTS customer_payments (
   shop_id BIGINT UNSIGNED NOT NULL,
   customer_id BIGINT UNSIGNED NOT NULL,
   payment_amount DECIMAL(12, 2) NOT NULL,
+  previous_due DECIMAL(12, 2) NULL,
+  current_due DECIMAL(12, 2) NULL,
   payment_method ENUM('cash', 'bank') NOT NULL,
   bank_account_id BIGINT UNSIGNED NULL,
   note VARCHAR(500) NULL,

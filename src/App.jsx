@@ -3596,6 +3596,9 @@ function SalesReceiptHeader({ receipt, shop }) {
     : receipt.sale_time;
   return (
     <div className="sales-receipt-heading">
+      {!isCustomerReturn ? (
+        <div className="sales-receipt-bismillah">বিসমিল্লাহির রাহমানির রাহিম</div>
+      ) : null}
       <ShopPrintHeader shop={shop} />
       <span className="sales-receipt-title">{isCustomerReturn ? "কাস্টমার রিটার্ন রসিদ" : "বিক্রয় রসিদ"}</span>
       <div className="sales-receipt-meta">
@@ -3626,7 +3629,6 @@ function SalesReceiptFooter() {
       </div>
       <div className="sales-receipt-thanks">
         <strong>ধন্যবাদ — আবার আসবেন</strong>
-        <span>এই মেমোটি কম্পিউটার দ্বারা তৈরি।</span>
       </div>
     </footer>
   );
@@ -5471,6 +5473,9 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
           <button aria-label="মেমো বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
         </header>
         <div className="sales-receipt">
+          {isCustomerPayment ? (
+            <div className="sales-receipt-bismillah">বিসমিল্লাহির রাহমানির রাহিম</div>
+          ) : null}
           <div className="sales-receipt-heading">
             <ShopPrintHeader shop={shop} />
             <span className="sales-receipt-title">{title}</span>
@@ -5508,7 +5513,15 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
               {receipt.payment_method === "bank" ? (
                 <div><dt>ব্যাংক হিসাব</dt><dd>{[receipt.bank_name, receipt.account_name, receipt.account_number, receipt.branch_name].filter(Boolean).join(" · ") || "—"}</dd></div>
               ) : null}
-              <div className="sales-receipt-net"><dt>{isCustomerPayment ? "আদায়কৃত অর্থ" : "পরিশোধিত অর্থ"}</dt><dd>৳ {formatMoney(receipt.payment_amount)}</dd></div>
+              {isCustomerPayment ? (
+                <>
+                  <div><dt>পূর্বের বকেয়া</dt><dd>৳ {receipt.previous_due === null ? "—" : formatBengaliDigits(formatMoney(receipt.previous_due))}</dd></div>
+                  <div><dt>আদায়কৃত অর্থ</dt><dd>৳ {formatBengaliDigits(formatMoney(receipt.payment_amount))}</dd></div>
+                  <div className="sales-receipt-net"><dt>বর্তমান বকেয়া</dt><dd>৳ {receipt.current_due === null ? "—" : formatBengaliDigits(formatMoney(receipt.current_due))}</dd></div>
+                </>
+              ) : (
+                <div className="sales-receipt-net"><dt>পরিশোধিত অর্থ</dt><dd>৳ {formatMoney(receipt.payment_amount)}</dd></div>
+              )}
             </dl>
           )}
           {receipt.notes || receipt.note ? <p className="sales-receipt-note"><strong>নোট:</strong> {receipt.notes || receipt.note}</p> : null}
@@ -5517,7 +5530,9 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
               <div><span /><strong>কর্তৃপক্ষের স্বাক্ষর</strong></div>
               <div><span /><strong>{isPurchase ? "সাপ্লায়ারের স্বাক্ষর" : "গ্রহণকারীর স্বাক্ষর"}</strong></div>
             </div>
-            <div className="sales-receipt-thanks"><span>এই মেমোটি কম্পিউটার দ্বারা তৈরি।</span></div>
+            {!isCustomerPayment ? (
+              <div className="sales-receipt-thanks"><span>এই মেমোটি কম্পিউটার দ্বারা তৈরি।</span></div>
+            ) : null}
           </footer>
           <div className="sales-receipt-actions no-print">
             <button className="user-action-button sales-receipt-print-button" onClick={() => window.print()} type="button"><Printer size={17} /> প্রিন্ট মেমো</button>
@@ -10320,7 +10335,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
                           <small>{activity.party} · {formattedDate}</small>
                         </span>
                         <strong className={`dashboard-activity-amount ${isSale ? "activity-sale-amount" : isSupplierPayment ? "activity-payment-amount" : ""}`}>
-                          {isSupplierPayment ? "− " : isCustomerPayment ? "+ " : ""}৳ {formatMoney(activity.amount)}
+                          {isSupplierPayment ? "− " : isCustomerPayment ? "+ " : ""}৳ {formatBengaliDigits(formatMoney(activity.amount))}
                         </strong>
                         <button
                           aria-label={`${activityKind} ${activity.reference} মেমো প্রিন্ট করুন`}
