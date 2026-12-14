@@ -2820,7 +2820,7 @@ function BankTransactionsPanel({ token, shopId, onClose, onDataChanged, showToas
                   {accounts.map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.account_name}</option>)}
                 </select>
               </label>
-              <button className="product-save-button" disabled={loading || accounts.length === 0} type="submit">{loading ? <span className="button-spinner" /> : <Search size={16} />} বিবরণী দেখুন</button>
+              <button className="product-save-button search-action-button" disabled={loading || accounts.length === 0} type="submit">{loading ? <span className="button-spinner" /> : <Search size={16} />} বিবরণী দেখুন</button>
               <button className="product-save-button" disabled={accounts.length === 0} onClick={startCreate} type="button"><Plus size={17} /> নতুন জমা / উত্তোলন</button>
             </form>
             {statementSummary && !loading ? (
@@ -3060,7 +3060,7 @@ function CashbookReportPanel({ token, shopId, shop, printedBy, onClose, showToas
           loadReport(filters);
         }}>
           <label><span>তারিখ</span><input className="product-field-control" max={localDateInputValue()} onChange={(event) => setFilters({ date: event.target.value })} required type="date" value={filters.date} /></label>
-          <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <Search size={16} />} রিপোর্ট দেখুন</button>
+          <button className="product-save-button search-action-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <Search size={16} />} রিপোর্ট দেখুন</button>
           <button className="user-action-button cashbook-print-button" disabled={!hasReportData} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
           {canSetClosingBalance ? <button className="user-action-button cashbook-add-closing-button" onClick={() => setShowClosingBalanceModal(true)} type="button"><Plus size={16} /> দিনশেষের নগদ যোগ করুন</button> : null}
         </form>
@@ -3655,6 +3655,7 @@ function QuotationMemo({ quotation, shop, onClose }) {
         </header>
         <div className="sales-receipt quotation-print">
           <div className="sales-receipt-heading">
+            <div className="sales-receipt-bismillah">বিসমিল্লাহির রাহমানির রাহিম</div>
             <ShopPrintHeader shop={shop} />
             <span className="sales-receipt-title">মূল্য প্রস্তাব / কোটেশন</span>
             <div className="sales-receipt-meta">
@@ -3672,24 +3673,24 @@ function QuotationMemo({ quotation, shop, onClose }) {
             আপনার প্রতিষ্ঠানের চাহিদা অনুযায়ী নিম্নোক্ত পণ্যসমূহের মূল্য প্রস্তাব সদয় বিবেচনার জন্য পেশ করা হলো।
           </p>
           <div className="sales-receipt-lines">
-            <table className="sales-receipt-table">
+            <table className="sales-receipt-table sales-receipt-purchase-table">
               <thead><tr><th>পণ্যের নাম</th><th>পরিমাণ</th><th>একক</th><th>দর</th><th>মোট মূল্য</th></tr></thead>
               <tbody>{quotation.items.map((item, index) => (
                 <tr key={`quotation-${item.id || index}`}>
                   <td>{item.product_name}{item.product_code ? <small>{item.product_code}</small> : null}</td>
-                  <td>{numberFormatter.format(item.quantity)}</td>
+                  <td>{formatBengaliDigits(numberFormatter.format(item.quantity))}</td>
                   <td>{item.unit || "—"}</td>
-                  <td>৳ {formatMoney(item.unit_price)}</td>
-                  <td>৳ {formatMoney(item.line_total)}</td>
+                  <td>৳ {formatBengaliDigits(formatMoney(item.unit_price))}</td>
+                  <td>৳ {formatBengaliDigits(formatMoney(item.line_total))}</td>
                 </tr>
               ))}</tbody>
             </table>
           </div>
           <dl className="sales-receipt-summary">
-            <div><dt>পণ্যের মূল্য</dt><dd>৳ {formatMoney(quotation.subtotal)}</dd></div>
-            <div><dt>ভ্যাট (+)</dt><dd>৳ {formatMoney(quotation.vat_amount)}</dd></div>
-            <div><dt>ছাড় (−)</dt><dd>৳ {formatMoney(quotation.discount_amount)}</dd></div>
-            <div className="sales-receipt-net"><dt>সর্বমোট প্রস্তাবিত মূল্য</dt><dd>৳ {formatMoney(quotation.total_amount)}</dd></div>
+            <div><dt>পণ্যের মূল্য</dt><dd>৳ {formatBengaliDigits(formatMoney(quotation.subtotal))}</dd></div>
+            <div><dt>ভ্যাট (+)</dt><dd>৳ {formatBengaliDigits(formatMoney(quotation.vat_amount))}</dd></div>
+            <div><dt>ছাড় (−)</dt><dd>৳ {formatBengaliDigits(formatMoney(quotation.discount_amount))}</dd></div>
+            <div className="sales-receipt-net"><dt>সর্বমোট প্রস্তাবিত মূল্য</dt><dd>৳ {formatBengaliDigits(formatMoney(quotation.total_amount))}</dd></div>
           </dl>
           {quotation.terms ? <div className="quotation-terms"><strong>শর্তাবলি</strong><p>{quotation.terms}</p></div> : null}
           <div className="sales-receipt-footer">
@@ -3705,7 +3706,7 @@ function QuotationMemo({ quotation, shop, onClose }) {
           </div>
           <div className="sales-receipt-actions no-print">
             <button className="user-action-button sales-receipt-print-button" onClick={() => window.print()} type="button"><Printer size={17} /> প্রিন্ট কোটেশন</button>
-            <button className="product-save-button" onClick={onClose} type="button">বন্ধ</button>
+            <button className="product-save-button" onClick={onClose} type="button"><X size={16} /> বন্ধ</button>
           </div>
         </div>
       </section>
@@ -3713,7 +3714,16 @@ function QuotationMemo({ quotation, shop, onClose }) {
   ), document.body);
 }
 
-function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, isAdmin = false }) {
+function QuotationPanel({
+  token,
+  shopId,
+  shop,
+  onClose,
+  onChanged,
+  showToast,
+  isAdmin = false,
+  canCreateCustomer = false,
+}) {
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const defaultValidity = new Date(`${today}T00:00:00`);
   defaultValidity.setDate(defaultValidity.getDate() + 30);
@@ -3723,9 +3733,13 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
+  const [quotationPage, setQuotationPage] = useState(1);
+  const [quotationPageSize, setQuotationPageSize] = useState(10);
   const [view, setView] = useState("create");
   const [preview, setPreview] = useState(null);
   const [conversionQuote, setConversionQuote] = useState(null);
+  const [showQuickCustomerForm, setShowQuickCustomerForm] = useState(false);
+  const [editingQuotationId, setEditingQuotationId] = useState(null);
   const [loadingQuoteId, setLoadingQuoteId] = useState(null);
   const [values, setValues] = useState({
     customer_id: "",
@@ -3739,7 +3753,7 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
     terms: "",
   });
   const [items, setItems] = useState([
-    { rowId: 1, product_id: "", quantity: "1", unit_price: "" },
+    { rowId: 1, product_id: "", quantity: "1", unit_price: "", line_total_input: null },
   ]);
   const [nextRowId, setNextRowId] = useState(2);
 
@@ -3749,6 +3763,7 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
     try {
       const response = await apiRequest(`/quotations/list.php?${query.toString()}`, { token, shopId });
       setQuotations(response.data.quotations);
+      setQuotationPage(1);
     } catch (error) {
       showToast("error", error.message);
     }
@@ -3778,6 +3793,13 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
     };
   }, [token, shopId, showToast]);
 
+  const quotationPageCount = Math.max(1, Math.ceil(quotations.length / quotationPageSize));
+  const currentQuotationPage = Math.min(quotationPage, quotationPageCount);
+  const visibleQuotations = quotations.slice(
+    (currentQuotationPage - 1) * quotationPageSize,
+    currentQuotationPage * quotationPageSize,
+  );
+
   function updateField(event) {
     const { name, value } = event.target;
     if (name === "customer_id") {
@@ -3801,6 +3823,18 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
     setValues((current) => ({ ...current, [name]: fieldValue }));
   }
 
+  function handleQuickCustomerCreated(customer) {
+    setCustomers((current) => [...current.filter((entry) => entry.id !== customer.id), customer]);
+    setValues((current) => ({
+      ...current,
+      customer_id: String(customer.id),
+      customer_name: customer.customer_name,
+      mobile_number: customer.mobile_number || "",
+      address: customer.address || "",
+    }));
+    setShowQuickCustomerForm(false);
+  }
+
   function updateQuotationItem(rowId, field, value) {
     setItems((current) => current.map((item) => {
       if (item.rowId !== rowId) return item;
@@ -3810,13 +3844,31 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
           ...item,
           product_id: product ? String(product.id) : "",
           unit_price: product?.sale_price || "",
+          line_total_input: null,
         };
+      }
+      if (field === "line_total") {
+        const total = normalizeBengaliDigits(value);
+        const quantity = Number(item.quantity);
+        const amount = Number(total);
+        const unitPrice = total === ""
+          ? ""
+          : Number.isFinite(quantity) && quantity > 0 && Number.isFinite(amount)
+            ? (Math.round((amount / quantity) * 100) / 100).toFixed(2)
+            : "";
+        return { ...item, line_total_input: total, unit_price: unitPrice };
       }
       const fieldValue = ["quantity", "unit_price"].includes(field)
         ? normalizeBengaliDigits(value)
         : value;
-      return { ...item, [field]: fieldValue };
+      return { ...item, [field]: fieldValue, line_total_input: null };
     }));
+  }
+
+  function finishQuotationLineTotalEdit(rowId) {
+    setItems((current) => current.map((item) => (
+      item.rowId === rowId ? { ...item, line_total_input: null } : item
+    )));
   }
 
   function addQuotationItem() {
@@ -3829,6 +3881,7 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
       product_id: "",
       quantity: "1",
       unit_price: "",
+      line_total_input: null,
     }]);
     setNextRowId((current) => current + 1);
   }
@@ -3845,8 +3898,9 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
       discount_amount: "0",
       terms: "",
     });
-    setItems([{ rowId: nextRowId, product_id: "", quantity: "1", unit_price: "" }]);
+    setItems([{ rowId: nextRowId, product_id: "", quantity: "1", unit_price: "", line_total_input: null }]);
     setNextRowId((current) => current + 1);
+    setEditingQuotationId(null);
   }
 
   const subtotal = items.reduce((total, item) => (
@@ -3874,18 +3928,22 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
     }
     setSaving(true);
     try {
-      const response = await apiRequest("/quotations/create.php", {
-        method: "POST",
-        token,
-        shopId,
-        body: JSON.stringify({
-          ...values,
-          customer_name: values.customer_name.trim(),
-          mobile_number: values.mobile_number.trim(),
-          address: values.address.trim(),
-          items: items.map(({ product_id, quantity, unit_price }) => ({ product_id, quantity, unit_price })),
-        }),
-      });
+      const response = await apiRequest(
+        editingQuotationId === null ? "/quotations/create.php" : "/quotations/update.php",
+        {
+          method: "POST",
+          token,
+          shopId,
+          body: JSON.stringify({
+            ...(editingQuotationId === null ? {} : { quotation_id: editingQuotationId }),
+            ...values,
+            customer_name: values.customer_name.trim(),
+            mobile_number: values.mobile_number.trim(),
+            address: values.address.trim(),
+            items: items.map(({ product_id, quantity, unit_price }) => ({ product_id, quantity, unit_price })),
+          }),
+        },
+      );
       showToast("success", response.message);
       await loadQuotations("");
       setSearch("");
@@ -3896,6 +3954,45 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
       showToast("error", error.message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function editQuotation(quotation) {
+    setLoadingQuoteId(quotation.id);
+    try {
+      const response = await apiRequest(`/quotations/receipt.php?id=${encodeURIComponent(quotation.id)}`, { token, shopId });
+      const fullQuotation = response.data.quotation;
+      if (!["open", "expired"].includes(fullQuotation.status) || fullQuotation.converted_sale_id !== null) {
+        showToast("error", "শুধু বিক্রয়ে রূপান্তরিত না হওয়া কোটেশন সম্পাদনা করা যাবে।");
+        return;
+      }
+
+      setEditingQuotationId(fullQuotation.id);
+      setValues({
+        customer_id: fullQuotation.customer_id ? String(fullQuotation.customer_id) : "",
+        customer_name: fullQuotation.customer_name,
+        mobile_number: fullQuotation.mobile_number || "",
+        address: fullQuotation.address || "",
+        issue_date: fullQuotation.issue_date,
+        valid_until: fullQuotation.valid_until,
+        vat_amount: String(fullQuotation.vat_amount),
+        discount_amount: String(fullQuotation.discount_amount),
+        terms: fullQuotation.terms || "",
+      });
+      const quotationItems = fullQuotation.items.map((item, index) => ({
+        rowId: index + 1,
+        product_id: item.product_id ? String(item.product_id) : "",
+        quantity: String(item.quantity),
+        unit_price: String(item.unit_price),
+        line_total_input: null,
+      }));
+      setItems(quotationItems);
+      setNextRowId(quotationItems.length + 1);
+      setView("create");
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoadingQuoteId(null);
     }
   }
 
@@ -3941,14 +4038,27 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
             <button aria-label="কোটেশন বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
           </header>
           <div className="quotation-tabs no-print">
-            <button className={view === "create" ? "active" : ""} onClick={() => setView("create")} type="button"><Plus size={16} /> নতুন কোটেশন</button>
+            <button className={view === "create" ? "active" : ""} onClick={() => { if (editingQuotationId !== null) resetForm(); setView("create"); }} type="button"><Plus size={16} /> নতুন কোটেশন</button>
             <button className={view === "list" ? "active" : ""} onClick={() => setView("list")} type="button"><FileText size={16} /> কোটেশনের তালিকা</button>
           </div>
           {view === "create" ? (
             <form className="product-form quotation-form" onSubmit={handleSubmit}>
               <div className="product-form-grid quotation-client-grid">
-                <label className="product-form-field">
-                  <span className="product-field-label">সেটআপ কাস্টমার <span className="optional-label">ঐচ্ছিক</span></span>
+                <div className="product-form-field">
+                  <div className="sales-customer-field-heading">
+                    <span className="product-field-label">সেটআপ কাস্টমার <span className="optional-label">ঐচ্ছিক</span></span>
+                    {canCreateCustomer ? (
+                      <button
+                        aria-label="নতুন কাস্টমার যোগ করুন"
+                        className="user-action-button customer-quick-add"
+                        onClick={() => setShowQuickCustomerForm(true)}
+                        title="নতুন কাস্টমার যোগ করুন"
+                        type="button"
+                      >
+                        <Plus size={16} />
+                      </button>
+                    ) : null}
+                  </div>
                   <SearchableSelect
                     id="quotation-customer"
                     name="customer_id"
@@ -3963,7 +4073,7 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
                     placeholder="কাস্টমার খুঁজে নির্বাচন করুন"
                     value={values.customer_id}
                   />
-                </label>
+                </div>
                 <label className="product-form-field" htmlFor="quotation-customer-name">
                   <span className="product-field-label">কাস্টমার / কোম্পানির নাম</span>
                   <input className="product-field-control" id="quotation-customer-name" maxLength={180} name="customer_name" onChange={updateField} required value={values.customer_name} />
@@ -4020,7 +4130,20 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
                           <span className="purchase-input-group-text">{selectedUnit?.label || product?.unit || "ইউনিট"}</span>
                         </span></label></td>
                         <td><label className="sales-cart-cell-control" htmlFor={`quotation-price-${item.rowId}`}><input aria-label={`${index + 1} নম্বর সারির দর`} autoComplete="off" className="product-field-control" id={`quotation-price-${item.rowId}`} inputMode="decimal" maxLength={13} onChange={(event) => updateQuotationItem(item.rowId, "unit_price", event.target.value)} pattern={BENGALI_AMOUNT_PATTERN} required type="text" value={formatBengaliDigits(item.unit_price)} /></label></td>
-                        <td><input aria-label={`${index + 1} নম্বর সারির মোট মূল্য`} className="product-field-control purchase-line-total-input" readOnly type="text" value={formatBengaliDigits(formatMoney(lineTotal))} /></td>
+                        <td><input
+                          aria-label={`${index + 1} নম্বর সারির মোট মূল্য`}
+                          autoComplete="off"
+                          className="product-field-control sales-line-total-input"
+                          inputMode="decimal"
+                          maxLength={13}
+                          onBlur={() => finishQuotationLineTotalEdit(item.rowId)}
+                          onChange={(event) => updateQuotationItem(item.rowId, "line_total", event.target.value)}
+                          pattern={BENGALI_AMOUNT_PATTERN}
+                          type="text"
+                          value={item.line_total_input === null || item.line_total_input === undefined
+                            ? formatBengaliDigits(formatMoney(lineTotal))
+                            : formatBengaliDigits(item.line_total_input)}
+                        /></td>
                         <td><button aria-label={`${index + 1} নম্বর পণ্য সরান`} className="purchase-remove-row" disabled={items.length <= 1} onClick={() => setItems((current) => current.filter((entry) => entry.rowId !== item.rowId))} type="button"><Trash2 size={16} /></button></td>
                       </tr>
                     );
@@ -4041,44 +4164,92 @@ function QuotationPanel({ token, shopId, shop, onClose, onChanged, showToast, is
               </div>
               <footer className="product-form-actions">
                 <span>কোটেশন স্টক বা বকেয়া পরিবর্তন করে না।</span>
-                <div><button className="product-cancel-button" disabled={saving} onClick={resetForm} type="button">ফর্ম পরিষ্কার</button>
-                  <button className="product-save-button" disabled={saving || products.length === 0} type="submit">{saving ? <span className="button-spinner" /> : <Save size={17} />}{saving ? "সংরক্ষণ হচ্ছে..." : "কোটেশন সংরক্ষণ"}</button></div>
+                <div><button className="product-cancel-button" disabled={saving} onClick={() => { if (editingQuotationId !== null) setView("list"); resetForm(); }} type="button">{editingQuotationId === null ? "ফর্ম পরিষ্কার" : "সম্পাদনা বাতিল"}</button>
+                  <button className="product-save-button" disabled={saving || products.length === 0} type="submit">{saving ? <span className="button-spinner" /> : <Save size={17} />}{saving ? "সংরক্ষণ হচ্ছে..." : editingQuotationId === null ? "কোটেশন সংরক্ষণ" : "কোটেশন আপডেট"}</button></div>
               </footer>
             </form>
           ) : (
             <div className="quotation-list-content">
               <form className="quotation-search no-print" onSubmit={(event) => { event.preventDefault(); loadQuotations(); }}>
                 <input className="product-field-control" maxLength={120} onChange={(event) => setSearch(event.target.value)} placeholder="কোটেশন নম্বর, কাস্টমার বা মোবাইল খুঁজুন" value={search} />
-                <button className="user-action-button" type="submit"><Search size={16} /> খুঁজুন</button>
+                <button className="user-action-button search-action-button" type="submit"><Search size={16} /> খুঁজুন</button>
               </form>
               {loading ? <div className="user-list-empty"><span className="button-spinner" /> কোটেশন লোড হচ্ছে...</div> : quotations.length ? (
-                <div className="stock-report-table-wrap quotation-list-table-wrap">
-                  <table className="stock-report-table quotation-list-table">
-                    <thead><tr><th>কোটেশন</th><th>কাস্টমার / কোম্পানি</th><th>তারিখ</th><th>মেয়াদ</th><th>মোট</th><th>অবস্থা</th><th className="no-print">কাজ</th></tr></thead>
-                    <tbody>{quotations.map((quotation) => (
-                      <tr key={quotation.id}>
-                        <td><strong>{quotation.quotation_number}</strong></td>
-                        <td>{quotation.customer_name}<small>{quotation.mobile_number || ""}</small></td>
-                        <td>{quotation.issue_date}</td>
-                        <td>{quotation.valid_until}</td>
-                        <td>৳ {formatMoney(quotation.total_amount)}</td>
-                        <td><span className={`quotation-status quotation-status-${quotation.status}`}>{statusLabels[quotation.status] || quotation.status}</span>
-                          {quotation.invoice_number ? <small>{quotation.invoice_number}</small> : null}</td>
-                        <td className="no-print">
-                          <div className="quotation-row-actions">
-                            <button className="user-action-button" disabled={loadingQuoteId !== null} onClick={() => openQuotation(quotation, "print")} type="button"><Printer size={14} /> মেমো</button>
-                            {quotation.status === "open" ? <button className="product-save-button quotation-convert-button" disabled={loadingQuoteId !== null} onClick={() => openQuotation(quotation, "convert")} type="button"><ShoppingCart size={14} /> বিক্রয়</button> : null}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}</tbody>
-                  </table>
-                </div>
+                <>
+                  <div className="stock-report-table-wrap quotation-list-table-wrap">
+                    <table className="stock-report-table quotation-list-table">
+                      <thead><tr><th>কোটেশন</th><th>কাস্টমার / কোম্পানি</th><th>তারিখ</th><th>মেয়াদ</th><th>মোট</th><th>অবস্থা</th><th className="no-print">কাজ</th></tr></thead>
+                      <tbody>{visibleQuotations.map((quotation) => (
+                        <tr key={quotation.id}>
+                          <td><strong>{quotation.quotation_number}</strong></td>
+                          <td>{quotation.customer_name}<small>{quotation.mobile_number || ""}</small></td>
+                          <td>{quotation.issue_date}</td>
+                          <td>{quotation.valid_until}</td>
+                          <td>৳ {formatBengaliDigits(formatMoney(quotation.total_amount))}</td>
+                          <td><span className={`quotation-status quotation-status-${quotation.status}`}>{statusLabels[quotation.status] || quotation.status}</span>
+                            {quotation.invoice_number ? <small>{quotation.invoice_number}</small> : null}</td>
+                          <td className="no-print">
+                            <div className="quotation-row-actions">
+                              {["open", "expired"].includes(quotation.status) ? <button className="user-action-button quotation-edit-button" disabled={loadingQuoteId !== null} onClick={() => editQuotation(quotation)} type="button"><Pencil size={14} /> এডিট</button> : null}
+                              <button className="user-action-button quotation-memo-button" disabled={loadingQuoteId !== null} onClick={() => openQuotation(quotation, "print")} type="button"><Printer size={14} /> মেমো</button>
+                              {quotation.status === "open" ? <button className="product-save-button quotation-convert-button" disabled={loadingQuoteId !== null} onClick={() => openQuotation(quotation, "convert")} type="button"><ShoppingCart size={14} /> বিক্রয়</button> : null}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                  <div className="product-list-pagination no-print">
+                    <span>
+                      {numberFormatter.format((currentQuotationPage - 1) * quotationPageSize + 1)}
+                      {"–"}
+                      {numberFormatter.format(Math.min(currentQuotationPage * quotationPageSize, quotations.length))}
+                      {" / "}
+                      {numberFormatter.format(quotations.length)}টি
+                    </span>
+                    <div>
+                      <span className="product-list-page-size">
+                        প্রতি পাতায়
+                        {[10, 25, 50].map((size) => (
+                          <button
+                            aria-pressed={quotationPageSize === size}
+                            className={quotationPageSize === size ? "product-list-page-size-active" : ""}
+                            key={size}
+                            onClick={() => {
+                              setQuotationPageSize(size);
+                              setQuotationPage(1);
+                            }}
+                            type="button"
+                          >
+                            {numberFormatter.format(size)}
+                          </button>
+                        ))}
+                      </span>
+                      <button disabled={currentQuotationPage <= 1} onClick={() => setQuotationPage(currentQuotationPage - 1)} type="button">আগের</button>
+                      <strong>{numberFormatter.format(currentQuotationPage)} / {numberFormatter.format(quotationPageCount)}</strong>
+                      <button disabled={currentQuotationPage >= quotationPageCount} onClick={() => setQuotationPage(currentQuotationPage + 1)} type="button">পরের</button>
+                    </div>
+                  </div>
+                </>
               ) : <div className="user-list-empty">কোনো কোটেশন পাওয়া যায়নি।</div>}
             </div>
           )}
         </section>
       </div>
+      {showQuickCustomerForm && typeof document !== "undefined" ? createPortal(
+        <CustomerSetupForm
+          canDelete={false}
+          canEdit={false}
+          initialShowEditor
+          onClose={() => setShowQuickCustomerForm(false)}
+          onCustomerCreated={handleQuickCustomerCreated}
+          onDataChanged={onChanged}
+          showToast={showToast}
+          shopId={shopId}
+          token={token}
+        />,
+        document.body,
+      ) : null}
       {preview ? <QuotationMemo quotation={preview.quotation} shop={preview.shop || shop} onClose={() => setPreview(null)} /> : null}
       {conversionQuote ? (
         <SalesForm
@@ -4743,7 +4914,7 @@ function SalesForm({
               <button className="user-action-button sales-receipt-share-button" onClick={shareReceipt} type="button">
                 <Share2 size={16} /> শেয়ার
               </button>
-              <button className="product-save-button" onClick={onClose} type="button">সম্পন্ন</button>
+              <button className="product-save-button" onClick={onClose} type="button"><X size={16} /> সম্পন্ন</button>
             </div>
           </div>
         ) : (
@@ -5432,7 +5603,7 @@ function SalesReceiptMemo({ receipt, shop, onClose, showToast, isAdmin = false }
           <div className="sales-receipt-actions no-print">
             <button className="user-action-button sales-receipt-print-button" onClick={() => window.print()} type="button"><Printer size={17} /> প্রিন্ট মেমো</button>
             <button className="user-action-button sales-receipt-share-button" onClick={shareReceipt} type="button"><Share2 size={17} /> শেয়ার</button>
-            <button className="product-save-button" onClick={onClose} type="button">বন্ধ</button>
+            <button className="product-save-button" onClick={onClose} type="button"><X size={16} /> বন্ধ</button>
           </div>
         </div>
       </section>
@@ -5536,7 +5707,7 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
           </footer>
           <div className="sales-receipt-actions no-print">
             <button className="user-action-button sales-receipt-print-button" onClick={() => window.print()} type="button"><Printer size={17} /> প্রিন্ট মেমো</button>
-            <button className="product-save-button" onClick={onClose} type="button">বন্ধ</button>
+            <button className="product-save-button" onClick={onClose} type="button"><X size={16} /> বন্ধ</button>
           </div>
         </div>
       </section>
@@ -7083,7 +7254,7 @@ function SearchableSelect({
   required = false,
   ariaLabel,
   portalOptions = false,
-  highlightMatch = false,
+  highlightMatch = true,
 }) {
   const generatedId = useId();
   const controlId = id || generatedId;
@@ -7245,7 +7416,7 @@ function SearchableSelect({
   );
 }
 
-function SearchableReportSelect({ label, value, options, placeholder, onChange, highlightMatch = false }) {
+function SearchableReportSelect({ label, value, options, placeholder, onChange, highlightMatch = true }) {
   return (
     <SearchableSelect
       ariaLabel={label}
@@ -9251,7 +9422,7 @@ function DeleteAuditLogPanel({ token, onClose, showToast }) {
                 value={search}
               />
             </label>
-            <button className="product-save-button" disabled={loading} type="submit">
+            <button className="product-save-button search-action-button" disabled={loading} type="submit">
               {loading ? <span className="button-spinner" /> : <Search size={16} />} খুঁজুন
             </button>
           </form>
@@ -9846,6 +10017,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       ) : null}
       {showQuotationPanel ? (
         <QuotationPanel
+          canCreateCustomer={user.role === "owner" || user.permissions?.includes("setup")}
           isAdmin={user.role === "owner"}
           onClose={() => setShowQuotationPanel(false)}
           onChanged={refreshDashboardSummary}
@@ -10339,7 +10511,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
                         </strong>
                         <button
                           aria-label={`${activityKind} ${activity.reference} মেমো প্রিন্ট করুন`}
-                          className="user-action-button dashboard-activity-print"
+                          className="user-action-button dashboard-activity-print dashboard-activity-print-memo"
                           disabled={loadingActivityMemoId !== null}
                           onClick={() => openActivityMemo(activity)}
                           title="মেমো প্রিন্ট"
@@ -10351,7 +10523,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
                         {isSale && canManageSales ? (
                           <button
                             aria-label={`${activity.reference} SMS আবার পাঠান`}
-                            className="user-action-button dashboard-activity-print"
+                            className="user-action-button dashboard-activity-print dashboard-activity-print-sms"
                             disabled={resendingActivitySmsId !== null}
                             onClick={() => resendActivitySms(activity)}
                             title="SMS আবার পাঠান"

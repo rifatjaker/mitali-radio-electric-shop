@@ -105,6 +105,7 @@ try {
             'id' => (int) $pdo->lastInsertId(),
             'customer_name' => $customerName,
             'mobile_number' => $mobileNumber,
+            'address' => $address,
             'customer_level' => $customerLevel,
             'opening_balance' => $openingBalance,
             'current_balance' => $openingBalance,

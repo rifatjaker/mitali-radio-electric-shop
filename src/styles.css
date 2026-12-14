@@ -1,19 +1,19 @@
 @import "tailwindcss";
-@import "@fontsource/noto-sans-bengali/400.css";
-@import "@fontsource/noto-sans-bengali/500.css";
-@import "@fontsource/noto-sans-bengali/600.css";
-@import "@fontsource/noto-sans-bengali/700.css";
+@import "@fontsource/noto-serif-bengali/400.css";
+@import "@fontsource/noto-serif-bengali/500.css";
+@import "@fontsource/noto-serif-bengali/600.css";
+@import "@fontsource/noto-serif-bengali/700.css";
+@import "@fontsource/noto-serif-bengali/800.css";
+@import "@fontsource/noto-serif-bengali/900.css";
 
 :root {
-  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  font-family: "Noto Serif Bengali", "Nirmala UI", Vrinda, serif;
   color: #17231d;
   background: #f5f7f4;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 * {
@@ -1119,20 +1119,20 @@ body:has(.shop-switch-overlay) {
 
 .metric-label {
   color: #67746b;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .metric-value {
   align-self: start;
   color: #1d3124;
-  font-size: 24px;
+  font-size: 26px;
   line-height: 1.2;
 }
 
 .metric-value-unavailable {
   color: #7a746d;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .metric-note {
@@ -1141,7 +1141,7 @@ body:has(.shop-switch-overlay) {
   padding-top: 10px;
   border-top: 1px solid rgba(67, 91, 73, 0.11);
   color: #64736a;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dashboard-overview-grid {
@@ -1362,7 +1362,7 @@ body:has(.shop-switch-overlay) {
 .dashboard-activity-details strong {
   overflow: hidden;
   color: #34483a;
-  font-size: 12px;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1370,7 +1370,7 @@ body:has(.shop-switch-overlay) {
 .dashboard-activity-details small {
   overflow: hidden;
   color: #68766d;
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1378,7 +1378,7 @@ body:has(.shop-switch-overlay) {
 .dashboard-activity-amount {
   flex: 0 0 auto;
   color: #3968ad;
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -1398,7 +1398,33 @@ body:has(.shop-switch-overlay) {
   border-color: #dce7de;
   border-radius: 7px;
   color: #355641;
-  font-size: 10px;
+  font-size: 11px;
+}
+
+.user-action-button.dashboard-activity-print-memo {
+  border-color: #b7c9ed;
+  background: linear-gradient(135deg, #edf4ff, #dce8ff);
+  color: #315b9a;
+  box-shadow: 0 2px 6px rgba(49, 91, 154, 0.12);
+}
+
+.user-action-button.dashboard-activity-print-memo:hover:not(:disabled) {
+  border-color: #8eabe0;
+  background: linear-gradient(135deg, #e1ecff, #cddcff);
+  color: #244b86;
+}
+
+.user-action-button.dashboard-activity-print-sms {
+  border-color: #b9ddc3;
+  background: linear-gradient(135deg, #eff8f1, #dff1e3);
+  color: #237344;
+  box-shadow: 0 2px 6px rgba(35, 115, 68, 0.12);
+}
+
+.user-action-button.dashboard-activity-print-sms:hover:not(:disabled) {
+  border-color: #83c395;
+  background: linear-gradient(135deg, #e3f4e7, #d0ecd7);
+  color: #185b34;
 }
 
 .dashboard-activity-print:disabled {
@@ -2105,7 +2131,7 @@ body:has(.shop-switch-overlay) {
 .product-modal-header p {
   margin: 2px 0 0;
   color: #859188;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .product-modal-close {
@@ -2526,18 +2552,28 @@ body:has(.shop-switch-overlay) {
   display: flex;
   min-height: 0;
   align-items: center;
+  margin-bottom: 1px;
   padding-right: 38px;
 }
 
-.customer-quick-add {
+.user-action-button.customer-quick-add {
   position: absolute;
   top: 50%;
   right: 0;
   min-width: 30px;
   min-height: 30px;
   padding: 5px;
-  color: #236d46;
+  border-color: #1d7148;
+  background: linear-gradient(135deg, #258353, #17603d);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(29, 113, 72, 0.18);
   transform: translateY(-50%);
+}
+
+.user-action-button.customer-quick-add:hover:not(:disabled) {
+  border-color: #124d32;
+  background: linear-gradient(135deg, #206f47, #124d32);
+  color: #fff;
 }
 
 .sales-cart-heading {
@@ -3402,7 +3438,7 @@ body :is(p, small, td, th, label, dt, dd),
 
 @media print {
   body {
-    font-family: "Noto Sans Bengali", sans-serif;
+    font-family: "Noto Serif Bengali", "Nirmala UI", Vrinda, serif;
     font-synthesis: none;
     line-height: 1.45;
   }
@@ -3876,6 +3912,10 @@ body :is(p, small, td, th, label, dt, dd),
   min-height: 28px;
 }
 
+.quotation-client-grid .sales-customer-field-heading {
+  min-height: 27px;
+}
+
 .quotation-bottom-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 0.6fr);
@@ -3931,6 +3971,11 @@ body :is(p, small, td, th, label, dt, dd),
   min-width: 820px;
 }
 
+.quotation-list-table th:nth-child(2),
+.quotation-list-table td:nth-child(2) {
+  text-align: left;
+}
+
 .stock-report-table.quotation-list-table tbody td:first-child {
   display: table-cell;
 }
@@ -3954,6 +3999,33 @@ body :is(p, small, td, th, label, dt, dd),
   padding: 5px 8px;
   font-size: 10px;
   white-space: nowrap;
+}
+
+.quotation-row-actions .quotation-edit-button {
+  border-color: #f0d39a;
+  background: linear-gradient(135deg, #fff8e8, #ffedc5);
+  color: #825a10;
+  font-weight: 700;
+}
+
+.quotation-row-actions .quotation-edit-button:hover:not(:disabled) {
+  border-color: #dfbd70;
+  background: linear-gradient(135deg, #fff0cf, #ffe3a3);
+  color: #694507;
+}
+
+.quotation-row-actions .quotation-memo-button {
+  border-color: #b7c9ed;
+  background: linear-gradient(135deg, #edf4ff, #dce8ff);
+  color: #315b9a;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(49, 91, 154, 0.12);
+}
+
+.quotation-row-actions .quotation-memo-button:hover:not(:disabled) {
+  border-color: #8eabe0;
+  background: linear-gradient(135deg, #e1ecff, #cddcff);
+  color: #244b86;
 }
 
 .quotation-status {
@@ -5077,6 +5149,12 @@ body :is(p, small, td, th, label, dt, dd),
   min-height: 42px;
   font-size: 13px;
   white-space: nowrap;
+}
+
+.stock-report-filters .cashbook-print-button {
+  min-width: 132px;
+  min-height: 42px;
+  font-size: 13px;
 }
 
 .stock-report-print-heading {
@@ -6247,13 +6325,16 @@ body :is(p, small, td, th, label, dt, dd),
 }
 
 .product-cancel-button {
-  border: 1px solid #e0e7e1;
-  background: #fff;
-  color: #68756c;
+  border: 1px solid #b7c9ed;
+  background: linear-gradient(135deg, #edf4ff, #dce8ff);
+  color: #315b9a;
+  box-shadow: 0 2px 6px rgba(49, 91, 154, 0.1);
 }
 
 .product-cancel-button:hover:not(:disabled) {
-  background: #f7f9f7;
+  border-color: #8eabe0;
+  background: linear-gradient(135deg, #e1ecff, #cddcff);
+  color: #244b86;
 }
 
 .product-save-button {
@@ -6266,6 +6347,21 @@ body :is(p, small, td, th, label, dt, dd),
 
 .product-save-button:hover:not(:disabled) {
   background: linear-gradient(135deg, #206f47, #124d32);
+}
+
+.search-action-button,
+.user-action-button.search-action-button {
+  border-color: #b7c9ed;
+  background: linear-gradient(135deg, #edf4ff, #dce8ff);
+  color: #315b9a;
+  box-shadow: 0 2px 6px rgba(49, 91, 154, 0.12);
+}
+
+.search-action-button:hover:not(:disabled),
+.user-action-button.search-action-button:hover:not(:disabled) {
+  border-color: #8eabe0;
+  background: linear-gradient(135deg, #e1ecff, #cddcff);
+  color: #244b86;
 }
 
 .product-save-button:disabled,
@@ -6742,12 +6838,12 @@ body :is(p, small, td, th, label, dt, dd),
   }
 
   .metric-label {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .metric-note {
     margin-top: 10px;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .dashboard-overview-grid {
@@ -8058,4 +8154,37 @@ small,
   .module-coming-soon {
     font-size: 10px;
   }
+}
+
+.dashboard-shortcuts .panel-eyebrow {
+  font-size: 12px;
+}
+
+.dashboard-shortcuts .delete-audit-open-button {
+  font-size: 11px;
+}
+
+.quick-action-list strong {
+  font-size: 13px;
+}
+
+.quick-action-list small,
+.dashboard-presence-user small {
+  font-size: 13px !important;
+}
+
+.dashboard-presence-heading h3 {
+  font-size: 14px;
+}
+
+.dashboard-presence-heading > span {
+  font-size: 10px;
+}
+
+.dashboard-presence-user strong {
+  font-size: 12px;
+}
+
+.presence-status-label {
+  font-size: 11px;
 }
