@@ -95,7 +95,7 @@ try {
                    AND sr.return_date < :returns_date_from
              ), 0)
              - COALESCE((
-                 SELECT SUM(cp.payment_amount)
+                 SELECT SUM(cp.payment_amount + cp.discount_amount)
                  FROM customer_payments cp
                  WHERE cp.shop_id = :payments_shop_id AND cp.customer_id = :payments_customer_id
                    AND DATE(cp.created_at) < :payments_date_from
@@ -156,6 +156,15 @@ try {
             FROM customer_payments cp
             WHERE cp.shop_id = :payments_shop_id AND cp.customer_id = :payments_customer_id
               AND DATE(cp.created_at) BETWEEN :payments_date_from AND :payments_date_to
+            UNION ALL
+            SELECT \'discount\' AS event_type, DATE(cp.created_at) AS transaction_date,
+                   cp.created_at AS sort_time, CONCAT(\'ছাড় #\', cp.id) AS reference,
+                   \'বকেয়া ছাড়\' AS description,
+                   0 AS debit, cp.discount_amount AS credit
+            FROM customer_payments cp
+            WHERE cp.shop_id = :discount_shop_id AND cp.customer_id = :discount_customer_id
+              AND DATE(cp.created_at) BETWEEN :discount_date_from AND :discount_date_to
+              AND cp.discount_amount > 0
          ) ledger_events
          ORDER BY transaction_date, sort_time, event_type, reference
          LIMIT 5001'
@@ -173,6 +182,10 @@ try {
         'payments_customer_id' => $customerId,
         'payments_date_from' => $dateFrom,
         'payments_date_to' => $dateTo,
+        'discount_shop_id' => $shopId,
+        'discount_customer_id' => $customerId,
+        'discount_date_from' => $dateFrom,
+        'discount_date_to' => $dateTo,
     ]);
     $events = $eventsQuery->fetchAll();
     $truncated = count($events) > $limit;

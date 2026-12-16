@@ -5679,7 +5679,7 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
               </dl>
             </>
           ) : (
-            <dl className="sales-receipt-summary">
+            <dl className={`sales-receipt-summary${isCustomerPayment ? " sales-receipt-customer-payment-summary" : ""}`}>
               <div><dt>{isCustomerPayment ? "আদায়ের মাধ্যম" : "পেমেন্ট পদ্ধতি"}</dt><dd>{receipt.payment_method === "bank" ? "By Bank · ব্যাংক" : "By Cash · নগদ"}</dd></div>
               {receipt.payment_method === "bank" ? (
                 <div><dt>ব্যাংক হিসাব</dt><dd>{[receipt.bank_name, receipt.account_name, receipt.account_number, receipt.branch_name].filter(Boolean).join(" · ") || "—"}</dd></div>
@@ -5688,6 +5688,7 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
                 <>
                   <div><dt>পূর্বের বকেয়া</dt><dd>৳ {receipt.previous_due === null ? "—" : formatBengaliDigits(formatMoney(receipt.previous_due))}</dd></div>
                   <div><dt>আদায়কৃত অর্থ</dt><dd>৳ {formatBengaliDigits(formatMoney(receipt.payment_amount))}</dd></div>
+                  {Number(receipt.discount_amount) > 0 ? <div><dt>বিশেষ ছাড়</dt><dd>৳ {formatBengaliDigits(formatMoney(receipt.discount_amount))}</dd></div> : null}
                   <div className="sales-receipt-net"><dt>বর্তমান বকেয়া</dt><dd>৳ {receipt.current_due === null ? "—" : formatBengaliDigits(formatMoney(receipt.current_due))}</dd></div>
                 </>
               ) : (
@@ -6142,6 +6143,7 @@ function CustomerPaymentForm({ token, shopId, shop, onClose, onDataChanged, show
   const [bankAccounts, setBankAccounts] = useState([]);
   const [customerId, setCustomerId] = useState("");
   const [paymentAmount, setPaymentAmount] = useState("");
+  const [specialDiscountAmount, setSpecialDiscountAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [bankAccountId, setBankAccountId] = useState("");
   const [note, setNote] = useState("");
@@ -6193,7 +6195,10 @@ function CustomerPaymentForm({ token, shopId, shop, onClose, onDataChanged, show
   const selectedCustomer = customers.find((customer) => String(customer.id) === String(customerId));
   const previousDue = Number(selectedCustomer?.current_due || 0);
   const numericPayment = Number(paymentAmount);
-  const currentDue = previousDue - (Number.isFinite(numericPayment) ? numericPayment : 0);
+  const numericSpecialDiscount = Number(specialDiscountAmount);
+  const currentDue = previousDue
+    - (Number.isFinite(numericPayment) ? numericPayment : 0)
+    - (Number.isFinite(numericSpecialDiscount) ? numericSpecialDiscount : 0);
 
   async function openPaymentMemo(paymentId) {
     try {
@@ -6213,8 +6218,10 @@ function CustomerPaymentForm({ token, shopId, shop, onClose, onDataChanged, show
       showToast("error", "বকেয়া থাকা কাস্টমার নির্বাচন করুন।");
       return;
     }
-    if (!Number.isFinite(numericPayment) || numericPayment <= 0 || numericPayment > previousDue) {
-      showToast("error", "আদায়ের পরিমাণ শূন্যের বেশি এবং বর্তমান বকেয়ার মধ্যে লিখুন।");
+    if (!Number.isFinite(numericPayment) || numericPayment <= 0
+      || !Number.isFinite(numericSpecialDiscount) || numericSpecialDiscount < 0
+      || numericPayment + numericSpecialDiscount > previousDue) {
+      showToast("error", "আদায় ও বিশেষ ছাড়ের মোট বর্তমান বকেয়ার বেশি হতে পারবে না, এবং আদায়ের পরিমাণ শূন্যের বেশি হতে হবে।");
       return;
     }
     if (paymentMethod === "bank" && !bankAccountId) {
@@ -6230,6 +6237,7 @@ function CustomerPaymentForm({ token, shopId, shop, onClose, onDataChanged, show
         body: JSON.stringify({
           customer_id: customerId,
           payment_amount: paymentAmount,
+          special_discount_amount: specialDiscountAmount || "০",
           payment_method: paymentMethod,
           bank_account_id: paymentMethod === "bank" ? bankAccountId : null,
           note,
@@ -6279,6 +6287,7 @@ function CustomerPaymentForm({ token, shopId, shop, onClose, onDataChanged, show
                   onChange={(event) => {
                     setCustomerId(event.target.value);
                     setPaymentAmount("");
+                    setSpecialDiscountAmount("");
                   }}
                   options={[
                     { value: "", label: "কাস্টমার নির্বাচন করুন" },
@@ -6299,6 +6308,10 @@ function CustomerPaymentForm({ token, shopId, shop, onClose, onDataChanged, show
               <label className="product-form-field" htmlFor="customer-payment-amount">
                 <span className="product-field-label">আদায় (৳)</span>
                 <input autoComplete="off" className="product-field-control customer-payment-amount" id="customer-payment-amount" inputMode="decimal" maxLength={13} onChange={(event) => setPaymentAmount(normalizeBengaliDigits(event.target.value))} pattern={BENGALI_AMOUNT_PATTERN} required type="text" value={formatBengaliDigits(paymentAmount)} />
+              </label>
+              <label className="product-form-field" htmlFor="customer-payment-special-discount">
+                <span className="product-field-label">বিশেষ ছাড় (৳)</span>
+                <input autoComplete="off" className="product-field-control" id="customer-payment-special-discount" inputMode="decimal" maxLength={13} onChange={(event) => setSpecialDiscountAmount(normalizeBengaliDigits(event.target.value))} pattern={BENGALI_AMOUNT_PATTERN} type="text" value={formatBengaliDigits(specialDiscountAmount)} />
               </label>
               <div className="product-form-field">
                 <span className="product-field-label">বর্তমান বকেয়া</span>
@@ -7794,10 +7807,17 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
   const [report, setReport] = useState(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [printingCustomerId, setPrintingCustomerId] = useState(null);
   const title = type === "customer" ? "কাস্টমার বকেয়া তালিকা" : "মহাজন পাওনা তালিকা";
   const subject = type === "customer" ? "কাস্টমার" : "মহাজন";
 
   function printReport() {
+    setPrintingCustomerId(null);
+    requestAnimationFrame(() => window.print());
+  }
+
+  function printCustomer(customerId) {
+    setPrintingCustomerId(customerId);
     requestAnimationFrame(() => window.print());
   }
 
@@ -7820,6 +7840,15 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
     };
   }, [type, token, shopId, showToast]);
 
+  useEffect(() => {
+    function clearIndividualPrint() {
+      setPrintingCustomerId(null);
+    }
+
+    window.addEventListener("afterprint", clearIndividualPrint);
+    return () => window.removeEventListener("afterprint", clearIndividualPrint);
+  }, []);
+
   const rows = report?.rows || [];
   const normalizedSearch = search.trim().toLocaleLowerCase();
   const visibleRows = normalizedSearch
@@ -7830,7 +7859,7 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
 
   return (
     <div className="product-modal-backdrop stock-report-backdrop">
-      <section aria-labelledby="outstanding-report-title" aria-modal="true" className={`product-modal stock-report-modal outstanding-report-modal${type === "customer" ? " customer-due-list-modal" : ""}`} role="dialog">
+      <section aria-labelledby="outstanding-report-title" aria-modal="true" className={`product-modal stock-report-modal outstanding-report-modal${type === "customer" ? " customer-due-list-modal" : ""}${printingCustomerId !== null ? " individual-customer-print" : ""}`} role="dialog">
         <header className="product-modal-header no-print">
           <span className="product-modal-icon">{type === "customer" ? <Users size={22} /> : <Wallet size={22} />}</span>
           <div><h2 id="outstanding-report-title">{title}</h2><p>{type === "customer" ? "কাস্টমারের কাছ থেকে আদায়যোগ্য বর্তমান বকেয়ার তালিকা।" : "মহাজন/সাপ্লায়ারকে পরিশোধযোগ্য বর্তমান পাওনার তালিকা।"}</p></div>
@@ -7844,8 +7873,9 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
           <button className="user-action-button cashbook-print-button" disabled={!visibleRows.length} onClick={printReport} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </div>
         <div className="stock-report-print-heading outstanding-report-print-heading">
+          {type === "customer" ? <span className="outstanding-report-bismillah">বিসমিল্লাহির রাহমানির রাহিম</span> : null}
           <ShopPrintHeader shop={shop} />
-          <span>{title}</span>
+          <span>{printingCustomerId !== null ? "একক কাস্টমার বকেয়া বিবরণ" : title}</span>
           <small>প্রস্তুতের সময়: {report?.generated_at || "—"}</small>
         </div>
         {report ? (
@@ -7862,15 +7892,27 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
           ) : (
             <>
               <table className="sales-report-table outstanding-report-table">
-                <thead><tr><th>ক্রম</th><th>{subject}</th><th>মোবাইল</th><th>ঠিকানা</th><th>{type === "customer" ? "বকেয়া" : "পাওনা"}</th></tr></thead>
+                <thead><tr><th>ক্রম</th><th>{subject}</th><th>মোবাইল</th><th>ঠিকানা</th><th>{type === "customer" ? "বকেয়া" : "পাওনা"}</th>{type === "customer" ? <th className="no-print">প্রিন্ট</th> : null}</tr></thead>
                 <tbody>
                   {visibleRows.map((row, index) => (
-                    <tr key={row.id}>
+                    <tr className={printingCustomerId === row.id ? "outstanding-report-print-row" : undefined} key={row.id}>
                       <td>{numberFormatter.format(index + 1)}</td>
                       <td><strong>{row.name}</strong></td>
                       <td>{row.mobile_number || "—"}</td>
                       <td>{row.address || "—"}</td>
                       <td><strong>৳ {formatMoney(row.due)}</strong></td>
+                      {type === "customer" ? (
+                        <td className="no-print">
+                          <button
+                            aria-label={`${row.name} এর বকেয়া প্রিন্ট করুন`}
+                            className="user-action-button customer-due-print-button"
+                            onClick={() => printCustomer(row.id)}
+                            type="button"
+                          >
+                            <Printer size={14} /> প্রিন্ট
+                          </button>
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>

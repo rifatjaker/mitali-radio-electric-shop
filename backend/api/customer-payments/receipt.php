@@ -19,7 +19,8 @@ if ($paymentId === false || $paymentId === null || $paymentId < 1) {
 
 try {
     $statement = database()->prepare(
-        'SELECT cp.id, cp.payment_amount, cp.previous_due, cp.current_due,
+        'SELECT cp.id, cp.payment_amount, cp.discount_amount, cp.previous_due,
+                COALESCE(cp.current_due, cp.previous_due - cp.payment_amount - cp.discount_amount) AS current_due,
                 cp.payment_method, cp.note,
                 DATE(cp.created_at) AS payment_date,
                 DATE_FORMAT(cp.created_at, \'%H:%i\') AS payment_time,
@@ -40,6 +41,7 @@ try {
     }
     $payment['id'] = (int) $payment['id'];
     $payment['payment_amount'] = (float) $payment['payment_amount'];
+    $payment['discount_amount'] = (float) $payment['discount_amount'];
     foreach (['previous_due', 'current_due'] as $field) {
         $payment[$field] = $payment[$field] === null ? null : (float) $payment[$field];
     }

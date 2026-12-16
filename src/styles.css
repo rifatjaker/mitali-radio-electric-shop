@@ -3171,6 +3171,30 @@ body:has(.shop-switch-overlay) {
   font-weight: 600;
 }
 
+.sales-receipt-customer-payment-summary {
+  max-width: 470px;
+}
+
+.sales-receipt-customer-payment-summary > div {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.sales-receipt-customer-payment-summary dt {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sales-receipt-customer-payment-summary dd {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sales-receipt-customer-payment-summary .sales-receipt-net,
+.sales-receipt-customer-payment-summary .sales-receipt-net dd {
+  font-size: 17px !important;
+}
+
 .sales-receipt-net {
   padding-top: 8px;
   border-top: 1px solid #dfe7e0;
@@ -4642,6 +4666,29 @@ body :is(p, small, td, th, label, dt, dd),
   min-height: 36px;
 }
 
+.customer-due-print-button {
+  min-height: 28px;
+  gap: 5px;
+  padding: 4px 8px;
+  border-color: #1e7043;
+  background: linear-gradient(135deg, #2d8a53, #1d6b3f);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(35, 115, 68, 0.16);
+  font-size: 11px;
+}
+
+.customer-due-print-button:hover:not(:disabled) {
+  border-color: #155b34;
+  background: linear-gradient(135deg, #267a49, #165c35);
+  color: #fff;
+}
+
+.outstanding-report-bismillah {
+  color: #174b2d;
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .customer-due-list-modal .outstanding-report-summary {
   gap: 8px;
   padding-top: 10px;
@@ -4666,6 +4713,7 @@ body :is(p, small, td, th, label, dt, dd),
   min-width: 760px;
 }
 
+.outstanding-report-table td:nth-child(5),
 .outstanding-report-table td:last-child,
 .outstanding-report-table tfoot td {
   text-align: right;
@@ -5705,6 +5753,12 @@ body :is(p, small, td, th, label, dt, dd),
   .outstanding-report-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 0 0 8px;
+  }
+
+  .individual-customer-print .outstanding-report-summary,
+  .individual-customer-print .outstanding-report-table tfoot,
+  .individual-customer-print .outstanding-report-table tbody tr:not(.outstanding-report-print-row) {
+    display: none !important;
   }
 
   .outstanding-report-table {

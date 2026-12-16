@@ -21,6 +21,14 @@ $paymentAmount = normalizeBengaliDigits(trim((string) ($body['payment_amount'] ?
 if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $paymentAmount) || (float) $paymentAmount <= 0) {
     respond(422, false, 'আদায়ের পরিমাণ শূন্যের বেশি এবং সর্বোচ্চ ২ দশমিক ঘরে লিখুন।');
 }
+$specialDiscountInput = normalizeBengaliDigits(trim((string) ($body['special_discount_amount'] ?? '0')));
+if ($specialDiscountInput === '') {
+    $specialDiscountInput = '0';
+}
+if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $specialDiscountInput)) {
+    respond(422, false, 'বিশেষ ছাড়ের পরিমাণ শূন্য বা সর্বোচ্চ ২ দশমিক ঘরে লিখুন।');
+}
+$specialDiscountAmount = round((float) $specialDiscountInput, 2);
 $paymentMethod = (string) ($body['payment_method'] ?? '');
 if (!in_array($paymentMethod, ['cash', 'bank'], true)) {
     respond(422, false, 'By Cash অথবা By Bank নির্বাচন করুন।');
@@ -58,9 +66,9 @@ try {
         $pdo->rollBack();
         respond(409, false, 'এই কাস্টমারের কোনো বকেয়া নেই।');
     }
-    if ($amount > $previousDue + 0.001) {
+    if ($amount + $specialDiscountAmount > $previousDue + 0.001) {
         $pdo->rollBack();
-        respond(422, false, 'আদায়ের পরিমাণ কাস্টমারের বর্তমান বকেয়ার বেশি হতে পারবে না।');
+        respond(422, false, 'আদায় ও বিশেষ ছাড়ের মোট কাস্টমারের বর্তমান বকেয়ার বেশি হতে পারবে না।');
     }
     if ($paymentMethod === 'bank') {
         $bankQuery = $pdo->prepare(
@@ -73,12 +81,14 @@ try {
         }
     }
 
+    $currentDue = round($previousDue - $amount - $specialDiscountAmount, 2);
+
     $insert = $pdo->prepare(
         'INSERT INTO customer_payments (
-            shop_id, customer_id, payment_amount, previous_due, current_due,
+            shop_id, customer_id, payment_amount, discount_amount, previous_due, current_due,
             payment_method, bank_account_id, note, created_by
          ) VALUES (
-            :shop_id, :customer_id, :payment_amount, :previous_due, :current_due,
+            :shop_id, :customer_id, :payment_amount, :discount_amount, :previous_due, :current_due,
             :payment_method, :bank_account_id, :note, :created_by
          )'
     );
@@ -86,6 +96,7 @@ try {
         'shop_id' => $shopId,
         'customer_id' => $customerId,
         'payment_amount' => $paymentAmount,
+        'discount_amount' => $specialDiscountAmount,
         'previous_due' => $previousDue,
         'current_due' => $currentDue,
         'payment_method' => $paymentMethod,
@@ -94,7 +105,6 @@ try {
         'created_by' => $user['id'],
     ]);
     $paymentId = (int) $pdo->lastInsertId();
-    $currentDue = round($previousDue - $amount, 2);
     $balanceUpdate = $pdo->prepare(
         'UPDATE customers SET current_balance = :current_due
          WHERE id = :customer_id AND shop_id = :shop_id'
@@ -108,10 +118,14 @@ try {
     $shopNameQuery->execute(['shop_id' => $shopId]);
     $shopName = (string) ($shopNameQuery->fetchColumn() ?: 'মিতালী রেডিও ইলেকট্রিক');
     $pdo->commit();
+    $discountMessage = $specialDiscountAmount > 0
+        ? ' বিশেষ ছাড় ৳' . formatSmsMoney($specialDiscountAmount) . ' দেওয়া হয়েছে।'
+        : '';
     $smsText = sprintf(
-        'প্রিয় %s, আপনার কাছ থেকে ৳%s বাকি আদায় হয়েছে। আগের বাকি ৳%s, বর্তমান বাকি ৳%s। ধন্যবাদ - %s।',
+        'প্রিয় %s, আপনার কাছ থেকে ৳%s বাকি আদায় হয়েছে।%s আগের বাকি ৳%s, বর্তমান বাকি ৳%s। ধন্যবাদ - %s।',
         $customer['customer_name'],
         formatSmsMoney($amount),
+        $discountMessage,
         formatSmsMoney($previousDue),
         formatSmsMoney($currentDue),
         $shopName
@@ -124,6 +138,7 @@ try {
             'id' => $paymentId,
             'previous_due' => $previousDue,
             'payment_amount' => $amount,
+            'discount_amount' => $specialDiscountAmount,
             'current_due' => $currentDue,
             'payment_method' => $paymentMethod,
             'bank_account_id' => $bankAccountId,
