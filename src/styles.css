@@ -2909,6 +2909,40 @@ body:has(.shop-switch-overlay) {
   text-align: right;
 }
 
+.sales-final-preview {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #b9d9c1;
+  border-radius: 10px;
+  background: #f7fbf8;
+}
+
+.sales-final-preview h3,
+.sales-final-preview p {
+  margin: 0 0 8px;
+}
+
+.sales-preview-items {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.sales-preview-items > div,
+.sales-preview-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sales-preview-total {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #d8e5da;
+  font-size: 17px;
+  color: #1d7148;
+}
+
 .sales-total-bar {
   display: flex;
   flex-wrap: wrap;
@@ -6389,6 +6423,90 @@ body :is(p, small, td, th, label, dt, dd),
   border-color: #8eabe0;
   background: linear-gradient(135deg, #e1ecff, #cddcff);
   color: #244b86;
+}
+
+.sales-cancel-button {
+  border-color: #d8a39d;
+  background: linear-gradient(135deg, #fff4f2, #fde2df);
+  color: #9a3f36;
+  box-shadow: 0 2px 6px rgba(154, 63, 54, 0.1);
+}
+
+.sales-cancel-button:hover:not(:disabled) {
+  border-color: #c98982;
+  background: linear-gradient(135deg, #ffeae7, #fbd1cd);
+  color: #81352e;
+}
+
+.sales-pending-button {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid #d29b31;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #fff7df, #f7dea1);
+  color: #7a5600;
+  box-shadow: 0 2px 6px rgba(122, 86, 0, 0.12);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sales-pending-button:hover:not(:disabled) {
+  border-color: #b98118;
+  background: linear-gradient(135deg, #fff2c7, #f1cf78);
+  color: #654600;
+}
+
+.sales-pending-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.sales-preview-button,
+.sales-finalize-button {
+  display: inline-flex;
+  min-width: 132px;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sales-preview-button {
+  border: 1px solid #557fc5;
+  background: linear-gradient(135deg, #edf5ff, #bdd8ff);
+  color: #244f91;
+  box-shadow: 0 3px 8px rgba(55, 105, 177, 0.16);
+}
+
+.sales-preview-button:hover:not(:disabled) {
+  border-color: #3e69a8;
+  background: linear-gradient(135deg, #dcecff, #a8caff);
+  color: #173e78;
+}
+
+.sales-finalize-button {
+  border: 1px solid #1d7148;
+  background: linear-gradient(135deg, #258353, #17603d);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(29, 113, 72, 0.18);
+}
+
+.sales-finalize-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #206f47, #124d32);
+}
+
+.sales-preview-button:disabled,
+.sales-finalize-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
 }
 
 .product-save-button {

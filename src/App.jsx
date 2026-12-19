@@ -9,6 +9,7 @@ import {
   Boxes,
   CalendarDays,
   ClipboardList,
+  Clock3,
   ContactRound,
   FileText,
   Eye,
@@ -229,7 +230,7 @@ function LoginPage({ onLogin, busy, showToast }) {
   const [remember, setRemember] = useState(true);
 
   async function handleSubmit(event) {
-    event.preventDefault();
+    event?.preventDefault?.();
     if (!username.trim() || !password) {
       showToast("error", "ব্যবহারকারীর নাম ও পাসওয়ার্ড লিখুন।");
       return;
@@ -4328,6 +4329,23 @@ function SalesForm({
   const [walkInSuggestions, setWalkInSuggestions] = useState([]);
   const [selectedReturnInvoice, setSelectedReturnInvoice] = useState("");
   const [returnQuantities, setReturnQuantities] = useState({});
+  const [showPreview, setShowPreview] = useState(false);
+  const [saleDrafts, setSaleDrafts] = useState([]);
+  const [selectedDraftId, setSelectedDraftId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/sales/drafts/list.php", { token, shopId })
+      .then((response) => {
+        if (active) setSaleDrafts(response.data.drafts || []);
+      })
+      .catch(() => {
+        // Draft support can be unavailable until the database migration is applied.
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, shopId]);
 
   useEffect(() => {
     if (!initialSale && !initialQuote) return;
@@ -4653,6 +4671,48 @@ function SalesForm({
     }
   }
 
+  function openSaleDraft(draftId) {
+    setShowPreview(false);
+    setSelectedDraftId(draftId);
+    if (!draftId) return;
+    const draft = saleDrafts.find((entry) => String(entry.id) === String(draftId));
+    if (!draft?.payload) return;
+    const payload = draft.payload;
+    setValues(payload.values || values);
+    setItems(payload.items || items);
+    setNextRowId((payload.items || items).length + 1);
+    setSaleSource(payload.saleSource || "shop");
+    setWarehouseId(payload.warehouseId ? String(payload.warehouseId) : "");
+  }
+
+  async function savePendingSale() {
+    if (items.some((item) => !item.product_id || !item.quantity || item.unit_price === "")) {
+      showToast("error", "পেন্ডিং মেমো সংরক্ষণ করতে প্রতিটি পণ্যের নাম, পরিমাণ ও মূল্য দিন।");
+      return;
+    }
+    const payload = { values, items, saleSource, warehouseId };
+    const title = values.customer_name?.trim()
+      || values.customer_search?.trim()
+      || "ওয়াক-ইন কাস্টমার";
+    try {
+      const response = await apiRequest("/sales/drafts/create.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({
+          id: selectedDraftId || undefined,
+          title,
+          payload,
+        }),
+      });
+      setSelectedDraftId(String(response.data.draft_id));
+      showToast("success", "মেমো পেন্ডিং হিসেবে সংরক্ষণ করা হয়েছে।");
+      onClose();
+    } catch (error) {
+      showToast("error", error.message);
+    }
+  }
+
   const saleLines = items
     .map((item) => {
       const product = products.find((entry) => entry.id === Number(item.product_id));
@@ -4742,6 +4802,13 @@ function SalesForm({
       showToast("error", "ফেরতের পরিমাণ আগের বিলে অবশিষ্ট পণ্যের চেয়ে বেশি।");
       return;
     }
+    if (!showPreview && !event?.directSubmit) {
+      setShowPreview(true);
+      window.requestAnimationFrame(() => {
+        document.getElementById("sales-final-preview")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      return;
+    }
 
     setSaving(true);
     try {
@@ -4772,6 +4839,14 @@ function SalesForm({
         }),
       });
       setReceipt(response.data.sale);
+      if (selectedDraftId) {
+        apiRequest("/sales/drafts/delete.php", {
+          method: "POST",
+          token,
+          shopId,
+          body: JSON.stringify({ id: selectedDraftId }),
+        }).catch(() => {});
+      }
       onSaved();
       if (initialQuote) onQuoteConverted();
       showToast("success", response.message);
@@ -4925,6 +5000,21 @@ function SalesForm({
           </div>
         ) : (
           <form className="product-form sales-form" onSubmit={handleSubmit}>
+            {saleDrafts.length ? (
+              <label className="product-form-field">
+                <span className="product-field-label">পেন্ডিং মেমো</span>
+                <select
+                  className="product-field-control"
+                  onChange={(event) => openSaleDraft(event.target.value)}
+                  value={selectedDraftId}
+                >
+                  <option value="">নতুন মেমো</option>
+                  {saleDrafts.map((draft) => (
+                    <option key={draft.id} value={draft.id}>{draft.title} · {draft.updated_at}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {initialSale ? (
               <p className="sales-fifo-note">
                 <strong>নিরাপদ সম্পাদনা</strong>
@@ -5207,9 +5297,43 @@ function SalesForm({
               <label className="product-form-field" htmlFor="sale-notes"><span className="product-field-label">নোট <span className="optional-label">ঐচ্ছিক</span></span><input className="product-field-control" id="sale-notes" maxLength={500} name="notes" onChange={updateField} value={values.notes} /></label>
             </div>
             {!selectedCustomer && cashRefund > 0 ? <p className="sales-cash-refund">কাস্টমারকে নগদ ফেরত: ৳ {formatReportMoney(cashRefund)}</p> : null}
+            {showPreview ? (
+              <section className="sales-final-preview" id="sales-final-preview">
+                <h3>ফাইনাল করার আগে প্রিভিউ</h3>
+                <p>পণ্য তালিকা ও মোট টাকা আবার দেখুন। প্রয়োজন হলে সম্পাদনা করে আবার প্রিভিউ করুন।</p>
+                <div className="sales-preview-items">
+                  {saleLines.map((item, index) => (
+                    <div key={item.rowId}>
+                      <span>{index + 1}. {item.product?.product_name || "পণ্য"} × {formatReceiptQuantity(item.quantity)} {item.product?.unit || ""}</span>
+                      <strong>৳ {formatReportMoney(item.lineTotal)}</strong>
+                    </div>
+                  ))}
+                </div>
+                <div className="sales-preview-total">
+                  <span>চূড়ান্ত বিল/মোট পরিশোধযোগ্য</span>
+                  <strong>৳ {formatReportMoney(Math.max(0, invoiceAmount))}</strong>
+                </div>
+              </section>
+            ) : null}
             <footer className="product-form-actions purchase-form-actions no-print">
-              <button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">বাতিল</button>
-              <button className="product-save-button" disabled={saving || loadingReturns || loadingProducts} type="submit">{saving ? <span className="button-spinner" /> : <Save size={17} />}{saving ? "সংরক্ষণ হচ্ছে..." : "বিক্রয় বিল সংরক্ষণ"}</button>
+              <button className="product-cancel-button sales-cancel-button" disabled={saving} onClick={onClose} type="button"><X size={17} /> বাতিল</button>
+              {!initialSale && !initialQuote ? (
+                <button className="sales-pending-button" disabled={saving} onClick={savePendingSale} type="button"><Clock3 size={17} /> পেন্ডিং মেমো</button>
+              ) : null}
+              {showPreview ? (
+                <button className="product-cancel-button sales-cancel-button" disabled={saving} onClick={() => setShowPreview(false)} type="button"><X size={17} /> প্রিভিউ বন্ধ / সম্পাদনা</button>
+              ) : (
+                <button className="sales-preview-button" disabled={saving || loadingReturns || loadingProducts} type="submit">{saving ? <span className="button-spinner" /> : <Eye size={17} />}{saving ? "প্রস্তুত হচ্ছে..." : "প্রিভিউ দেখুন"}</button>
+              )}
+              <button
+                className="sales-finalize-button"
+                disabled={saving || loadingReturns || loadingProducts}
+                onClick={() => handleSubmit({ preventDefault() {}, directSubmit: true })}
+                type="button"
+              >
+                {saving ? <span className="button-spinner" /> : <Save size={17} />}
+                {saving ? "সংরক্ষণ হচ্ছে..." : "চূড়ান্ত করুন"}
+              </button>
             </footer>
           </form>
         )}
