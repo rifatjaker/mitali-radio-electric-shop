@@ -95,6 +95,10 @@ $laborCost = salesAmount($body, 'labor_cost', 'লেবার খরচ');
 $deliveryCost = salesAmount($body, 'delivery_cost', 'ডেলিভারি খরচ');
 $discountAmount = salesAmount($body, 'discount_amount', 'ডিসকাউন্ট');
 $specialDiscountAmount = salesAmount($body, 'special_discount_amount', 'বিশেষ ছাড়');
+if ($customerId === null) {
+    $paymentMethod = 'cash';
+    $specialDiscountAmount = '0';
+}
 $paymentReceived = salesAmount($body, 'payment_received', 'জমা');
 $notes = trim((string) ($body['notes'] ?? ''));
 if ((function_exists('mb_strlen') ? mb_strlen($notes, 'UTF-8') : strlen($notes)) > 500) {

@@ -4751,6 +4751,8 @@ function SalesForm({
         shopId,
         body: JSON.stringify({
           ...values,
+          payment_method: selectedCustomer ? values.payment_method : "cash",
+          special_discount_amount: selectedCustomer ? values.special_discount_amount : "0",
           sale_source: saleSource,
           warehouse_id: saleSource === "warehouse" ? warehouseId : "",
           payment_received: values.payment_received === "" && !selectedCustomer
@@ -4871,20 +4873,24 @@ function SalesForm({
               <div><dt>ডেলিভারি খরচ (+)</dt><dd>৳ {formatReportMoney(receipt.delivery_cost)}</dd></div>
               <div><dt>ভ্যাট (+)</dt><dd>৳ {formatReportMoney(receipt.vat_amount)}</dd></div>
               {receipt.customer_id ? <div><dt>পূর্ববর্তী বকেয়া (+)</dt><dd>৳ {formatReportMoney(receipt.previous_due_amount)}</dd></div> : null}
-              <div className="sales-receipt-new-due"><dt>নতুন বকেয়া</dt><dd>৳ {formatReportMoney(
+              {receipt.customer_id ? <div className="sales-receipt-new-due"><dt>নতুন বকেয়া</dt><dd>৳ {formatReportMoney(
                 Number(receipt.subtotal)
                 + Number(receipt.labor_cost)
                 + Number(receipt.delivery_cost)
                 + Number(receipt.vat_amount)
                 + Number(receipt.previous_due_amount),
-              )}</dd></div>
+              )}</dd></div> : null}
               <div><dt>বিক্রয় ফেরত (−)</dt><dd>৳ {formatReportMoney(receipt.sales_return_amount)}</dd></div>
               <div><dt>ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.discount_amount)}</dd></div>
               <div><dt>জমা/পরিশোধ (−)</dt><dd>৳ {formatReportMoney(receipt.payment_received)}</dd></div>
               {receipt.cash_refund_amount > 0 ? <div><dt>কাস্টমারকে ফেরত</dt><dd>৳ {formatReportMoney(receipt.cash_refund_amount)}</dd></div> : null}
-              <div><dt>মোট বকেয়া</dt><dd>৳ {formatReportMoney(receipt.present_due)}</dd></div>
-              <div><dt>বিশেষ ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.special_discount_amount)}</dd></div>
-              <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"}</dt><dd>৳ {formatReportMoney(Math.abs(receipt.net_amount))}</dd></div>
+              {receipt.customer_id ? (
+                <>
+                  <div><dt>মোট বকেয়া</dt><dd>৳ {formatReportMoney(receipt.present_due)}</dd></div>
+                  <div><dt>বিশেষ ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.special_discount_amount)}</dd></div>
+                  <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"}</dt><dd>৳ {formatReportMoney(Math.abs(receipt.net_amount))}</dd></div>
+                </>
+              ) : null}
             </dl>
             {isAdmin && receipt.items.some((item) => item.cost_allocations?.length) ? (
               <section className="sales-cost-analysis no-print">
@@ -5167,26 +5173,37 @@ function SalesForm({
                   <div aria-label={`পূর্ববর্তী বকেয়া ৳ ${formatReportMoney(previousDue)}`} aria-readonly="true" className="product-field-control sales-summary-readonly" role="textbox">৳ {formatReportMoney(previousDue)}</div>
                 </div>
               ) : null}
-              <div className="product-form-field sales-summary-field">
-                <span className="product-field-label">নতুন বকেয়া</span>
-                <div aria-label={`নতুন বকেয়া ৳ ${formatReportMoney(newDue)}`} aria-readonly="true" className="product-field-control sales-summary-readonly" role="textbox">৳ {formatReportMoney(newDue)}</div>
-              </div>
+              {selectedCustomer ? (
+                <div className="product-form-field sales-summary-field">
+                  <span className="product-field-label">নতুন বকেয়া</span>
+                  <div aria-label={`নতুন বকেয়া ৳ ${formatReportMoney(newDue)}`} aria-readonly="true" className="product-field-control sales-summary-readonly" role="textbox">৳ {formatReportMoney(newDue)}</div>
+                </div>
+              ) : null}
               <div className="product-form-field sales-summary-field">
                 <span className="product-field-label">বিক্রয় ফেরত (−)</span>
                 <div aria-label={`বিক্রয় ফেরত ৳ ${formatReportMoney(returnTotal)}`} aria-readonly="true" className="product-field-control sales-summary-readonly" role="textbox">৳ {formatReportMoney(returnTotal)}</div>
               </div>
               <label className="product-form-field" htmlFor="sale-discount"><span className="product-field-label">ছাড় (−)</span><input autoComplete="off" className="product-field-control" id="sale-discount" inputMode="decimal" maxLength={13} name="discount_amount" onChange={updateField} pattern={BENGALI_AMOUNT_PATTERN} readOnly={Boolean(initialQuote)} type="text" value={formatBengaliDigits(values.discount_amount)} /></label>
               <label className="product-form-field" htmlFor="sale-payment"><span className="product-field-label">জমা/পরিশোধ (−)</span><input autoComplete="off" className="product-field-control" id="sale-payment" inputMode="decimal" maxLength={13} name="payment_received" onChange={updateField} pattern={BENGALI_AMOUNT_PATTERN} type="text" value={formatBengaliDigits(values.payment_received === "" && !selectedCustomer && invoiceAmount > 0 ? invoiceAmount.toFixed(2) : values.payment_received)} /></label>
-              <div className="product-form-field sales-summary-field">
-                <span className="product-field-label">মোট বকেয়া</span>
-                <div aria-label={`মোট বকেয়া ৳ ${formatReportMoney(presentDue)}`} aria-readonly="true" className="product-field-control sales-summary-readonly" role="textbox">৳ {formatReportMoney(presentDue)}</div>
-              </div>
-              <label className="product-form-field" htmlFor="sale-special-discount"><span className="product-field-label">বিশেষ ছাড় (−)</span><input autoComplete="off" className="product-field-control" id="sale-special-discount" inputMode="decimal" maxLength={13} name="special_discount_amount" onChange={updateField} pattern={BENGALI_AMOUNT_PATTERN} readOnly={Boolean(initialQuote)} type="text" value={formatBengaliDigits(values.special_discount_amount)} /></label>
-              <div className="product-form-field sales-summary-field">
-                <span className="product-field-label">{netAmount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"}</span>
-                <div aria-label={`${netAmount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"} ৳ ${formatReportMoney(Math.abs(netAmount))}`} aria-readonly="true" className="product-field-control sales-summary-readonly sales-summary-net">৳ {formatReportMoney(Math.abs(netAmount))}</div>
-              </div>
-              <label className="product-form-field" htmlFor="sale-payment-method"><span className="product-field-label">পেমেন্ট পদ্ধতি</span><SearchableSelect id="sale-payment-method" name="payment_method" onChange={updateField} options={[{ value: "cash", label: "নগদ" }, { value: "mobile_banking", label: "মোবাইল ব্যাংকিং" }, ...(selectedCustomer ? [{ value: "credit", label: "বাকিতে" }] : [])]} placeholder="পেমেন্ট পদ্ধতি খুঁজুন" value={values.payment_method} /></label>
+              {selectedCustomer ? (
+                <>
+                  <div className="product-form-field sales-summary-field">
+                    <span className="product-field-label">মোট বকেয়া</span>
+                    <div aria-label={`মোট বকেয়া ৳ ${formatReportMoney(presentDue)}`} aria-readonly="true" className="product-field-control sales-summary-readonly" role="textbox">৳ {formatReportMoney(presentDue)}</div>
+                  </div>
+                  <label className="product-form-field" htmlFor="sale-special-discount"><span className="product-field-label">বিশেষ ছাড় (−)</span><input autoComplete="off" className="product-field-control" id="sale-special-discount" inputMode="decimal" maxLength={13} name="special_discount_amount" onChange={updateField} pattern={BENGALI_AMOUNT_PATTERN} readOnly={Boolean(initialQuote)} type="text" value={formatBengaliDigits(values.special_discount_amount)} /></label>
+                  <div className="product-form-field sales-summary-field">
+                    <span className="product-field-label">{netAmount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"}</span>
+                    <div aria-label={`${netAmount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"} ৳ ${formatReportMoney(Math.abs(netAmount))}`} aria-readonly="true" className="product-field-control sales-summary-readonly sales-summary-net">৳ {formatReportMoney(Math.abs(netAmount))}</div>
+                  </div>
+                  <label className="product-form-field" htmlFor="sale-payment-method"><span className="product-field-label">পেমেন্ট পদ্ধতি</span><SearchableSelect id="sale-payment-method" name="payment_method" onChange={updateField} options={[{ value: "cash", label: "নগদ" }, { value: "mobile_banking", label: "মোবাইল ব্যাংকিং" }, { value: "credit", label: "বাকিতে" }]} placeholder="পেমেন্ট পদ্ধতি খুঁজুন" value={values.payment_method} /></label>
+                </>
+              ) : (
+                <div className="product-form-field sales-summary-field">
+                  <span className="product-field-label">পেমেন্ট পদ্ধতি</span>
+                  <div aria-readonly="true" className="product-field-control sales-summary-readonly" role="textbox">নগদ</div>
+                </div>
+              )}
               <label className="product-form-field" htmlFor="sale-notes"><span className="product-field-label">নোট <span className="optional-label">ঐচ্ছিক</span></span><input className="product-field-control" id="sale-notes" maxLength={500} name="notes" onChange={updateField} value={values.notes} /></label>
             </div>
             {!selectedCustomer && cashRefund > 0 ? <p className="sales-cash-refund">কাস্টমারকে নগদ ফেরত: ৳ {formatReportMoney(cashRefund)}</p> : null}
@@ -5573,20 +5590,24 @@ function SalesReceiptMemo({ receipt, shop, onClose, showToast, isAdmin = false }
             <div><dt>ডেলিভারি খরচ (+)</dt><dd>৳ {formatReportMoney(receipt.delivery_cost)}</dd></div>
             <div><dt>ভ্যাট (+)</dt><dd>৳ {formatReportMoney(receipt.vat_amount)}</dd></div>
             {receipt.customer_id ? <div><dt>পূর্ববর্তী বকেয়া (+)</dt><dd>৳ {formatReportMoney(receipt.previous_due_amount)}</dd></div> : null}
-            <div className="sales-receipt-new-due"><dt>নতুন বকেয়া</dt><dd>৳ {formatReportMoney(
+            {receipt.customer_id ? <div className="sales-receipt-new-due"><dt>নতুন বকেয়া</dt><dd>৳ {formatReportMoney(
               Number(receipt.subtotal)
               + Number(receipt.labor_cost)
               + Number(receipt.delivery_cost)
               + Number(receipt.vat_amount)
               + Number(receipt.previous_due_amount),
-            )}</dd></div>
+            )}</dd></div> : null}
             <div><dt>বিক্রয় ফেরত (−)</dt><dd>৳ {formatReportMoney(receipt.sales_return_amount)}</dd></div>
             <div><dt>ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.discount_amount)}</dd></div>
             <div><dt>জমা/পরিশোধ (−)</dt><dd>৳ {formatReportMoney(receipt.payment_received)}</dd></div>
             {receipt.cash_refund_amount > 0 ? <div><dt>কাস্টমারকে ফেরত</dt><dd>৳ {formatReportMoney(receipt.cash_refund_amount)}</dd></div> : null}
-            <div><dt>মোট বকেয়া</dt><dd>৳ {formatReportMoney(receipt.present_due)}</dd></div>
-            <div><dt>বিশেষ ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.special_discount_amount)}</dd></div>
-            <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"}</dt><dd>৳ {formatReportMoney(Math.abs(receipt.net_amount))}</dd></div>
+            {receipt.customer_id ? (
+              <>
+                <div><dt>মোট বকেয়া</dt><dd>৳ {formatReportMoney(receipt.present_due)}</dd></div>
+                <div><dt>বিশেষ ছাড় (−)</dt><dd>৳ {formatReportMoney(receipt.special_discount_amount)}</dd></div>
+                <div className="sales-receipt-net"><dt>{receipt.net_amount < 0 ? "কাস্টমারের জমা" : "বর্তমান বকেয়া"}</dt><dd>৳ {formatReportMoney(Math.abs(receipt.net_amount))}</dd></div>
+              </>
+            ) : null}
           </dl>
           <SalesReceiptFooter />
           {hasProfitLoss ? (
