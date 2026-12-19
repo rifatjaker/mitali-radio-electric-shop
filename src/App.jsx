@@ -3603,18 +3603,23 @@ function SalesReceiptHeader({ receipt, shop }) {
       <ShopPrintHeader shop={shop} />
       <span className="sales-receipt-title">{isCustomerReturn ? "কাস্টমার রিটার্ন রসিদ" : "বিক্রয় রসিদ"}</span>
       <div className="sales-receipt-meta">
+        <span className="sales-receipt-customer-info">
+          <strong>কাস্টমার:</strong>
+          <b>
+            <span className="sales-receipt-customer-name">{receipt.customer_name || "—"}</span>
+            {[
+              receipt.customer_id ? receipt.customer_mobile_number : "",
+              receipt.customer_id ? receipt.customer_address : "",
+            ].filter(Boolean).length ? `, ${[
+              receipt.customer_id ? receipt.customer_mobile_number : "",
+              receipt.customer_id ? receipt.customer_address : "",
+            ].filter(Boolean).join(", ")}` : ""}
+          </b>
+        </span>
         <span><strong>বিল নম্বর</strong><b>{receipt.invoice_number}</b></span>
         <span><strong>তারিখ ও সময়</strong><b>{formattedDate}{formattedTime ? ` · ${formattedTime}` : ""}</b></span>
         {!isCustomerReturn && receipt.sale_source === "warehouse" ? <span><strong>বিক্রয়ের স্থান</strong><b>{receipt.warehouse_name}</b></span> : null}
         <span><strong>অপারেটর</strong><b>{receipt.operator_name || "—"}</b></span>
-        <span className="sales-receipt-customer-info">
-          <strong>কাস্টমার:</strong>
-          <b>{[
-            receipt.customer_name,
-            receipt.customer_id ? receipt.customer_mobile_number : "",
-            receipt.customer_id ? receipt.customer_address : "",
-          ].filter(Boolean).join(", ")}</b>
-        </span>
       </div>
     </div>
   );

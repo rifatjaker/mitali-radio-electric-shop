@@ -3130,6 +3130,15 @@ body:has(.shop-switch-overlay) {
   overflow-wrap: anywhere;
 }
 
+.sales-receipt-meta > .sales-receipt-customer-info b {
+  font-size: 13px;
+}
+
+.sales-receipt-meta .sales-receipt-customer-name {
+  font-size: 16px;
+  font-weight: 800;
+}
+
 .sales-receipt-lines {
   padding: 13px 0 0;
 }
@@ -3677,6 +3686,14 @@ body :is(p, small, td, th, label, dt, dd),
   .sales-receipt-meta > .sales-receipt-customer-info {
     grid-template-columns: minmax(88px, auto) minmax(0, 1fr);
     gap: 6px;
+  }
+
+  .sales-receipt-meta > .sales-receipt-customer-info b {
+    font-size: 13px;
+  }
+
+  .sales-receipt-meta .sales-receipt-customer-name {
+    font-size: 18px;
   }
 
   .sales-receipt-lines {
