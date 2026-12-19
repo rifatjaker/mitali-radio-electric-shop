@@ -4674,7 +4674,10 @@ function SalesForm({
   function openSaleDraft(draftId) {
     setShowPreview(false);
     setSelectedDraftId(draftId);
-    if (!draftId) return;
+    if (!draftId) {
+      resetSaleDraftForm();
+      return;
+    }
     const draft = saleDrafts.find((entry) => String(entry.id) === String(draftId));
     if (!draft?.payload) return;
     const payload = draft.payload;
@@ -4683,6 +4686,57 @@ function SalesForm({
     setNextRowId((payload.items || items).length + 1);
     setSaleSource(payload.saleSource || "shop");
     setWarehouseId(payload.warehouseId ? String(payload.warehouseId) : "");
+  }
+
+  function resetSaleDraftForm() {
+    setSelectedDraftId("");
+    setShowPreview(false);
+    setSaleSource("shop");
+    setWarehouseId("");
+    setValues({
+      customer_id: "",
+      customer_search: "",
+      customer_name: "",
+      sale_date: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+      labor_cost: "0",
+      delivery_cost: "0",
+      vat_amount: "0",
+      discount_amount: "0",
+      special_discount_amount: "0",
+      payment_method: "cash",
+      payment_received: "",
+      notes: "",
+    });
+    setItems([{ rowId: 1, product_id: "", product_search: "", quantity: "1", unit_price: "" }]);
+    setNextRowId(2);
+  }
+
+  async function refreshSaleDrafts() {
+    try {
+      const response = await apiRequest("/sales/drafts/list.php", { token, shopId });
+      setSaleDrafts(response.data.drafts || []);
+    } catch (error) {
+      showToast("error", error.message);
+    }
+  }
+
+  async function deleteSaleDraft(cleanAll = false) {
+    if (!cleanAll && !selectedDraftId) return;
+    const label = cleanAll ? "সব পেন্ডিং মেমো" : "নির্বাচিত পেন্ডিং মেমো";
+    if (!window.confirm(`${label} মুছে ফেলবেন?`)) return;
+    try {
+      await apiRequest("/sales/drafts/delete.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify(cleanAll ? { clean_all: true } : { id: selectedDraftId }),
+      });
+      await refreshSaleDrafts();
+      resetSaleDraftForm();
+      showToast("success", cleanAll ? "সব পেন্ডিং মেমো পরিষ্কার করা হয়েছে।" : "পেন্ডিং মেমো মুছে ফেলা হয়েছে।");
+    } catch (error) {
+      showToast("error", error.message);
+    }
   }
 
   async function savePendingSale() {
@@ -5001,18 +5055,33 @@ function SalesForm({
         ) : (
           <form className="product-form sales-form" onSubmit={handleSubmit}>
             {saleDrafts.length ? (
-              <label className="product-form-field">
+              <label className="product-form-field sales-draft-picker">
                 <span className="product-field-label">পেন্ডিং মেমো</span>
-                <select
-                  className="product-field-control"
-                  onChange={(event) => openSaleDraft(event.target.value)}
-                  value={selectedDraftId}
-                >
-                  <option value="">নতুন মেমো</option>
-                  {saleDrafts.map((draft) => (
-                    <option key={draft.id} value={draft.id}>{draft.title} · {draft.updated_at}</option>
-                  ))}
-                </select>
+                <div className="sales-draft-picker-row">
+                  <select
+                    className="product-field-control"
+                    onChange={(event) => openSaleDraft(event.target.value)}
+                    value={selectedDraftId}
+                  >
+                    <option value="">নতুন মেমো</option>
+                    {saleDrafts.map((draft) => (
+                      <option key={draft.id} value={draft.id}>{draft.title} · {draft.updated_at}</option>
+                    ))}
+                  </select>
+                  <button
+                    aria-label="নির্বাচিত পেন্ডিং মেমো মুছুন"
+                    className="sales-draft-delete-button"
+                    disabled={!selectedDraftId}
+                    onClick={() => deleteSaleDraft(false)}
+                    title="নির্বাচিত পেন্ডিং মেমো মুছুন"
+                    type="button"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                  <button className="sales-draft-clean-button" onClick={() => deleteSaleDraft(true)} type="button">
+                    <Trash2 size={17} /> সব পরিষ্কার
+                  </button>
+                </div>
               </label>
             ) : null}
             {initialSale ? (

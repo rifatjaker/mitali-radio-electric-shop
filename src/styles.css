@@ -2505,6 +2505,71 @@ body:has(.shop-switch-overlay) {
   gap: 10px 12px;
 }
 
+.sales-draft-picker {
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px solid #bfd8c5;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fffdf4, #fff7dc);
+  box-shadow: 0 3px 10px rgba(122, 86, 0, 0.08);
+}
+
+.sales-draft-picker .product-field-label {
+  color: #765700;
+  font-weight: 700;
+}
+
+.sales-draft-picker .product-field-control {
+  border: 2px solid #e0a91f;
+  background: #fff;
+  color: #4d3b00;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sales-draft-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sales-draft-picker-row .product-field-control {
+  flex: 1;
+  min-width: 0;
+}
+
+.sales-draft-delete-button,
+.sales-draft-clean-button {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sales-draft-delete-button {
+  width: 39px;
+  border: 1px solid #cf8178;
+  background: #fff0ed;
+  color: #963b32;
+}
+
+.sales-draft-clean-button {
+  border: 1px solid #cf8178;
+  background: linear-gradient(135deg, #fff1ee, #f8ccc6);
+  color: #963b32;
+  padding: 8px 10px;
+}
+
+.sales-draft-delete-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .sales-modal .sales-form .product-form-field {
   gap: 4px;
 }
