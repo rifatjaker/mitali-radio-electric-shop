@@ -163,6 +163,27 @@ function database(): PDO
     }
 }
 
+function ensureSaleDraftsTable(PDO $pdo): void
+{
+    $statement = $pdo->prepare("SHOW TABLES LIKE 'sale_drafts'");
+    $statement->execute();
+    if ($statement->fetchColumn() !== false) return;
+
+    $pdo->exec(
+        "CREATE TABLE sale_drafts (
+          id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+          shop_id BIGINT UNSIGNED NOT NULL,
+          title VARCHAR(255) NOT NULL,
+          payload JSON NOT NULL,
+          created_by BIGINT UNSIGNED NOT NULL,
+          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          PRIMARY KEY (id),
+          KEY idx_sale_drafts_shop_updated (shop_id, updated_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+}
+
 function jwtSecret(): string
 {
     $secret = getenv('JWT_SECRET') ?: '';

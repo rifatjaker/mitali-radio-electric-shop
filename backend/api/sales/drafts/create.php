@@ -10,7 +10,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 $user = authenticatedUser();
 requirePermission($user, 'sales');
 $shopId = authorizedShopId($user);
-$body = jsonBody();
+$body = requestJson();
 $payload = $body['payload'] ?? null;
 if (!is_array($payload)) {
     respond(422, false, 'পেন্ডিং মেমোর ডাটা সঠিক নয়।');
@@ -27,6 +27,7 @@ if ($payloadJson === false) {
 
 try {
     $pdo = database();
+    ensureSaleDraftsTable($pdo);
     $draftId = filter_var($body['id'] ?? null, FILTER_VALIDATE_INT);
     if ($draftId !== false && $draftId !== null && $draftId > 0) {
         $statement = $pdo->prepare(

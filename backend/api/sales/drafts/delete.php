@@ -10,7 +10,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 $user = authenticatedUser();
 requirePermission($user, 'sales');
 $shopId = authorizedShopId($user);
-$body = jsonBody();
+$body = requestJson();
 $draftId = filter_var($body['id'] ?? null, FILTER_VALIDATE_INT);
 if ($draftId === false || $draftId === null || $draftId < 1) {
     respond(422, false, 'সঠিক পেন্ডিং মেমো নির্বাচন করুন।');
@@ -18,6 +18,7 @@ if ($draftId === false || $draftId === null || $draftId < 1) {
 
 try {
     $pdo = database();
+    ensureSaleDraftsTable($pdo);
     $statement = $pdo->prepare('DELETE FROM sale_drafts WHERE id = :id AND shop_id = :shop_id');
     $statement->execute(['id' => $draftId, 'shop_id' => $shopId]);
     respond(200, true, 'পেন্ডিং মেমো মুছে ফেলা হয়েছে।');

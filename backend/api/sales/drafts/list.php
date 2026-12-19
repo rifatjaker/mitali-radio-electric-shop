@@ -13,6 +13,7 @@ $shopId = authorizedShopId($user);
 
 try {
     $pdo = database();
+    ensureSaleDraftsTable($pdo);
     $statement = $pdo->prepare(
         'SELECT id, title, payload, created_at, updated_at
          FROM sale_drafts
