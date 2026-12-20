@@ -29,6 +29,12 @@ try {
                 WHERE shop_id = :purchase_shop_id AND purchase_date = CURRENT_DATE
             ) AS today_purchases,
             (
+                SELECT COALESCE(SUM(payment_amount), 0)
+                FROM customer_payments
+                WHERE shop_id = :today_customer_payments_shop_id
+                  AND DATE(created_at) = CURRENT_DATE
+            ) AS today_customer_payments,
+            (
                 SELECT COUNT(*)
                 FROM products
                 WHERE shop_id = :products_shop_id
@@ -131,6 +137,7 @@ try {
     $statement->execute([
         'sales_shop_id' => $shopId,
         'purchase_shop_id' => $shopId,
+        'today_customer_payments_shop_id' => $shopId,
         'products_shop_id' => $shopId,
         'customers_shop_id' => $shopId,
         'suppliers_shop_id' => $shopId,
@@ -216,6 +223,7 @@ try {
     respond(200, true, 'ড্যাশবোর্ডের সারাংশ পাওয়া গেছে।', [
         'today_sales' => (float) $summary['today_sales'],
         'today_purchases' => (float) $summary['today_purchases'],
+        'today_customer_payments' => (float) $summary['today_customer_payments'],
         'total_products' => (int) $summary['total_products'],
         'total_customers' => (int) $summary['total_customers'],
         'total_suppliers' => (int) $summary['total_suppliers'],
@@ -234,7 +242,6 @@ try {
         'total_shops' => (int) $summary['total_shops'],
         'total_warehouses' => (int) $summary['total_warehouses'],
         'total_warehouse_stock_items' => (int) $summary['total_warehouse_stock_items'],
-        'warranty_claims' => null,
         'recent_activity' => $activityStatement->fetchAll(),
     ]);
 } catch (PDOException $exception) {

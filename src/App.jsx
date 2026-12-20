@@ -110,9 +110,10 @@ const SALES_AMOUNT_FIELDS = new Set([
   "special_discount_amount",
 ]);
 const SALES_ITEM_NUMBER_FIELDS = new Set(["quantity", "unit_price"]);
-const BENGALI_QUANTITY_PATTERN = "[০-৯]{1,9}([.][০-৯]{1,3})?";
-const BENGALI_AMOUNT_PATTERN = "[০-৯]{1,10}([.][০-৯]{1,2})?";
-const BENGALI_SIGNED_AMOUNT_PATTERN = "-?[০-৯]{1,10}([.][০-৯]{1,2})?";
+const BENGALI_QUANTITY_PATTERN = "[০-৯0-9]{1,9}([.][০-৯0-9]{1,3})?";
+const BENGALI_AMOUNT_PATTERN = "[০-৯0-9]{1,10}([.][০-৯0-9]{1,2})?";
+const BENGALI_SIGNED_AMOUNT_PATTERN = "-?[০-৯0-9]{1,10}([.][০-৯0-9]{1,2})?";
+const BENGALI_FORMATTED_AMOUNT_PATTERN = "(?:[০-৯0-9]{1,3}(?:,[০-৯0-9]{2,3})*|[০-৯0-9]+)(?:[.][০-৯0-9]{1,2})?";
 
 function normalizeBengaliDigits(value) {
   return String(value ?? "").replace(/[০-৯]/g, (digit) => String(BENGALI_DIGITS.indexOf(digit)));
@@ -482,6 +483,7 @@ const DASHBOARD_TABS = [
     description: "ব্যাংকে জমা ও উত্তোলন এবং ক্যাশবুকের বিপরীত হিসাব",
     modules: [
       { key: "bank-transactions", title: "ব্যাংক জমা ও উত্তোলন", detail: "ব্যাংক ব্যালেন্স, জমা/উত্তোলন এন্ট্রি ও হিসাবের লেনদেন", icon: Landmark },
+      { key: "other-accounts", title: "অন্যান্য জমা খরচ", detail: "বেতন, ভাড়া, বিল ও বিভিন্ন miscellaneous জমা-খরচের হিসাব", icon: Activity },
     ],
   },
   {
@@ -508,7 +510,7 @@ const DASHBOARD_METRICS = [
   { key: "today_sales", label: "আজকের বিক্রয়", icon: ShoppingCart, color: "green", note: "আজকের নিট বিক্রয়" },
   { key: "today_purchases", label: "আজকের ক্রয়", icon: Receipt, color: "blue", note: "দোকান ও গুদামের ক্রয়" },
   { key: "total_products", label: "মোট পণ্য", icon: Boxes, color: "amber", note: "পণ্য ক্যাটালগ" },
-  { key: "warranty_claims", label: "ওয়ারেন্টি ক্লেইম", icon: Wrench, color: "rose", note: "ওয়ারেন্টি মডিউল চালু নয়" },
+  { key: "today_customer_payments", label: "আজকের বাকি আদায়", icon: Wallet, color: "rose", note: "আজ গ্রহণকৃত কাস্টমার পেমেন্ট" },
   { key: "sms_balance", label: "SMS ব্যালেন্স", icon: MessageSquareText, color: "blue", note: "SMS gateway ব্যালেন্স" },
 ];
 
@@ -2868,6 +2870,388 @@ function BankTransactionsPanel({ token, shopId, onClose, onDataChanged, showToas
   );
 }
 
+function OtherAccountsPanel({ token, shopId, onClose, showToast }) {
+  const [heads, setHeads] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState("entries");
+  const [headForm, setHeadForm] = useState({ direction: "expense", head_name: "", referencesText: "" });
+  const [editingHeadId, setEditingHeadId] = useState(null);
+  const [headSearch, setHeadSearch] = useState("");
+  const [headPage, setHeadPage] = useState(1);
+  const [headPageSize, setHeadPageSize] = useState(10);
+  const [showQuickHeadForm, setShowQuickHeadForm] = useState(false);
+  const [quickHeadForm, setQuickHeadForm] = useState({ head_name: "", referencesText: "" });
+  const [entryForm, setEntryForm] = useState({
+    direction: "expense",
+    head_id: "",
+    entry_date: localDateInputValue(),
+    amount: "",
+    reference: "",
+    note: "",
+  });
+
+  async function load(selectedHeadId = null) {
+    setLoading(true);
+    try {
+      const response = await apiRequest("/other-accounts/list.php", { token, shopId });
+      const nextHeads = Array.isArray(response.data?.heads) ? response.data.heads : [];
+      setHeads(nextHeads);
+      setTransactions(Array.isArray(response.data?.transactions) ? response.data.transactions : []);
+      if (selectedHeadId) {
+        setEntryForm((current) => ({ ...current, head_id: String(selectedHeadId), reference: "" }));
+      }
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, [token, shopId]);
+
+  async function createHead(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await apiRequest(editingHeadId ? "/other-accounts/head-update.php" : "/other-accounts/head-create.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({
+          id: editingHeadId || undefined,
+          direction: headForm.direction,
+          head_name: headForm.head_name,
+          references: headForm.referencesText.split(/[\r\n,]+/).map((reference) => reference.trim()).filter(Boolean),
+        }),
+      });
+      showToast("success", editingHeadId ? "হেড হালনাগাদ হয়েছে।" : "হেড সংরক্ষণ হয়েছে।");
+      setEditingHeadId(null);
+      setHeadForm((current) => ({ ...current, head_name: "", referencesText: "" }));
+      await load();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function editHead(head) {
+    setEditingHeadId(head.id);
+    setHeadForm({
+      direction: head.direction,
+      head_name: head.head_name,
+      referencesText: (head.references || []).join("\n"),
+    });
+    window.requestAnimationFrame(() => {
+      document.getElementById("other-accounts-head-form")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  }
+
+  async function deleteHead(head) {
+    if (!window.confirm(`"${head.head_name}" হেডটি মুছে ফেলবেন?`)) return;
+    setSaving(true);
+    try {
+      await apiRequest("/other-accounts/head-delete.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({ id: head.id }),
+      });
+      showToast("success", "হেড মুছে ফেলা হয়েছে।");
+      if (Number(editingHeadId) === Number(head.id)) {
+        setEditingHeadId(null);
+        setHeadForm({ direction: "expense", head_name: "", referencesText: "" });
+      }
+      await load();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function createQuickHead(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const response = await apiRequest("/other-accounts/head-create.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({
+          direction: entryForm.direction,
+          head_name: quickHeadForm.head_name,
+          references: quickHeadForm.referencesText.split(/[\r\n,]+/).map((reference) => reference.trim()).filter(Boolean),
+        }),
+      });
+      const createdId = response.data?.id;
+      showToast("success", "হেড সংরক্ষণ হয়েছে।");
+      setQuickHeadForm({ head_name: "", referencesText: "" });
+      setShowQuickHeadForm(false);
+      await load(createdId ? String(createdId) : null);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function createEntry(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await apiRequest("/other-accounts/transaction-create.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify(entryForm),
+      });
+      showToast("success", "লেনদেন সংরক্ষণ হয়েছে।");
+      setEntryForm((current) => ({ ...current, amount: "", reference: "", note: "" }));
+      await load();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const filteredHeads = heads.filter((head) => head.direction === entryForm.direction);
+  const normalizedHeadSearch = headSearch.trim().toLocaleLowerCase();
+  const filteredHeadTable = heads.filter((head) => (
+    [head.head_name, head.direction === "income" ? "জমা" : "খরচ", ...(head.references || [])]
+      .filter(Boolean)
+      .some((value) => String(value).toLocaleLowerCase().includes(normalizedHeadSearch))
+  ));
+  const headPageCount = Math.max(1, Math.ceil(filteredHeadTable.length / headPageSize));
+  const currentHeadPage = Math.min(headPage, headPageCount);
+  const visibleHeads = filteredHeadTable.slice(
+    (currentHeadPage - 1) * headPageSize,
+    currentHeadPage * headPageSize,
+  );
+
+  return (
+    <div className="product-modal-backdrop">
+      <section aria-labelledby="other-accounts-title" aria-modal="true" className="product-modal stock-report-modal other-accounts-modal" role="dialog">
+        <header className="product-modal-header">
+          <span className="product-modal-icon"><Activity size={22} /></span>
+          <div><h2 id="other-accounts-title">অন্যান্য জমা খরচ</h2><p>হেড সেটআপ ও দৈনিক miscellaneous জমা-খরচ এন্ট্রি করুন।</p></div>
+          <button aria-label="অন্যান্য হিসাব বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        <div className="other-accounts-tabs no-print">
+          <button className={activeTab === "entries" ? "active" : ""} onClick={() => setActiveTab("entries")} type="button">জমা খরচ এন্ট্রি</button>
+          <button className={activeTab === "heads" ? "active" : ""} onClick={() => setActiveTab("heads")} type="button">হেড সেটআপ</button>
+        </div>
+        {loading ? (
+          <div className="user-list-empty"><span className="button-spinner" /> তথ্য লোড হচ্ছে...</div>
+        ) : activeTab === "heads" ? (
+          <div className="other-accounts-content">
+            <form className="other-accounts-head-form" id="other-accounts-head-form" onSubmit={createHead}>
+              <label className="product-form-field">
+                <span className="product-field-label">হেডের দিক</span>
+                <select className="product-field-control" onChange={(event) => setHeadForm((current) => ({ ...current, direction: event.target.value }))} value={headForm.direction}>
+                  <option value="expense">খরচ</option>
+                  <option value="income">জমা</option>
+                </select>
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">হেডের নাম</span>
+                <input className="product-field-control" maxLength={120} onChange={(event) => setHeadForm((current) => ({ ...current, head_name: event.target.value }))} placeholder="যেমন: বেতন" required value={headForm.head_name} />
+              </label>
+              <label className="product-form-field other-accounts-references-field">
+                <span className="product-field-label">এই হেডের রেফারেন্স <span className="optional-label">প্রতি লাইনে একটি</span></span>
+                <textarea className="product-field-control" maxLength={2000} onChange={(event) => setHeadForm((current) => ({ ...current, referencesText: event.target.value }))} placeholder={"ইমাম হোসেন\nমিটার ১"} rows={4} value={headForm.referencesText} />
+              </label>
+              <button className="product-save-button" disabled={saving} type="submit">{saving ? "সংরক্ষণ হচ্ছে..." : editingHeadId ? "হেড হালনাগাদ করুন" : "হেড সংরক্ষণ করুন"}</button>
+            </form>
+            <div className="other-accounts-head-toolbar">
+              <label>
+                <span>হেড/রেফারেন্স খুঁজুন</span>
+                <input
+                  className="product-field-control"
+                  onChange={(event) => {
+                    setHeadSearch(event.target.value);
+                    setHeadPage(1);
+                  }}
+                  placeholder="হেড বা রেফারেন্স..."
+                  value={headSearch}
+                />
+              </label>
+              <span>{numberFormatter.format(filteredHeadTable.length)}টি হেড</span>
+            </div>
+            <div className="other-accounts-head-table-wrap">
+              <table className="other-accounts-head-table">
+                <thead>
+                  <tr><th>দিক</th><th>হেডের নাম</th><th>রেফারেন্স</th><th>অ্যাকশন</th></tr>
+                </thead>
+                <tbody>
+                  {visibleHeads.map((head) => (
+                    <tr key={head.id}>
+                      <td><span className={`other-account-direction ${head.direction}`}>{head.direction === "income" ? "জমা" : "খরচ"}</span></td>
+                      <td><strong>{head.head_name}</strong></td>
+                      <td>{head.references?.length ? head.references.join(" · ") : "—"}</td>
+                      <td>
+                        <div className="other-accounts-head-actions">
+                          <button className="user-action-button" onClick={() => editHead(head)} type="button"><Pencil size={14} /> সম্পাদনা</button>
+                          <button className="user-action-button user-action-delete" disabled={saving} onClick={() => deleteHead(head)} type="button"><Trash2 size={14} /> মুছুন</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {!heads.length ? <tr><td className="other-accounts-empty" colSpan="4">এখনো কোনো হেড সেটআপ করা হয়নি।</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+            {filteredHeadTable.length ? (
+              <div className="product-list-pagination other-accounts-pagination">
+                <span>
+                  {numberFormatter.format((currentHeadPage - 1) * headPageSize + 1)}
+                  {"–"}
+                  {numberFormatter.format(Math.min(currentHeadPage * headPageSize, filteredHeadTable.length))}
+                  {" / "}
+                  {numberFormatter.format(filteredHeadTable.length)}টি
+                </span>
+                <div>
+                  <span className="product-list-page-size">
+                    প্রতি পাতায়
+                    {[10, 25, 50].map((size) => (
+                      <button
+                        aria-pressed={headPageSize === size}
+                        className={headPageSize === size ? "product-list-page-size-active" : ""}
+                        key={size}
+                        onClick={() => {
+                          setHeadPageSize(size);
+                          setHeadPage(1);
+                        }}
+                        type="button"
+                      >
+                        {numberFormatter.format(size)}
+                      </button>
+                    ))}
+                  </span>
+                  <button disabled={currentHeadPage <= 1} onClick={() => setHeadPage(currentHeadPage - 1)} type="button">আগের</button>
+                  <strong>{numberFormatter.format(currentHeadPage)} / {numberFormatter.format(headPageCount)}</strong>
+                  <button disabled={currentHeadPage >= headPageCount} onClick={() => setHeadPage(currentHeadPage + 1)} type="button">পরের</button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="other-accounts-content">
+            <form className="other-accounts-entry-form" onSubmit={createEntry}>
+              <label className="product-form-field">
+                <span className="product-field-label">দিক</span>
+                <select className="product-field-control" onChange={(event) => setEntryForm((current) => ({ ...current, direction: event.target.value, head_id: "" }))} value={entryForm.direction}>
+                  <option value="expense">খরচ</option>
+                  <option value="income">জমা</option>
+                </select>
+              </label>
+              <div className="product-form-field other-accounts-head-field">
+                <div className="other-accounts-head-field-heading">
+                  <span className="product-field-label">হেড</span>
+                  <button
+                    aria-label="নতুন হেড যোগ করুন"
+                    className="user-action-button other-accounts-head-add"
+                    onClick={() => setShowQuickHeadForm(true)}
+                    title="নতুন হেড যোগ করুন"
+                    type="button"
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+                <SearchableSelect
+                  ariaLabel="হেড নির্বাচন করুন"
+                  highlightMatch
+                  onChange={(event) => setEntryForm((current) => ({ ...current, head_id: event.target.value, reference: "" }))}
+                  options={[
+                    { value: "", label: "হেড নির্বাচন করুন" },
+                    ...filteredHeads.map((head) => ({ value: head.id, label: head.head_name })),
+                  ]}
+                  placeholder="হেড খুঁজুন"
+                  portalOptions
+                  required
+                  value={entryForm.head_id}
+                />
+              </div>
+              <label className="product-form-field">
+                <span className="product-field-label">তারিখ</span>
+                <input className="product-field-control" max={localDateInputValue()} onChange={(event) => setEntryForm((current) => ({ ...current, entry_date: event.target.value }))} required type="date" value={entryForm.entry_date} />
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">পরিমাণ (৳)</span>
+                <input className="product-field-control" inputMode="decimal" onChange={(event) => setEntryForm((current) => ({ ...current, amount: normalizeBengaliDigits(event.target.value) }))} required value={formatBengaliDigits(entryForm.amount)} />
+              </label>
+              <label className="product-form-field">
+                <span className="product-field-label">রেফারেন্স</span>
+                <SearchableSelect
+                  ariaLabel="রেফারেন্স নির্বাচন করুন"
+                  disabled={!entryForm.head_id}
+                  highlightMatch
+                  onChange={(event) => setEntryForm((current) => ({ ...current, reference: event.target.value }))}
+                  options={[
+                    { value: "", label: entryForm.head_id ? "রেফারেন্স নির্বাচন করুন" : "আগে হেড নির্বাচন করুন" },
+                    ...(heads.find((head) => String(head.id) === String(entryForm.head_id))?.references || []).map((reference) => ({ value: reference, label: reference })),
+                  ]}
+                  placeholder="রেফারেন্স খুঁজুন"
+                  portalOptions
+                  value={entryForm.reference}
+                />
+              </label>
+              <label className="product-form-field other-accounts-note-field">
+                <span className="product-field-label">নোট <span className="optional-label">ঐচ্ছিক</span></span>
+                <input className="product-field-control" maxLength={500} onChange={(event) => setEntryForm((current) => ({ ...current, note: event.target.value }))} value={entryForm.note} />
+              </label>
+              <button className="product-save-button other-accounts-save" disabled={saving || !filteredHeads.length} type="submit">{saving ? "সংরক্ষণ হচ্ছে..." : "লেনদেন সংরক্ষণ করুন"}</button>
+            </form>
+            <div className="other-accounts-transaction-list">
+              {transactions.map((transaction) => (
+                <div key={transaction.id}>
+                  <strong>{transaction.head_name}</strong>
+                  <span>{transaction.reference || "—"} · {formatBengaliReportDate(transaction.entry_date)}</span>
+                  <b className={transaction.direction}>{transaction.direction === "income" ? "+" : "−"} ৳ {formatReportMoney(transaction.amount)}</b>
+                </div>
+              ))}
+              {!transactions.length ? <p>এখনো কোনো লেনদেন সংরক্ষণ করা হয়নি।</p> : null}
+            </div>
+          </div>
+        )}
+        {showQuickHeadForm ? (
+          <div className="product-modal-backdrop other-accounts-quick-backdrop">
+            <section aria-labelledby="quick-other-head-title" aria-modal="true" className="product-modal other-accounts-quick-modal" role="dialog">
+              <header className="product-modal-header">
+                <span className="product-modal-icon"><Plus size={22} /></span>
+                <div><h2 id="quick-other-head-title">নতুন হেড যোগ করুন</h2><p>{entryForm.direction === "income" ? "জমা" : "খরচ"} হেড ও রেফারেন্স সেটআপ করুন।</p></div>
+                <button aria-label="নতুন হেড বন্ধ করুন" className="product-modal-close" onClick={() => setShowQuickHeadForm(false)} type="button"><X size={20} /></button>
+              </header>
+              <form className="other-accounts-quick-form" onSubmit={createQuickHead}>
+                <label className="product-form-field">
+                  <span className="product-field-label">হেডের নাম</span>
+                  <input className="product-field-control" maxLength={120} onChange={(event) => setQuickHeadForm((current) => ({ ...current, head_name: event.target.value }))} placeholder="যেমন: বেতন" required value={quickHeadForm.head_name} />
+                </label>
+                <label className="product-form-field">
+                  <span className="product-field-label">রেফারেন্স <span className="optional-label">প্রতি লাইনে একটি</span></span>
+                  <textarea className="product-field-control" maxLength={2000} onChange={(event) => setQuickHeadForm((current) => ({ ...current, referencesText: event.target.value }))} placeholder={"ইমাম হোসেন\nমিটার ১"} required={false} rows={5} value={quickHeadForm.referencesText} />
+                </label>
+                <footer className="product-form-actions">
+                  <button className="product-cancel-button" onClick={() => setShowQuickHeadForm(false)} type="button">বাতিল</button>
+                  <button className="product-save-button" disabled={saving} type="submit">{saving ? "সংরক্ষণ হচ্ছে..." : "হেড সংরক্ষণ করুন"}</button>
+                </footer>
+              </form>
+            </section>
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
 function normalizeCashbookReport(data) {
   if (
     typeof data?.opening_cash_balance === "number"
@@ -3021,7 +3405,7 @@ function CashbookClosingBalanceModal({ token, shopId, initialDate, initialAmount
   );
 }
 
-function CashbookReportPanel({ token, shopId, shop, printedBy, onClose, showToast, canSetClosingBalance }) {
+function CashbookReportPanel({ token, shopId, shop, printedBy, onClose, onOpenSupplierPayment, showToast, canSetClosingBalance }) {
   const [filters, setFilters] = useState(() => ({ date: localDateInputValue() }));
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -3075,23 +3459,40 @@ function CashbookReportPanel({ token, shopId, shop, printedBy, onClose, showToas
             <section aria-labelledby="cashbook-income-title" className="cashbook-side cashbook-income-side">
               <h3 id="cashbook-income-title">জমা</h3>
               <table className="cashbook-head-table">
-                <thead><tr><th>খাতের নাম</th><th>মোট টাকা (৳)</th></tr></thead>
+                <thead><tr><th className="cashbook-sl-column">ক্রমিক</th><th>খাতের নাম</th><th>মোট টাকা (৳)</th></tr></thead>
                 <tbody>
-                  <tr className="cashbook-opening-row"><th>প্রারম্ভিক নগদ ব্যালেন্স</th><td>{reportMoneyFormatter.format(report.opening_cash_balance)}</td></tr>
-                  {report.income_heads.length ? report.income_heads.map((head) => (
-                    <tr key={head.head}><td>{head.head}</td><td>{reportMoneyFormatter.format(head.amount)}</td></tr>
-                  )) : <tr><td className="cashbook-empty-head" colSpan="2">এই সময়ে কোনো জমা নেই</td></tr>}
+                  <tr className="cashbook-opening-row"><td className="cashbook-sl-column">{formatBengaliDigits(1)}</td><td>প্রারম্ভিক নগদ ব্যালেন্স</td><td>{reportMoneyFormatter.format(report.opening_cash_balance)}</td></tr>
+                  {report.income_heads.length ? report.income_heads.map((head, index) => (
+                    <tr key={head.head}>
+                      <td className="cashbook-sl-column">{formatBengaliDigits(index + 2)}</td>
+                      <td>
+                        <strong>{head.head}</strong>
+                        {head.references?.length ? <small className="cashbook-head-references">{head.references.join(" · ")}</small> : null}
+                      </td>
+                      <td>{reportMoneyFormatter.format(head.amount)}</td>
+                    </tr>
+                  )) : <tr><td className="cashbook-empty-head" colSpan="3">এই সময়ে কোনো জমা নেই</td></tr>}
+                  <tr className="cashbook-total-row"><td className="cashbook-sl-column" /><th>মোট জমা</th><td>{reportMoneyFormatter.format(report.summary.income)}</td></tr>
                 </tbody>
               </table>
             </section>
             <section aria-labelledby="cashbook-expense-title" className="cashbook-side cashbook-expense-side">
               <h3 id="cashbook-expense-title">খরচ</h3>
               <table className="cashbook-head-table">
-                <thead><tr><th>খাতের নাম</th><th>মোট টাকা (৳)</th></tr></thead>
+                <thead><tr><th className="cashbook-sl-column">ক্রমিক</th><th>খাতের নাম</th><th>মোট টাকা (৳)</th></tr></thead>
                 <tbody>
-                  {report.expense_heads.length ? report.expense_heads.map((head) => (
-                    <tr key={head.head}><td>{head.head}</td><td>{reportMoneyFormatter.format(head.amount)}</td></tr>
-                  )) : <tr><td className="cashbook-empty-head" colSpan="2">এই সময়ে কোনো খরচ নেই</td></tr>}
+                  {report.expense_heads.length ? report.expense_heads.map((head, index) => (
+                    <tr key={head.head}>
+                      <td className="cashbook-sl-column">{formatBengaliDigits(index + 1)}</td>
+                      <td>
+                        {head.head === "সাপ্লায়ার পেমেন্ট" ? (
+                          <button className="cashbook-head-link" onClick={onOpenSupplierPayment} type="button">{head.head}</button>
+                        ) : <strong>{head.head}</strong>}
+                        {head.references?.length ? <small className="cashbook-head-references">{head.references.join(" · ")}</small> : null}
+                      </td>
+                      <td>{reportMoneyFormatter.format(head.amount)}</td>
+                    </tr>
+                  )) : <tr><td className="cashbook-empty-head" colSpan="3">এই সময়ে কোনো খরচ নেই</td></tr>}
                 </tbody>
               </table>
             </section>
@@ -4144,7 +4545,7 @@ function QuotationPanel({
                           maxLength={13}
                           onBlur={() => finishQuotationLineTotalEdit(item.rowId)}
                           onChange={(event) => updateQuotationItem(item.rowId, "line_total", event.target.value)}
-                          pattern={BENGALI_AMOUNT_PATTERN}
+                          pattern={BENGALI_FORMATTED_AMOUNT_PATTERN}
                           type="text"
                           value={item.line_total_input === null || item.line_total_input === undefined
                             ? formatBengaliDigits(formatMoney(lineTotal))
@@ -5267,7 +5668,7 @@ function SalesForm({
                           maxLength={13}
                           onBlur={() => finishLineTotalEdit(item.rowId)}
                           onChange={(event) => updateItem(item.rowId, "line_total", event.target.value)}
-                          pattern={BENGALI_AMOUNT_PATTERN}
+                          pattern={BENGALI_FORMATTED_AMOUNT_PATTERN}
                           readOnly={Boolean(initialQuote)}
                           type="text"
                           value={item.line_total_input === null || item.line_total_input === undefined
@@ -5377,9 +5778,12 @@ function SalesForm({
                 <p>পণ্য তালিকা ও মোট টাকা আবার দেখুন। প্রয়োজন হলে সম্পাদনা করে আবার প্রিভিউ করুন।</p>
                 <div className="sales-preview-items">
                   {saleLines.map((item, index) => (
-                    <div key={item.rowId}>
-                      <span>{index + 1}. {item.product?.product_name || "পণ্য"} × {formatReceiptQuantity(item.quantity)} {item.product?.unit || ""}</span>
-                      <strong>৳ {formatReportMoney(item.lineTotal)}</strong>
+                    <div className="sales-preview-item" key={item.rowId}>
+                      <span className="sales-preview-item-name">
+                        <b className="sales-preview-number" aria-label={`ক্রমিক নম্বর ${formatBengaliDigits(index + 1)}`}>{formatBengaliDigits(index + 1)}</b>
+                        <span>{item.product?.product_name || "পণ্য"} × {formatReceiptQuantity(item.quantity)} {item.product?.unit || ""}</span>
+                      </span>
+                      <strong className="sales-preview-amount">৳ {formatReportMoney(item.lineTotal)}</strong>
                     </div>
                   ))}
                 </div>
@@ -7264,7 +7668,7 @@ function ShopStockTransferPanel({ token, shopId, shop, shops, onClose, onSaved, 
               <div className="user-list-empty">উৎস দোকানে স্থানান্তরের জন্য কোনো স্টক নেই।</div>
             ) : (
               <>
-                <p className="user-management-note">গন্তব্য দোকানে একই পণ্য কোড, অথবা কোড না থাকলে একই নাম, ব্র্যান্ড ও ইউনিটের পণ্য আগে থেকে থাকতে হবে।</p>
+                <p className="user-management-note shop-stock-transfer-note">গন্তব্য দোকানে একই পণ্য কোড, অথবা কোড না থাকলে একই নাম, ব্র্যান্ড ও ইউনিটের পণ্য আগে থেকে থাকতে হবে।</p>
                 <div className="warehouse-transfer-items">
                   {items.map((item, index) => {
                     const selectedItem = sourceItems.find((source) => String(source.id) === String(item.product_id));
@@ -9737,6 +10141,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   const [showSupplierPaymentForm, setShowSupplierPaymentForm] = useState(false);
   const [showBankSetup, setShowBankSetup] = useState(false);
   const [showBankTransactions, setShowBankTransactions] = useState(false);
+  const [showOtherAccounts, setShowOtherAccounts] = useState(false);
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
   const [showSalesForm, setShowSalesForm] = useState(false);
   const [showQuotationPanel, setShowQuotationPanel] = useState(false);
@@ -10017,6 +10422,10 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       setShowBankTransactions(true);
       return;
     }
+    if (module.key === "other-accounts") {
+      setShowOtherAccounts(true);
+      return;
+    }
     if (module.key === "purchase-create") {
       setShowPurchaseForm(true);
       return;
@@ -10234,10 +10643,22 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
           token={token}
         />
       ) : null}
+      {showOtherAccounts ? (
+        <OtherAccountsPanel
+          onClose={() => setShowOtherAccounts(false)}
+          showToast={showToast}
+          shopId={selectedShopId}
+          token={token}
+        />
+      ) : null}
       {showCashbookReport ? (
         <CashbookReportPanel
           canSetClosingBalance={user.role === "owner"}
           onClose={() => setShowCashbookReport(false)}
+          onOpenSupplierPayment={() => {
+            setShowCashbookReport(false);
+            setShowSupplierPaymentForm(true);
+          }}
           printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
@@ -10695,9 +11116,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
         <section className="dashboard-metrics" aria-label="দোকানের সারাংশ">
           {DASHBOARD_METRICS.map(({ key, label, icon: Icon, color, note }) => {
             const value = key === "sms_balance" ? smsBalance?.balance : dashboardSummary?.[key];
-            const formattedValue = key === "warranty_claims"
-              ? "চালু নয়"
-              : key === "sms_balance"
+            const formattedValue = key === "sms_balance"
                 ? (smsBalanceLoading
                   ? "লোড হচ্ছে…"
                   : smsBalance?.available
@@ -10705,14 +11124,14 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
                     : "—")
               : value === undefined
                 ? (dashboardSummaryLoading ? "লোড হচ্ছে…" : "—")
-                : key === "today_sales" || key === "today_purchases"
+                : key === "today_sales" || key === "today_purchases" || key === "today_customer_payments"
                   ? `৳ ${formatReportMoney(value)}`
                   : reportCountFormatter.format(Number(value));
             return (
             <article className={`metric-card metric-${color}`} key={key}>
               <span className="metric-icon"><Icon size={20} /></span>
               <span className="metric-label">{label}</span>
-              <strong className={`metric-value ${key === "warranty_claims" ? "metric-value-unavailable" : ""}`}>{formattedValue}</strong>
+              <strong className="metric-value">{formattedValue}</strong>
               <span className="metric-note">
                 {key === "sms_balance"
                   ? smsBalance?.message || note
