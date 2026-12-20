@@ -1097,6 +1097,15 @@ body:has(.shop-switch-overlay) {
   transform: translateY(-3px);
 }
 
+.metric-card-clickable {
+  cursor: pointer;
+}
+
+.metric-card-clickable:focus-visible {
+  outline: 3px solid rgba(37, 131, 83, 0.35);
+  outline-offset: 3px;
+}
+
 .metric-icon {
   display: grid;
   width: 42px;
@@ -4808,6 +4817,11 @@ body :is(p, small, td, th, label, dt, dd),
   width: min(1120px, 100%);
 }
 
+.customer-payments-report-modal {
+  width: min(1500px, 100%);
+  max-height: min(96vh, 1000px);
+}
+
 .supplier-ledger-modal {
   width: min(1220px, 100%);
 }
@@ -4998,6 +5012,43 @@ body :is(p, small, td, th, label, dt, dd),
 .customer-ledger-modal .customer-ledger-summary strong {
   font-size: 15px;
   line-height: 1.2;
+}
+
+.customer-payment-edit-backdrop {
+  z-index: 31;
+}
+
+.customer-payment-edit-modal {
+  width: min(620px, 100%);
+}
+
+.customer-payment-edit-full {
+  grid-column: 1 / -1;
+}
+
+.customer-payments-report-table th,
+.customer-payments-report-table td {
+  text-align: left;
+}
+
+.customer-payments-report-table td:nth-child(4),
+.customer-payments-report-table td:nth-child(5),
+.customer-payments-report-table tfoot th:nth-child(2),
+.customer-payments-report-table tfoot th:nth-child(3) {
+  text-align: right;
+}
+
+.customer-payments-report-table td small {
+  display: block;
+  margin-top: 3px;
+  color: #78867c;
+  font-size: 11px;
+}
+
+.customer-payments-report-table .user-action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
 }
 
 .supplier-ledger-summary {
@@ -5513,6 +5564,150 @@ body :is(p, small, td, th, label, dt, dd),
   background: #f6f9f6;
   color: #526457;
   font-weight: 700;
+}
+
+.customer-payments-report-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 18px 4px;
+}
+
+.customer-payments-report-summary article {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #dfe9e1;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8fbf8, #eef6f0);
+}
+
+.customer-payments-report-summary span {
+  color: #647469;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.customer-payments-report-summary strong {
+  color: #1d7148;
+  font-size: 17px;
+}
+
+.customer-payments-report-wrap {
+  box-sizing: border-box;
+  overflow-x: auto;
+}
+
+.stock-report-modal .customer-payments-report-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  font-size: 12px;
+}
+
+.stock-report-modal .customer-payments-report-table th,
+.stock-report-modal .customer-payments-report-table td {
+  padding: 9px 7px;
+  overflow-wrap: anywhere;
+  text-align: left !important;
+  white-space: normal;
+  vertical-align: middle;
+}
+
+.stock-report-modal .customer-payments-report-table thead th:nth-child(1),
+.stock-report-modal .customer-payments-report-table tbody td:nth-child(1) {
+  text-align: center !important;
+}
+
+.stock-report-modal .customer-payments-report-table thead th:nth-child(4),
+.stock-report-modal .customer-payments-report-table thead th:nth-child(5),
+.stock-report-modal .customer-payments-report-table tbody td:nth-child(4),
+.stock-report-modal .customer-payments-report-table tbody td:nth-child(5),
+.stock-report-modal .customer-payments-report-table tfoot th:nth-child(2),
+.stock-report-modal .customer-payments-report-table tfoot th:nth-child(3) {
+  text-align: right !important;
+}
+
+.stock-report-modal .customer-payments-report-table tbody td:first-child {
+  display: table-cell;
+}
+
+.customer-payments-report-admin th:nth-child(1) { width: 5%; }
+.customer-payments-report-admin th:nth-child(2) { width: 12%; }
+.customer-payments-report-admin th:nth-child(3) { width: 17%; }
+.customer-payments-report-admin th:nth-child(4),
+.customer-payments-report-admin th:nth-child(5) { width: 9%; }
+.customer-payments-report-admin th:nth-child(6) { width: 8%; }
+.customer-payments-report-admin th:nth-child(7) { width: 12%; }
+.customer-payments-report-admin th:nth-child(8) { width: 11%; }
+.customer-payments-report-admin th:nth-child(9) { width: 17%; }
+
+.customer-payments-report-table:not(.customer-payments-report-admin) th:nth-child(1) { width: 6%; }
+.customer-payments-report-table:not(.customer-payments-report-admin) th:nth-child(2) { width: 13%; }
+.customer-payments-report-table:not(.customer-payments-report-admin) th:nth-child(3) { width: 19%; }
+.customer-payments-report-table:not(.customer-payments-report-admin) th:nth-child(4),
+.customer-payments-report-table:not(.customer-payments-report-admin) th:nth-child(5) { width: 10%; }
+.customer-payments-report-table:not(.customer-payments-report-admin) th:nth-child(6) { width: 9%; }
+.customer-payments-report-table:not(.customer-payments-report-admin) th:nth-child(7) { width: 17%; }
+.customer-payments-report-table:not(.customer-payments-report-admin) th:nth-child(8) { width: 16%; }
+
+.customer-payments-report-table .user-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.customer-payments-report-table .user-action-button {
+  min-height: 29px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.customer-payments-report-table .user-action-button.edit {
+  border-color: #2867a8;
+  background: linear-gradient(135deg, #3887d3, #245d9c);
+  box-shadow: 0 2px 6px rgba(37, 96, 157, 0.18);
+}
+
+.customer-payments-report-table .user-action-button.edit:hover:not(:disabled) {
+  border-color: #1d4e85;
+  background: linear-gradient(135deg, #2e75bb, #1d4e85);
+}
+
+.customer-payments-report-table .user-action-button.user-action-delete {
+  border-color: #c94b43;
+  background: linear-gradient(135deg, #e45b52, #b9322b);
+  box-shadow: 0 2px 6px rgba(185, 50, 43, 0.18);
+  color: #fff;
+}
+
+.customer-payments-report-table .user-action-button.user-action-delete:hover:not(:disabled) {
+  border-color: #9d2923;
+  background: linear-gradient(135deg, #ca463e, #96241f);
+  color: #fff;
+}
+
+@media (max-width: 680px) {
+  .customer-payments-report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 12px 4px;
+  }
+
+  .customer-payments-report-summary article {
+    padding: 9px 10px;
+  }
+
+  .stock-report-modal .customer-payments-report-table th,
+  .stock-report-modal .customer-payments-report-table td {
+    padding: 6px 4px;
+    font-size: 10px;
+  }
 }
 
 .purchase-report-table {

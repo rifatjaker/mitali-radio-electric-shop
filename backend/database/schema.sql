@@ -337,6 +337,7 @@ CREATE TABLE IF NOT EXISTS customer_payments (
   note VARCHAR(500) NULL,
   created_by BIGINT UNSIGNED NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_customer_payments_shop_date (shop_id, created_at),
   KEY idx_customer_payments_customer (customer_id),

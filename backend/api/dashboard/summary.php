@@ -24,6 +24,13 @@ try {
                 WHERE shop_id = :sales_shop_id AND sale_date = CURRENT_DATE
             ) AS today_sales,
             (
+                SELECT COALESCE(SUM(payment_received), 0)
+                FROM sales
+                WHERE shop_id = :today_cash_sales_shop_id
+                  AND sale_date = CURRENT_DATE
+                  AND payment_method = \'cash\'
+            ) AS today_cash_sales,
+            (
                 SELECT COALESCE(SUM(total_amount), 0)
                 FROM purchase_bills
                 WHERE shop_id = :purchase_shop_id AND purchase_date = CURRENT_DATE
@@ -136,6 +143,7 @@ try {
     );
     $statement->execute([
         'sales_shop_id' => $shopId,
+        'today_cash_sales_shop_id' => $shopId,
         'purchase_shop_id' => $shopId,
         'today_customer_payments_shop_id' => $shopId,
         'products_shop_id' => $shopId,
@@ -222,6 +230,7 @@ try {
 
     respond(200, true, 'ড্যাশবোর্ডের সারাংশ পাওয়া গেছে।', [
         'today_sales' => (float) $summary['today_sales'],
+        'today_cash_sales' => (float) $summary['today_cash_sales'],
         'today_purchases' => (float) $summary['today_purchases'],
         'today_customer_payments' => (float) $summary['today_customer_payments'],
         'total_products' => (int) $summary['total_products'],
