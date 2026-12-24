@@ -227,7 +227,9 @@ try {
     $openingBalance = round($openingBalance, 2);
     $income = round($income, 2);
     $expense = round($expense, 2);
-    $closingBalance = round($income - $expense, 2);
+    $totalIncome = round($openingBalance + $income, 2);
+    $netChange = round($income - $expense, 2);
+    $closingBalance = round($openingBalance + $netChange, 2);
 
     respond(200, true, 'ক্যাশবুক রিপোর্ট তৈরি হয়েছে।', [
         'date' => $singleDate ? $dateFrom : null,
@@ -238,9 +240,9 @@ try {
         'income_heads' => $incomeHeads,
         'expense_heads' => $expenseHeads,
         'summary' => [
-            'income' => $income,
+            'income' => $totalIncome,
             'expense' => $expense,
-            'net_change' => round($income - $expense, 2),
+            'net_change' => $netChange,
             'closing_cash' => $closingBalance,
         ],
     ]);

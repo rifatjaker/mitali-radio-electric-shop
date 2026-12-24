@@ -7852,7 +7852,7 @@ function WarehouseStockPanel({ token, shopId, shop, printedBy, onClose, showToas
             </div>
             <div className="warehouse-stock-toolbar">
               <strong className="warehouse-stock-count">মোট পণ্য: {formatQuantity(visibleItems.length)}</strong>
-              <button className="warehouse-stock-print-button cashbook-print-button no-print" disabled={loadingStock || !items.length} onClick={() => window.print()} type="button"><Printer size={17} /> প্রিন্ট</button>
+              <button className="warehouse-stock-print-button cashbook-print-button no-print" disabled={loadingStock || !items.length} onClick={() => window.print()} type="button"><Printer size={17} /> প্রিন্ট রিপোর্ট</button>
             </div>
             <div className="warehouse-stock-print-heading">
               <ShopPrintHeader shop={shop} />
@@ -8172,7 +8172,7 @@ function StockReportPanel({ token, shopId, shop, printedBy, onClose, showToast }
             </select>
           </label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
-          <button className="user-action-button cashbook-print-button" disabled={!report} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -8344,7 +8344,7 @@ function CustomerPaymentsReportPanel({
           <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
           <label><span>কাস্টমার / মোবাইল / নোট</span><input className="product-field-control" maxLength={120} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="নাম, মোবাইল বা নোট দিয়ে খুঁজুন" type="search" value={filters.search} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <Search size={16} />} রিপোর্ট দেখুন</button>
-          <button className="user-action-button cashbook-print-button" disabled={!report?.rows?.length} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.rows?.length} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading customer-ledger-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -8492,7 +8492,7 @@ function CustomerLedgerPanel({ token, shopId, shop, printedBy, onClose, showToas
           <label><span>তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
           <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} লেজার দেখুন</button>
-          <button className="user-action-button cashbook-print-button" disabled={!report?.customer} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.customer} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading customer-ledger-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -8618,7 +8618,7 @@ function SupplierLedgerPanel({ token, shopId, shop, printedBy, onClose, showToas
           <label><span>তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
           <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} লেজার দেখুন</button>
-          <button className="user-action-button cashbook-print-button" disabled={!report?.supplier} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.supplier} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading supplier-ledger-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -9217,7 +9217,7 @@ function PurchaseReportPanel({
           <label><span>পণ্যের গন্তব্য</span><SearchableSelect onChange={(event) => setFilters((current) => ({ ...current, destination: event.target.value }))} options={[{ value: "", label: "সব গন্তব্য" }, { value: "shop", label: "দোকান" }, { value: "warehouse", label: "গুদাম" }]} placeholder="গন্তব্য লিখে খুঁজুন" value={filters.destination} /></label>
           <label><span>চালান/সাপ্লায়ার/পণ্য</span><input className="product-field-control" maxLength={120} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="নাম, কোড বা চালান নম্বর" value={filters.search} /></label>
           <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
-          <button className="user-action-button cashbook-print-button" disabled={!report} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
         </form>
         <div className="stock-report-print-heading purchase-report-print-heading">
           <ShopPrintHeader shop={shop} />
@@ -10793,6 +10793,10 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     setShowCashbookReport(true);
   }
 
+  function openTodayPurchaseReport() {
+    setShowPurchaseReport(true);
+  }
+
   function moduleBadgeText(moduleKey) {
     const countByModule = {
       "user-management": ["total_users", "ইউজার"],
@@ -11430,15 +11434,18 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
                   : reportCountFormatter.format(Number(value));
             const canOpenTodayMetricReport = (
               key === "today_sales"
+              || key === "today_purchases"
               || key === "today_customer_payments"
               || key === "today_cash_sales_and_collection"
             )
               && (user.role === "owner" || user.permissions?.includes("reports"));
-            const openTodayMetricReport = key === "today_customer_payments"
-              ? openTodayCustomerPaymentsReport
-              : key === "today_cash_sales_and_collection"
-                ? openTodayCashCollectionReport
-                : openTodaySalesReport;
+            const openTodayMetricReport = key === "today_purchases"
+              ? openTodayPurchaseReport
+              : key === "today_customer_payments"
+                ? openTodayCustomerPaymentsReport
+                : key === "today_cash_sales_and_collection"
+                  ? openTodayCashCollectionReport
+                  : openTodaySalesReport;
             const handleMetricKeyDown = (event) => {
               if (canOpenTodayMetricReport && (event.key === "Enter" || event.key === " ")) {
                 event.preventDefault();
