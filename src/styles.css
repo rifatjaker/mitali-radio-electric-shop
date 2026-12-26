@@ -5559,6 +5559,21 @@ body :is(p, small, td, th, label, dt, dd),
   font-weight: 700;
 }
 
+.stock-transfer-report-table tbody td:first-child {
+  display: table-cell;
+}
+
+.stock-transfer-report-table tbody td:nth-child(6) {
+  color: #236d46;
+  font-weight: 700;
+}
+
+.stock-transfer-report-table tbody td:last-child {
+  color: #2f4035;
+  font-weight: 400;
+  text-align: left;
+}
+
 .stock-report-table tfoot th,
 .stock-report-table tfoot td {
   background: #f6f9f6;

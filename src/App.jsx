@@ -501,6 +501,7 @@ const DASHBOARD_TABS = [
       { key: "supplier-ledger", title: "সাপ্লায়ার লেজার", detail: "সাপ্লায়ারের ক্রয়, রিটার্ন, পেমেন্ট ও বকেয়া দেখুন ও প্রিন্ট করুন", icon: Truck },
       { key: "supplier-payable-list", title: "মহাজন পাওনা তালিকা", detail: "যেসব সাপ্লায়ার/মহাজনকে টাকা দিতে হবে, তালিকা ও মোট পাওনা দেখুন", icon: Wallet },
       { key: "stock-report", title: "স্টক রিপোর্ট", detail: "তারিখভিত্তিক মজুত, ক্রয়, বিক্রয় ও সমন্বয়", icon: FileText },
+      { key: "stock-transfer-report", title: "স্টক ট্রান্সফার রিপোর্ট", detail: "তারিখ অনুযায়ী কোন পণ্য কোথায় স্থানান্তর হয়েছে দেখুন", icon: Truck },
       { key: "warehouse-stock", title: "গুদাম স্টক রিপোর্ট", detail: "গুদামভিত্তিক মজুত দেখুন ও প্রিন্ট করুন", icon: Boxes },
       { key: "cashbook-report", title: "ক্যাশবুক রিপোর্ট", detail: "নগদ জমা-খরচ ও ব্যাংক জমা/উত্তোলনের ক্যাশ-পক্ষ দেখুন", icon: Wallet },
     ],
@@ -8207,6 +8208,91 @@ function StockReportPanel({ token, shopId, shop, printedBy, onClose, showToast }
   );
 }
 
+function StockTransferReportPanel({ token, shopId, shop, printedBy, onClose, showToast }) {
+  const today = localDateInputValue();
+  const [filters, setFilters] = useState({
+    date_from: localMonthStartInputValue(),
+    date_to: today,
+    transfer_type: "all",
+    search: "",
+  });
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  async function loadReport(event) {
+    if (event) event.preventDefault();
+    setLoading(true);
+    try {
+      const query = new URLSearchParams(
+        Object.entries(filters).filter(([, value]) => value !== ""),
+      );
+      const response = await apiRequest(`/stock/transfer-report.php?${query.toString()}`, { token, shopId });
+      setReport(response.data);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadReport();
+  }, [token, shopId]);
+
+  const formatQuantity = (value) => numberFormatter.format(Number(value) || 0);
+
+  return (
+    <div className="product-modal-backdrop stock-report-backdrop">
+      <section aria-labelledby="stock-transfer-report-title" aria-modal="true" className="product-modal stock-report-modal" role="dialog">
+        <header className="product-modal-header no-print">
+          <span className="product-modal-icon"><Truck size={22} /></span>
+          <div><h2 id="stock-transfer-report-title">স্টক ট্রান্সফার রিপোর্ট</h2><p>তারিখ অনুযায়ী কোন পণ্য কোথা থেকে কোথায় গেছে দেখুন ও প্রিন্ট করুন।</p></div>
+          <button aria-label="রিপোর্ট বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        <form className="stock-report-filters no-print" onSubmit={loadReport}>
+          <label><span>তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
+          <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
+          <label>
+            <span>ট্রান্সফারের ধরন</span>
+            <select className="product-field-control" onChange={(event) => setFilters((current) => ({ ...current, transfer_type: event.target.value }))} value={filters.transfer_type}>
+              <option value="all">সব ট্রান্সফার</option>
+              <option value="warehouse">গুদাম থেকে দোকানে</option>
+              <option value="shop">দোকান থেকে দোকানে</option>
+            </select>
+          </label>
+          <label><span>পণ্য / কোড / নোট</span><input className="product-field-control" maxLength={120} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="খুঁজুন" type="search" value={filters.search} /></label>
+          <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <BarChart3 size={16} />} রিপোর্ট দেখুন</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.rows.length} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+        </form>
+        <div className="stock-report-print-heading">
+          <ShopPrintHeader shop={shop} />
+          <span>স্টক ট্রান্সফার রিপোর্ট · {report?.date_from || filters.date_from} থেকে {report?.date_to || filters.date_to}</span>
+        </div>
+        <div className="stock-report-table-wrap">
+          {loading && !report ? <div className="user-list-empty"><span className="button-spinner" /> ট্রান্সফার রিপোর্ট তৈরি হচ্ছে...</div> : report?.rows.length ? (
+            <table className="stock-report-table stock-transfer-report-table">
+              <thead><tr><th>তারিখ</th><th>ধরন</th><th>পণ্য</th><th>কোথা থেকে</th><th>কোথায়</th><th>পরিমাণ</th><th>নোট</th></tr></thead>
+              <tbody>{report.rows.map((row) => (
+                <tr key={`${row.transfer_type}-${row.transfer_id}-${row.transfer_item_id}`}>
+                  <td>{formatBengaliReportDate(row.transfer_date)}</td>
+                  <td>{row.transfer_type === "warehouse" ? "গুদাম → দোকান" : "দোকান → দোকান"}</td>
+                  <td><strong>{row.product_name}</strong></td>
+                  <td>{row.source_location}</td>
+                  <td>{row.destination_location}</td>
+                  <td><strong>{formatQuantity(row.quantity)} {row.unit || ""}</strong></td>
+                  <td>{row.notes || "—"}</td>
+                </tr>
+              ))}</tbody>
+              <tfoot><tr><th colSpan="7">মোট ট্রান্সফার পণ্য লাইন: {report.rows.length}</th></tr></tfoot>
+            </table>
+          ) : report ? <div className="user-list-empty">এই তারিখসীমায় কোনো স্টক ট্রান্সফার পাওয়া যায়নি।</div> : null}
+        </div>
+        <ReportPrintFooter printedBy={printedBy} show={Boolean(report)} />
+      </section>
+    </div>
+  );
+}
+
 function CustomerPaymentsReportPanel({
   token,
   shopId,
@@ -10408,6 +10494,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   const [showDamageStockForm, setShowDamageStockForm] = useState(false);
   const [showStockCorrectionForm, setShowStockCorrectionForm] = useState(false);
   const [showStockReport, setShowStockReport] = useState(false);
+  const [showStockTransferReport, setShowStockTransferReport] = useState(false);
   const [showSalesReport, setShowSalesReport] = useState(false);
   const [salesReportInitialDate, setSalesReportInitialDate] = useState("");
   const [showCustomerLedger, setShowCustomerLedger] = useState(false);
@@ -10722,6 +10809,10 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       setShowStockReport(true);
       return;
     }
+    if (module.key === "stock-transfer-report") {
+      setShowStockTransferReport(true);
+      return;
+    }
     if (module.key === "sales-report") {
       setSalesReportInitialDate("");
       setShowSalesReport(true);
@@ -10835,6 +10926,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     }
     if (moduleKey === "customer-due-list" || moduleKey === "supplier-payable-list") return "রিপোর্ট";
     if (moduleKey === "customer-payments-report") return "রিপোর্ট";
+    if (moduleKey === "stock-transfer-report") return "রিপোর্ট";
     if (moduleKey === "bank-transactions") return "লেনদেন";
     if (moduleKey === "cashbook-report") return "রিপোর্ট";
     return "শীঘ্রই";
@@ -10864,6 +10956,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     "profit-loss",
     "purchase-report",
     "stock-report",
+    "stock-transfer-report",
     "warehouse-stock",
     "cashbook-report",
   ];
@@ -11066,6 +11159,16 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       {showStockReport ? (
         <StockReportPanel
           onClose={() => setShowStockReport(false)}
+          printedBy={displayName}
+          showToast={showToast}
+          shop={activeShop}
+          shopId={selectedShopId}
+          token={token}
+        />
+      ) : null}
+      {showStockTransferReport ? (
+        <StockTransferReportPanel
+          onClose={() => setShowStockTransferReport(false)}
           printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
