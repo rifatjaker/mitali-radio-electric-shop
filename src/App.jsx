@@ -8,6 +8,7 @@ import {
   BadgeCheck,
   Boxes,
   CalendarDays,
+  Calculator,
   ClipboardList,
   Clock3,
   ContactRound,
@@ -10474,6 +10475,214 @@ function DeleteAuditLogPanel({ token, onClose, showToast }) {
   );
 }
 
+function DashboardCalculator() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [display, setDisplay] = useState("0");
+  const [storedValue, setStoredValue] = useState(null);
+  const [operator, setOperator] = useState(null);
+  const [waitingForOperand, setWaitingForOperand] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const launcherRef = useRef(null);
+  const closeRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen) closeRef.current?.focus();
+  }, [isOpen]);
+
+  function closeCalculator() {
+    setIsOpen(false);
+    launcherRef.current?.focus();
+  }
+
+  function clearCalculator() {
+    setDisplay("0");
+    setStoredValue(null);
+    setOperator(null);
+    setWaitingForOperand(false);
+    setHasError(false);
+  }
+
+  function formatCalculatorValue(value) {
+    return Number.isFinite(value) ? String(Number(value.toPrecision(12))) : null;
+  }
+
+  function calculate(left, right, operation) {
+    if (operation === "÷" && right === 0) return null;
+    const result = operation === "+"
+      ? left + right
+      : operation === "−"
+        ? left - right
+        : operation === "×"
+          ? left * right
+          : left / right;
+    return formatCalculatorValue(result);
+  }
+
+  function enterDigit(digit) {
+    if (hasError) {
+      clearCalculator();
+      setDisplay(digit === "." ? "0." : digit);
+      return;
+    }
+    if (waitingForOperand) {
+      setDisplay(digit === "." ? "0." : digit);
+      setWaitingForOperand(false);
+      return;
+    }
+    if (digit === "." && display.includes(".")) return;
+    if (display.replace("-", "").replace(".", "").length >= 16) return;
+    if (digit === "." && (display === "0" || display === "-0")) {
+      setDisplay(display === "-0" ? "-0." : "0.");
+      return;
+    }
+    if (display === "-0" && digit !== ".") {
+      setDisplay(`-${digit}`);
+      return;
+    }
+    setDisplay(display === "0" && digit !== "." ? digit : `${display}${digit}`);
+  }
+
+  function chooseOperator(nextOperator) {
+    if (hasError) return;
+    const currentValue = Number(display);
+    if (storedValue !== null && operator && !waitingForOperand) {
+      const result = calculate(storedValue, currentValue, operator);
+      if (result === null) {
+        setDisplay("ত্রুটি");
+        setHasError(true);
+        setStoredValue(null);
+        setOperator(null);
+        setWaitingForOperand(true);
+        return;
+      }
+      setDisplay(result);
+      setStoredValue(Number(result));
+    } else if (storedValue === null) {
+      setStoredValue(currentValue);
+    }
+    setOperator(nextOperator);
+    setWaitingForOperand(true);
+  }
+
+  function showResult() {
+    if (hasError || storedValue === null || !operator || waitingForOperand) return;
+    const result = calculate(storedValue, Number(display), operator);
+    if (result === null) {
+      setDisplay("ত্রুটি");
+      setHasError(true);
+      setStoredValue(null);
+      setOperator(null);
+    } else {
+      setDisplay(result);
+    }
+    setStoredValue(null);
+    setOperator(null);
+    setWaitingForOperand(true);
+  }
+
+  function deleteLastDigit() {
+    if (hasError || waitingForOperand) return;
+    const nextDisplay = display.slice(0, -1);
+    setDisplay(!nextDisplay || nextDisplay === "-" ? "0" : nextDisplay);
+  }
+
+  function handleCalculatorKeyDown(event) {
+    if (!isOpen) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeCalculator();
+    } else if (/^[0-9]$/.test(event.key) || event.key === ".") {
+      event.preventDefault();
+      enterDigit(event.key);
+    } else if (["+", "-", "*", "/"].includes(event.key)) {
+      event.preventDefault();
+      chooseOperator({ "+": "+", "-": "−", "*": "×", "/": "÷" }[event.key]);
+    } else if (event.key === "Enter" || event.key === "=") {
+      event.preventDefault();
+      showResult();
+    } else if (event.key === "Backspace") {
+      event.preventDefault();
+      deleteLastDigit();
+    } else if (event.key.toLowerCase() === "c") {
+      event.preventDefault();
+      clearCalculator();
+    }
+  }
+
+  const calculatorButtons = [
+    { label: "C", action: clearCalculator, style: "calculator-function", description: "সব মুছুন" },
+    { label: "±", action: () => !hasError && setDisplay(String(Number(display) * -1)), style: "calculator-function", description: "চিহ্ন বদলান" },
+    { label: "%", action: () => !hasError && setDisplay(formatCalculatorValue(Number(display) / 100) || "0"), style: "calculator-function", description: "শতকরা" },
+    { label: "÷", action: () => chooseOperator("÷"), style: "calculator-operator", description: "ভাগ" },
+    { label: "7", action: () => enterDigit("7") },
+    { label: "8", action: () => enterDigit("8") },
+    { label: "9", action: () => enterDigit("9") },
+    { label: "×", action: () => chooseOperator("×"), style: "calculator-operator", description: "গুণ" },
+    { label: "4", action: () => enterDigit("4") },
+    { label: "5", action: () => enterDigit("5") },
+    { label: "6", action: () => enterDigit("6") },
+    { label: "−", action: () => chooseOperator("−"), style: "calculator-operator", description: "বিয়োগ" },
+    { label: "1", action: () => enterDigit("1") },
+    { label: "2", action: () => enterDigit("2") },
+    { label: "3", action: () => enterDigit("3") },
+    { label: "+", action: () => chooseOperator("+"), style: "calculator-operator", description: "যোগ" },
+    { label: "⌫", action: deleteLastDigit, style: "calculator-function", description: "শেষ অঙ্ক মুছুন" },
+    { label: "0", action: () => enterDigit("0") },
+    { label: ".", action: () => enterDigit(".") },
+    { label: "=", action: showResult, style: "calculator-equals", description: "ফলাফল" },
+  ];
+
+  return (
+    <div className="dashboard-calculator" onKeyDown={handleCalculatorKeyDown}>
+      {isOpen ? (
+        <section
+          aria-label="ক্যালকুলেটর"
+          aria-modal="false"
+          className="dashboard-calculator-panel"
+          id="dashboard-calculator-panel"
+          role="dialog"
+        >
+          <header className="dashboard-calculator-heading">
+            <h2><Calculator aria-hidden="true" size={18} /> ক্যালকুলেটর</h2>
+            <button aria-label="ক্যালকুলেটর বন্ধ করুন" onClick={closeCalculator} ref={closeRef} type="button">
+              <X aria-hidden="true" size={18} />
+            </button>
+          </header>
+          <output aria-label={hasError ? "হিসাবে ত্রুটি হয়েছে" : `ফলাফল ${display}`} className="dashboard-calculator-display" aria-live="polite" aria-atomic="true">
+            {display}
+          </output>
+          <div className="dashboard-calculator-keypad">
+            {calculatorButtons.map(({ label, action, style = "", description }) => (
+              <button
+                aria-label={description || label}
+                aria-pressed={style === "calculator-operator" ? operator === label : undefined}
+                className={`dashboard-calculator-key ${style}`}
+                key={label}
+                onClick={action}
+                type="button"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      <button
+        aria-controls={isOpen ? "dashboard-calculator-panel" : undefined}
+        aria-expanded={isOpen}
+        aria-label={isOpen ? "ক্যালকুলেটর বন্ধ করুন" : "ক্যালকুলেটর খুলুন"}
+        className="dashboard-calculator-launcher"
+        onClick={() => setIsOpen((open) => !open)}
+        ref={launcherRef}
+        type="button"
+      >
+        <Calculator aria-hidden="true" size={19} />
+        <span>ক্যালকুলেটর</span>
+      </button>
+    </div>
+  );
+}
+
 function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   const [activeTab, setActiveTab] = useState(() => (
     user.role === "owner" || user.permissions?.includes("overview")
@@ -11737,6 +11946,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
           </a>
         </footer>
       </div>
+      <DashboardCalculator />
     </main>
   );
 }
