@@ -1101,9 +1101,9 @@ body:has(.shop-switch-overlay) {
   bottom: 62px;
   width: min(328px, calc(100vw - 28px));
   padding: 15px;
-  border: 1px solid #dce7dc;
+  border: 1px solid #303030;
   border-radius: 17px;
-  background: #fff;
+  background: #111;
   box-shadow: 0 16px 42px rgba(21, 45, 31, 0.24);
   animation: toast-in 160ms ease-out;
 }
@@ -1121,7 +1121,7 @@ body:has(.shop-switch-overlay) {
   align-items: center;
   gap: 8px;
   margin: 0;
-  color: #234a33;
+  color: #f5f5f5;
   font-size: 15px;
 }
 
@@ -1130,30 +1130,45 @@ body:has(.shop-switch-overlay) {
   width: 32px;
   height: 32px;
   place-items: center;
-  border: 1px solid #e0e8e0;
+  border: 1px solid #383838;
   border-radius: 9px;
-  background: #f7faf7;
-  color: #56675b;
+  background: #242424;
+  color: #d4d4d4;
   cursor: pointer;
 }
 
 .dashboard-calculator-display {
   display: flex;
-  min-height: 58px;
-  align-items: center;
+  min-height: 76px;
+  flex-direction: column;
+  align-items: flex-end;
   justify-content: flex-end;
   overflow: hidden;
   margin-bottom: 12px;
   padding: 8px 12px;
-  border: 1px solid #dce8dc;
+  border: 1px solid #303030;
   border-radius: 11px;
-  background: #f5f9f5;
-  color: #1d3426;
-  font-size: 28px;
+  background: #080808;
+  color: #fff;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.dashboard-calculator-expression {
+  max-width: 100%;
+  overflow: hidden;
+  color: #a6a6a6;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+
+.dashboard-calculator-result {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 28px;
+  font-weight: 700;
+  text-overflow: ellipsis;
 }
 
 .dashboard-calculator-keypad {
@@ -1165,10 +1180,10 @@ body:has(.shop-switch-overlay) {
 .dashboard-calculator-key {
   min-width: 0;
   min-height: 48px;
-  border: 1px solid #e2e9e2;
+  border: 1px solid #353535;
   border-radius: 10px;
-  background: #f7f9f7;
-  color: #263d2e;
+  background: #242424;
+  color: #f5f5f5;
   cursor: pointer;
   font: inherit;
   font-size: 17px;
@@ -1177,31 +1192,31 @@ body:has(.shop-switch-overlay) {
 }
 
 .dashboard-calculator-key:hover {
-  border-color: #a6c7ad;
-  background: #eef6ef;
+  border-color: #666;
+  background: #333;
   transform: translateY(-1px);
 }
 
 .dashboard-calculator-key.calculator-function {
-  background: #f0f4ee;
-  color: #526653;
+  background: #303030;
+  color: #d0d0d0;
   font-size: 15px;
 }
 
 .dashboard-calculator-key.calculator-operator {
-  border-color: #d4e4d6;
-  background: #eaf4eb;
-  color: #276443;
+  border-color: #725626;
+  background: #382d19;
+  color: #f2cb78;
   font-size: 20px;
 }
 
 .dashboard-calculator-key.calculator-operator[aria-pressed="true"] {
-  border-color: #32794e;
-  background: #d7ecd9;
+  border-color: #d3a84d;
+  background: #57431f;
 }
 
 .dashboard-calculator-key.calculator-equals {
-  border-color: #236946;
+  border-color: #337b50;
   background: linear-gradient(135deg, #328555, #1f6842);
   color: #fff;
 }
@@ -3200,6 +3215,18 @@ body:has(.shop-switch-overlay) {
   background: var(--preview-accent);
   color: #fff;
   font-size: 13px;
+}
+
+.sales-preview-item-name small {
+  color: #72515d;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sales-preview-item-name small strong {
+  color: var(--preview-accent);
+  font-size: 14px;
+  font-weight: 800;
 }
 
 .sales-preview-amount {

@@ -5819,7 +5819,10 @@ function SalesForm({
                     <div className="sales-preview-item" key={item.rowId}>
                       <span className="sales-preview-item-name">
                         <b className="sales-preview-number" aria-label={`ক্রমিক নম্বর ${formatBengaliDigits(index + 1)}`}>{formatBengaliDigits(index + 1)}</b>
-                        <span>{item.product?.product_name || "পণ্য"} × {formatReceiptQuantity(item.quantity)} {item.product?.unit || ""}</span>
+                        <span>
+                          {item.product?.product_name || "পণ্য"}{" "}
+                          <small>(৳ <strong>{formatReportMoney(item.unit_price)}</strong> × <strong>{formatReceiptQuantity(item.quantity)}</strong> {item.product?.unit || ""})</small>
+                        </span>
                       </span>
                       <strong className="sales-preview-amount">৳ {formatReportMoney(item.lineTotal)}</strong>
                     </div>
@@ -10482,6 +10485,7 @@ function DashboardCalculator() {
   const [operator, setOperator] = useState(null);
   const [waitingForOperand, setWaitingForOperand] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [lastCalculation, setLastCalculation] = useState("");
   const launcherRef = useRef(null);
   const closeRef = useRef(null);
 
@@ -10500,6 +10504,7 @@ function DashboardCalculator() {
     setOperator(null);
     setWaitingForOperand(false);
     setHasError(false);
+    setLastCalculation("");
   }
 
   function formatCalculatorValue(value) {
@@ -10524,6 +10529,7 @@ function DashboardCalculator() {
       setDisplay(digit === "." ? "0." : digit);
       return;
     }
+    if (lastCalculation) setLastCalculation("");
     if (waitingForOperand) {
       setDisplay(digit === "." ? "0." : digit);
       setWaitingForOperand(false);
@@ -10544,6 +10550,7 @@ function DashboardCalculator() {
 
   function chooseOperator(nextOperator) {
     if (hasError) return;
+    setLastCalculation("");
     const currentValue = Number(display);
     if (storedValue !== null && operator && !waitingForOperand) {
       const result = calculate(storedValue, currentValue, operator);
@@ -10566,6 +10573,7 @@ function DashboardCalculator() {
 
   function showResult() {
     if (hasError || storedValue === null || !operator || waitingForOperand) return;
+    setLastCalculation(`${formatCalculatorValue(storedValue)} ${operator} ${display}`);
     const result = calculate(storedValue, Number(display), operator);
     if (result === null) {
       setDisplay("ত্রুটি");
@@ -10584,6 +10592,18 @@ function DashboardCalculator() {
     if (hasError || waitingForOperand) return;
     const nextDisplay = display.slice(0, -1);
     setDisplay(!nextDisplay || nextDisplay === "-" ? "0" : nextDisplay);
+  }
+
+  function toggleSign() {
+    if (hasError) return;
+    setLastCalculation("");
+    setDisplay(String(Number(display) * -1));
+  }
+
+  function convertToPercentage() {
+    if (hasError) return;
+    setLastCalculation("");
+    setDisplay(formatCalculatorValue(Number(display) / 100) || "0");
   }
 
   function handleCalculatorKeyDown(event) {
@@ -10611,8 +10631,8 @@ function DashboardCalculator() {
 
   const calculatorButtons = [
     { label: "C", action: clearCalculator, style: "calculator-function", description: "সব মুছুন" },
-    { label: "±", action: () => !hasError && setDisplay(String(Number(display) * -1)), style: "calculator-function", description: "চিহ্ন বদলান" },
-    { label: "%", action: () => !hasError && setDisplay(formatCalculatorValue(Number(display) / 100) || "0"), style: "calculator-function", description: "শতকরা" },
+    { label: "±", action: toggleSign, style: "calculator-function", description: "চিহ্ন বদলান" },
+    { label: "%", action: convertToPercentage, style: "calculator-function", description: "শতকরা" },
     { label: "÷", action: () => chooseOperator("÷"), style: "calculator-operator", description: "ভাগ" },
     { label: "7", action: () => enterDigit("7") },
     { label: "8", action: () => enterDigit("8") },
@@ -10631,6 +10651,9 @@ function DashboardCalculator() {
     { label: ".", action: () => enterDigit(".") },
     { label: "=", action: showResult, style: "calculator-equals", description: "ফলাফল" },
   ];
+  const expression = operator && storedValue !== null
+    ? `${formatCalculatorValue(storedValue)} ${operator}${waitingForOperand ? "" : ` ${display}`}`
+    : lastCalculation;
 
   return (
     <div className="dashboard-calculator" onKeyDown={handleCalculatorKeyDown}>
@@ -10648,8 +10671,9 @@ function DashboardCalculator() {
               <X aria-hidden="true" size={18} />
             </button>
           </header>
-          <output aria-label={hasError ? "হিসাবে ত্রুটি হয়েছে" : `ফলাফল ${display}`} className="dashboard-calculator-display" aria-live="polite" aria-atomic="true">
-            {display}
+          <output aria-label={hasError ? "হিসাবে ত্রুটি হয়েছে" : `${expression ? `${expression} = ` : ""}ফলাফল ${display}`} className="dashboard-calculator-display" aria-live="polite" aria-atomic="true">
+            {expression ? <span className="dashboard-calculator-expression">{expression}</span> : null}
+            <span className="dashboard-calculator-result">{display}</span>
           </output>
           <div className="dashboard-calculator-keypad">
             {calculatorButtons.map(({ label, action, style = "", description }) => (
