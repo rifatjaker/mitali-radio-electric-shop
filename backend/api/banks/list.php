@@ -25,6 +25,9 @@ try {
                   + COALESCE((SELECT SUM(cp.payment_amount) FROM customer_payments cp
                               WHERE cp.bank_account_id = ba.id AND cp.shop_id = ba.shop_id
                                 AND cp.payment_method = \'bank\'), 0)
+                  - COALESCE((SELECT SUM(cr.refund_amount) FROM customer_refunds cr
+                              WHERE cr.bank_account_id = ba.id AND cr.shop_id = ba.shop_id
+                                AND cr.payment_method = \'bank\'), 0)
                   - COALESCE((SELECT SUM(sp.payment_amount) FROM supplier_payments sp
                               WHERE sp.bank_account_id = ba.id AND sp.shop_id = ba.shop_id
                                 AND sp.payment_method = \'bank\'), 0)
@@ -39,6 +42,9 @@ try {
                 ) OR EXISTS (
                     SELECT 1 FROM customer_payments cp
                     WHERE cp.bank_account_id = ba.id AND cp.shop_id = ba.shop_id
+                ) OR EXISTS (
+                    SELECT 1 FROM customer_refunds cr
+                    WHERE cr.bank_account_id = ba.id AND cr.shop_id = ba.shop_id
                 ) OR EXISTS (
                     SELECT 1 FROM bank_transactions bt
                     WHERE bt.bank_account_id = ba.id AND bt.shop_id = ba.shop_id

@@ -42,6 +42,13 @@ try {
                   AND DATE(created_at) = CURRENT_DATE
             ) AS today_customer_payments,
             (
+                SELECT COALESCE(SUM(sr.line_total), 0)
+                FROM sale_returns sr
+                INNER JOIN sales s ON s.id = sr.sale_id
+                WHERE s.shop_id = :today_customer_returns_shop_id
+                  AND sr.return_date = CURRENT_DATE
+            ) AS today_customer_returns,
+            (
                 SELECT COUNT(*)
                 FROM products
                 WHERE shop_id = :products_shop_id
@@ -99,6 +106,11 @@ try {
             ) AS total_customer_payments,
             (
                 SELECT COUNT(*)
+                FROM customer_refunds
+                WHERE shop_id = :total_customer_refunds_shop_id
+            ) AS total_customer_refunds,
+            (
+                SELECT COUNT(*)
                 FROM stock_adjustments
                 WHERE shop_id = :total_stock_damages_shop_id
                   AND adjustment_type = \'damage\'
@@ -146,6 +158,7 @@ try {
         'today_cash_sales_shop_id' => $shopId,
         'purchase_shop_id' => $shopId,
         'today_customer_payments_shop_id' => $shopId,
+        'today_customer_returns_shop_id' => $shopId,
         'products_shop_id' => $shopId,
         'customers_shop_id' => $shopId,
         'suppliers_shop_id' => $shopId,
@@ -157,6 +170,7 @@ try {
         'total_supplier_returns_shop_id' => $shopId,
         'total_supplier_payments_shop_id' => $shopId,
         'total_customer_payments_shop_id' => $shopId,
+        'total_customer_refunds_shop_id' => $shopId,
         'total_stock_damages_shop_id' => $shopId,
         'total_stock_corrections_shop_id' => $shopId,
         'total_transfers_shop_id' => $shopId,
@@ -217,6 +231,17 @@ try {
             FROM customer_payments cp
             INNER JOIN customers c ON c.id = cp.customer_id
             WHERE cp.shop_id = :activity_customer_payments_shop_id
+            UNION ALL
+            SELECT \'customer_refund\' AS activity_type,
+                   CONCAT(\'রিফান্ড #\', cr.id) AS reference,
+                   c.customer_name AS party,
+                   cr.refund_amount AS amount,
+                   cr.refund_date AS activity_date,
+                   cr.created_at AS sort_date,
+                   cr.id AS activity_id
+            FROM customer_refunds cr
+            INNER JOIN customers c ON c.id = cr.customer_id
+            WHERE cr.shop_id = :activity_customer_refunds_shop_id
          ) activity
          ORDER BY sort_date DESC, activity_type, activity_id DESC
          LIMIT 10'
@@ -226,6 +251,7 @@ try {
         'activity_purchases_shop_id' => $shopId,
         'activity_supplier_payments_shop_id' => $shopId,
         'activity_customer_payments_shop_id' => $shopId,
+        'activity_customer_refunds_shop_id' => $shopId,
     ]);
 
     respond(200, true, 'ড্যাশবোর্ডের সারাংশ পাওয়া গেছে।', [
@@ -233,6 +259,7 @@ try {
         'today_cash_sales' => (float) $summary['today_cash_sales'],
         'today_purchases' => (float) $summary['today_purchases'],
         'today_customer_payments' => (float) $summary['today_customer_payments'],
+        'today_customer_returns' => (float) $summary['today_customer_returns'],
         'total_products' => (int) $summary['total_products'],
         'total_customers' => (int) $summary['total_customers'],
         'total_suppliers' => (int) $summary['total_suppliers'],
@@ -244,6 +271,7 @@ try {
         'total_supplier_returns' => (int) $summary['total_supplier_returns'],
         'total_supplier_payments' => (int) $summary['total_supplier_payments'],
         'total_customer_payments' => (int) $summary['total_customer_payments'],
+        'total_customer_refunds' => (int) $summary['total_customer_refunds'],
         'total_stock_damages' => (int) $summary['total_stock_damages'],
         'total_stock_corrections' => (int) $summary['total_stock_corrections'],
         'total_transfers' => (int) $summary['total_transfers'],

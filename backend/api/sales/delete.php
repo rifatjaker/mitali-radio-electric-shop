@@ -54,14 +54,27 @@ try {
     $items = $itemQuery->fetchAll();
     if ($sale['customer_id'] !== null) {
         $customerSaleCheck = $pdo->prepare(
-            'SELECT 1 FROM sales WHERE shop_id = :shop_id AND customer_id = :customer_id
-             AND id <> :sale_id AND created_at > :created_at LIMIT 1'
+            'SELECT 1 FROM (
+                 SELECT created_at AS activity_at
+                 FROM sales
+                 WHERE shop_id = :shop_id AND customer_id = :customer_id
+                   AND id <> :sale_id AND created_at > :created_at
+                 UNION ALL
+                 SELECT created_at AS activity_at
+                 FROM customer_refunds
+                 WHERE shop_id = :refund_shop_id AND customer_id = :refund_customer_id
+                   AND created_at >= :refund_created_at
+             ) later_activity
+             LIMIT 1'
         );
         $customerSaleCheck->execute([
             'shop_id' => $shopId,
             'customer_id' => $sale['customer_id'],
             'sale_id' => $saleId,
             'created_at' => $sale['created_at'],
+            'refund_shop_id' => $shopId,
+            'refund_customer_id' => $sale['customer_id'],
+            'refund_created_at' => $sale['created_at'],
         ]);
         if ($customerSaleCheck->fetchColumn()) {
             $pdo->rollBack();

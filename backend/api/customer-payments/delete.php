@@ -54,6 +54,10 @@ try {
              FROM customer_payments cp2
              WHERE cp2.shop_id = :payments_shop_id AND cp2.customer_id = :payments_customer_id
                AND cp2.id <> :payment_id
+             UNION ALL
+             SELECT cr.created_at AS activity_at
+             FROM customer_refunds cr
+             WHERE cr.shop_id = :refunds_shop_id AND cr.customer_id = :refunds_customer_id
          ) later_activity
          WHERE later_activity.activity_at >= :payment_created_at
          LIMIT 1'
@@ -64,6 +68,8 @@ try {
         'payments_shop_id' => $shopId,
         'payments_customer_id' => $payment['customer_id'],
         'payment_id' => $paymentId,
+        'refunds_shop_id' => $shopId,
+        'refunds_customer_id' => $payment['customer_id'],
         'payment_created_at' => $payment['created_at'],
     ]);
     if ($laterActivity->fetchColumn() || $customer['updated_at'] > $payment['updated_at']) {

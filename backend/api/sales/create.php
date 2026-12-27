@@ -264,9 +264,17 @@ try {
         $itemQuery->execute(['sale_id' => $editSaleId]);
         $existingItems = $itemQuery->fetchAll();
         $dependencyCheck = $pdo->prepare(
-            'SELECT 1 FROM sales later
-             WHERE later.shop_id = :shop_id AND later.id <> :sale_id
-               AND later.created_at > :created_at AND later.customer_id = :customer_id
+            'SELECT 1 FROM (
+                 SELECT later.created_at AS activity_at
+                 FROM sales later
+                 WHERE later.shop_id = :shop_id AND later.id <> :sale_id
+                   AND later.created_at > :created_at AND later.customer_id = :customer_id
+                 UNION ALL
+                 SELECT cr.created_at AS activity_at
+                 FROM customer_refunds cr
+                 WHERE cr.shop_id = :refund_shop_id AND cr.customer_id = :refund_customer_id
+                   AND cr.created_at >= :refund_created_at
+             ) later_activity
              LIMIT 1'
         );
         if ($existingSale['customer_id'] !== null) {
@@ -275,6 +283,9 @@ try {
                 'sale_id' => $editSaleId,
                 'created_at' => $existingSale['created_at'],
                 'customer_id' => $existingSale['customer_id'],
+                'refund_shop_id' => $shopId,
+                'refund_customer_id' => $existingSale['customer_id'],
+                'refund_created_at' => $existingSale['created_at'],
             ]);
             if ($dependencyCheck->fetchColumn()) {
                 $pdo->rollBack();

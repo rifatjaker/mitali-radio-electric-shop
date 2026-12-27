@@ -35,7 +35,7 @@ try {
     }
     $hasTransactions = setupReferenceExists(
         $pdo,
-        ['sales', 'sale_bills', 'sales_bills', 'sale_items', 'sales_items', 'customer_payments'],
+        ['sales', 'sale_bills', 'sales_bills', 'sale_items', 'sales_items', 'customer_payments', 'customer_refunds'],
         'customer_id',
         (int) $customerId,
     ) || setupForeignKeyReferenceExists($pdo, 'customers', (int) $customerId);

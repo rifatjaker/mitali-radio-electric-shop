@@ -116,6 +116,22 @@ try {
 
             UNION ALL
 
+            SELECT cr.refund_date AS entry_date, \'standard\' AS source_type, \'expense\' AS direction,
+                   \'কাস্টমারকে নগদ ফেরত\' AS head,
+                   CONCAT(\'রিফান্ড #\', cr.id) AS reference,
+                   CONCAT(c.customer_name,
+                       CASE WHEN cr.note IS NULL OR cr.note = \'\' THEN \'\'
+                            ELSE CONCAT(\' · \', cr.note) END) AS details,
+                   cr.refund_amount AS amount,
+                   NULL AS bank_name, NULL AS account_name
+            FROM customer_refunds cr
+            INNER JOIN customers c ON c.id = cr.customer_id
+            WHERE cr.shop_id = :customer_refund_shop_id
+              AND cr.refund_date < :customer_refund_date_to_exclusive
+              AND cr.payment_method = \'cash\'
+
+            UNION ALL
+
             SELECT DATE(sp.created_at) AS entry_date, \'standard\' AS source_type, \'expense\' AS direction,
                    \'সাপ্লায়ার পেমেন্ট\' AS head,
                    CONCAT(\'পেমেন্ট #\', sp.id) AS reference,
@@ -169,6 +185,8 @@ try {
         'refund_date_to_exclusive' => $dateToExclusive,
         'customer_shop_id' => $shopId,
         'customer_date_to_exclusive' => $dateToExclusive . ' 00:00:00',
+        'customer_refund_shop_id' => $shopId,
+        'customer_refund_date_to_exclusive' => $dateToExclusive,
         'supplier_shop_id' => $shopId,
         'supplier_date_to_exclusive' => $dateToExclusive . ' 00:00:00',
         'other_account_shop_id' => $shopId,

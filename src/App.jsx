@@ -458,11 +458,12 @@ const DASHBOARD_TABS = [
     id: "sales",
     label: "বিক্রয়",
     icon: ShoppingCart,
-    description: "বিক্রয়, রিটার্ন এবং কাস্টমার পেমেন্ট",
+    description: "বিক্রয়, রিটার্ন, আদায় ও কাস্টমার রিফান্ড",
     modules: [
       { key: "sales-create", title: "নতুন বিক্রয়", detail: "কাস্টমার বিল তৈরি করুন", icon: ShoppingCart },
       { key: "quotation-create", title: "কোটেশন", detail: "কাস্টমার বা কোম্পানির জন্য পণ্যের মূল্য প্রস্তাব তৈরি ও প্রিন্ট করুন", icon: FileText },
       { key: "sales-return", title: "কাস্টমার রিটার্ন", detail: "আগের বিলের পণ্য ফেরত ও বকেয়া সমন্বয়", icon: RotateCcw },
+      { key: "customer-refund", title: "কাস্টমারকে টাকা ফেরত", detail: "রিটার্নের টাকা নগদ বা ব্যাংকে দিয়ে লেজার সমন্বয় করুন", icon: Wallet },
       { key: "customer-payment", title: "বাকি আদায়", detail: "কাস্টমারের কাছ থেকে নগদ বা ব্যাংকে পেমেন্ট গ্রহণ", icon: Wallet },
     ],
   },
@@ -512,6 +513,7 @@ const DASHBOARD_TABS = [
 const DASHBOARD_METRICS = [
   { key: "today_sales", label: "আজকের বিক্রয়", icon: ShoppingCart, color: "green", note: "আজকের নিট বিক্রয়" },
   { key: "today_cash_sales_and_collection", label: "আজকের মোট আদায়", icon: Wallet, color: "rose", note: "নগদ বিক্রয় + বাকি আদায়" },
+  { key: "today_customer_returns", label: "কাস্টমার রিটার্ন", icon: RotateCcw, color: "rose", note: "আজকের ফেরতকৃত পণ্যের মূল্য" },
   { key: "today_purchases", label: "আজকের ক্রয়", icon: Receipt, color: "blue", note: "দোকান ও গুদামের ক্রয়" },
   { key: "total_products", label: "মোট পণ্য", icon: Boxes, color: "amber", note: "পণ্য ক্যাটালগ" },
   { key: "today_customer_payments", label: "আজকের বাকি আদায়", icon: Wallet, color: "rose", note: "আজ গ্রহণকৃত কাস্টমার পেমেন্ট" },
@@ -6017,12 +6019,12 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
 
   return (
     <div className="product-modal-backdrop">
-      <section aria-labelledby="customer-return-title" aria-modal="true" className="product-modal sales-modal" role="dialog">
+      <section aria-labelledby="customer-return-title" aria-modal="true" className="product-modal sales-modal customer-return-modal" role="dialog">
         <header className="product-modal-header">
-          <span className="product-modal-icon"><RotateCcw size={22} /></span>
+          <span className="product-modal-icon customer-return-modal-icon"><RotateCcw size={22} /></span>
           <div>
             <h2 id="customer-return-title">কাস্টমার রিটার্ন</h2>
-            <p>আগের বিক্রয় বিল থেকে ফেরত পণ্য গ্রহণ করুন।</p>
+            <p>মূল বিল মিলিয়ে পণ্য ফেরত নিন—বকেয়া হিসাব হবে স্বয়ংক্রিয়ভাবে।</p>
           </div>
           <button aria-label="কাস্টমার রিটার্ন ফর্ম বন্ধ করুন" className="product-modal-close" disabled={saving} onClick={onClose} type="button">
             <X size={20} />
@@ -6031,7 +6033,15 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
         {loading ? (
           <div className="user-list-empty"><span className="button-spinner" /> কাস্টমারের তথ্য লোড হচ্ছে...</div>
         ) : (
-          <form className="product-form sales-form" onSubmit={handleSubmit}>
+          <form className="product-form sales-form customer-return-form" onSubmit={handleSubmit}>
+            <div className="customer-return-intro">
+              <span className="customer-return-intro-icon"><RotateCcw size={19} /></span>
+              <div>
+                <strong>সহজ রিটার্ন, সন্তুষ্ট কাস্টমার</strong>
+                <span>কাস্টমার বাছুন → পুরোনো বিল নির্বাচন করুন → ফেরত পরিমাণ লিখুন</span>
+              </div>
+              <span className="customer-return-trust-badge">স্বচ্ছ হিসাব</span>
+            </div>
             <div className="sales-form-grid">
               <label className="product-form-field" htmlFor="customer-return-customer">
                 <span className="product-field-label">কাস্টমার খুঁজুন</span>
@@ -6083,7 +6093,7 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
                 <strong>আগের বিলের পণ্য</strong>
                 <small>ফেরতযোগ্য পরিমাণ বেছে রিটার্ন যোগ করুন।</small>
               </div>
-              <button className="purchase-add-row" disabled={loadingItems} onClick={loadReturnableItems} type="button">
+              <button className="purchase-add-row customer-return-find-button" disabled={loadingItems} onClick={loadReturnableItems} type="button">
                 {loadingItems ? <span className="button-spinner" /> : <RotateCcw size={16} />}
                 ফেরতযোগ্য পণ্য খুঁজুন
               </button>
@@ -6136,18 +6146,24 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
               </div>
             ) : null}
             {selectedReturns.length > 0 ? (
-              <div className="sales-return-total">
-                <span>
-                  {selectedCustomer
-                    ? `বকেয়া থেকে সমন্বয় · রিটার্নের পর বকেয়া ৳ ${formatMoney(Number(selectedCustomer.current_balance || 0) - returnTotal)}`
-                    : "কাস্টমারকে নগদ ফেরত"}
-                </span>
-                <strong>৳ {formatBengaliDigits(formatMoney(returnTotal))}</strong>
+              <div className="sales-return-total customer-return-total">
+                <div className="customer-return-total-copy">
+                  <strong>{selectedCustomer ? "বকেয়া থেকে সমন্বয়" : "কাস্টমারকে নগদ ফেরত"}</strong>
+                  <small>
+                    {selectedCustomer
+                      ? `রিটার্নের পর বকেয়া ৳ ${formatMoney(Number(selectedCustomer.current_balance || 0) - returnTotal)}`
+                      : "ফেরতের মূল্য নগদে প্রদান করুন"}
+                  </small>
+                </div>
+                <div className="customer-return-total-amount">
+                  <small>মোট ফেরত মূল্য</small>
+                  <strong>৳ {formatBengaliDigits(formatMoney(returnTotal))}</strong>
+                </div>
               </div>
             ) : null}
             <footer className="product-form-actions purchase-form-actions">
               <button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">বাতিল</button>
-              <button className="product-save-button" disabled={saving || loadingItems} type="submit">
+              <button className="product-save-button customer-return-save-button" disabled={saving || loadingItems} type="submit">
                 {saving ? <span className="button-spinner" /> : <Save size={17} />}
                 {saving ? "সংরক্ষণ হচ্ছে..." : "কাস্টমার রিটার্ন সংরক্ষণ"}
               </button>
@@ -6283,14 +6299,20 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
 
   const isPurchase = type === "purchase";
   const isCustomerPayment = type === "customer_payment";
+  const isCustomerRefund = type === "customer_refund";
   const title = isPurchase
     ? "ক্রয় চালান"
-    : isCustomerPayment ? "কাস্টমার বাকি আদায় রসিদ" : "সাপ্লায়ার পেমেন্ট রসিদ";
+    : isCustomerPayment
+      ? "কাস্টমার বাকি আদায় রসিদ"
+      : isCustomerRefund ? "কাস্টমারকে টাকা ফেরতের রসিদ" : "সাপ্লায়ার পেমেন্ট রসিদ";
   const reference = isPurchase
     ? (receipt.bill_number || `ক্রয় #${receipt.id}`)
-    : isCustomerPayment ? `আদায় রসিদ #${receipt.id}` : `সাপ্লায়ার পেমেন্ট #${receipt.id}`;
-  const receiptDate = isPurchase ? receipt.purchase_date : receipt.payment_date;
-  const receiptTime = isPurchase ? receipt.purchase_time : receipt.payment_time;
+    : isCustomerPayment
+      ? `আদায় রসিদ #${receipt.id}`
+      : isCustomerRefund ? `রিফান্ড রসিদ #${receipt.id}` : `সাপ্লায়ার পেমেন্ট #${receipt.id}`;
+  const receiptDate = isPurchase ? receipt.purchase_date : isCustomerRefund ? receipt.refund_date : receipt.payment_date;
+  const receiptTime = isPurchase ? receipt.purchase_time : isCustomerRefund ? receipt.refund_time : receipt.payment_time;
+  const isCustomerTransaction = isCustomerPayment || isCustomerRefund;
   const formattedDate = receiptDate ? new Intl.DateTimeFormat("bn-BD", {
     day: "2-digit",
     month: "short",
@@ -6308,7 +6330,7 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
           <button aria-label="মেমো বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
         </header>
         <div className="sales-receipt">
-          {isCustomerPayment ? (
+          {isCustomerTransaction ? (
             <div className="sales-receipt-bismillah">বিসমিল্লাহির রাহমানির রাহিম</div>
           ) : null}
           <div className="sales-receipt-heading">
@@ -6317,7 +6339,7 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
             <div className="sales-receipt-meta">
               <span><strong>{isPurchase ? "চালান নম্বর" : "রসিদ নম্বর"}</strong><b>{reference}</b></span>
               <span><strong>তারিখ ও সময়</strong><b>{formattedDate}{receiptTime ? ` · ${receiptTime}` : ""}</b></span>
-              <span><strong>{isCustomerPayment ? "কাস্টমার" : "সাপ্লায়ার"}</strong><b>{isCustomerPayment ? receipt.customer_name : receipt.supplier_name}</b></span>
+              <span><strong>{isCustomerTransaction ? "কাস্টমার" : "সাপ্লায়ার"}</strong><b>{isCustomerTransaction ? receipt.customer_name : receipt.supplier_name}</b></span>
               {(receipt.customer_mobile_number || receipt.supplier_mobile_number) ? <span><strong>মোবাইল</strong><b>{receipt.customer_mobile_number || receipt.supplier_mobile_number}</b></span> : null}
               {(receipt.customer_address || receipt.supplier_address) ? <span><strong>ঠিকানা</strong><b>{receipt.customer_address || receipt.supplier_address}</b></span> : null}
               <span><strong>অপারেটর</strong><b>{receipt.operator_name || "—"}</b></span>
@@ -6343,8 +6365,8 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
               </dl>
             </>
           ) : (
-            <dl className={`sales-receipt-summary${isCustomerPayment ? " sales-receipt-customer-payment-summary" : ""}`}>
-              <div><dt>{isCustomerPayment ? "আদায়ের মাধ্যম" : "পেমেন্ট পদ্ধতি"}</dt><dd>{receipt.payment_method === "bank" ? "By Bank · ব্যাংক" : "By Cash · নগদ"}</dd></div>
+            <dl className={`sales-receipt-summary${isCustomerTransaction ? " sales-receipt-customer-payment-summary" : ""}`}>
+              <div><dt>{isCustomerRefund ? "ফেরতের মাধ্যম" : isCustomerPayment ? "আদায়ের মাধ্যম" : "পেমেন্ট পদ্ধতি"}</dt><dd>{receipt.payment_method === "bank" ? "By Bank · ব্যাংক" : "By Cash · নগদ"}</dd></div>
               {receipt.payment_method === "bank" ? (
                 <div><dt>ব্যাংক হিসাব</dt><dd>{[receipt.bank_name, receipt.account_name, receipt.account_number, receipt.branch_name].filter(Boolean).join(" · ") || "—"}</dd></div>
               ) : null}
@@ -6354,6 +6376,12 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
                   <div><dt>আদায়কৃত অর্থ</dt><dd>৳ {formatBengaliDigits(formatMoney(receipt.payment_amount))}</dd></div>
                   {Number(receipt.discount_amount) > 0 ? <div><dt>বিশেষ ছাড়</dt><dd>৳ {formatBengaliDigits(formatMoney(receipt.discount_amount))}</dd></div> : null}
                   <div className="sales-receipt-net"><dt>বর্তমান বকেয়া</dt><dd>৳ {receipt.current_due === null ? "—" : formatBengaliDigits(formatMoney(receipt.current_due))}</dd></div>
+                </>
+              ) : isCustomerRefund ? (
+                <>
+                  <div><dt>আগের ফেরতযোগ্য ক্রেডিট</dt><dd>৳ {formatBengaliDigits(formatMoney(Math.abs(receipt.previous_balance)))}</dd></div>
+                  <div><dt>কাস্টমারকে ফেরত</dt><dd>৳ {formatBengaliDigits(formatMoney(receipt.refund_amount))}</dd></div>
+                  <div className="sales-receipt-net"><dt>অবশিষ্ট ফেরতযোগ্য ক্রেডিট</dt><dd>৳ {formatBengaliDigits(formatMoney(Math.abs(receipt.current_balance)))}</dd></div>
                 </>
               ) : (
                 <div className="sales-receipt-net"><dt>পরিশোধিত অর্থ</dt><dd>৳ {formatMoney(receipt.payment_amount)}</dd></div>
@@ -7037,6 +7065,266 @@ function CustomerPaymentForm({ token, shopId, shop, onClose, onDataChanged, show
               <p className="user-management-note">
                 আদায় সংরক্ষিত হয়েছে। রসিদ লোড না হলে{" "}
                 <button className="user-action-button" onClick={() => openPaymentMemo(savedPaymentId)} type="button">রসিদ আবার খুলুন</button>।
+              </p>
+            ) : null}
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function CustomerRefundForm({ token, shopId, shop, onClose, onDataChanged, showToast }) {
+  const [customers, setCustomers] = useState([]);
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [customerId, setCustomerId] = useState("");
+  const [refundAmount, setRefundAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [bankAccountId, setBankAccountId] = useState("");
+  const [note, setNote] = useState("");
+  const [loadingCustomers, setLoadingCustomers] = useState(true);
+  const [loadingBanks, setLoadingBanks] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedRefundId, setSavedRefundId] = useState(null);
+  const [refundReceipt, setRefundReceipt] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/customer-refunds/options.php", { token, shopId })
+      .then((response) => {
+        if (active) setCustomers(response.data.customers);
+      })
+      .catch((error) => {
+        if (active) showToast("error", error.message);
+      })
+      .finally(() => {
+        if (active) setLoadingCustomers(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, shopId, showToast]);
+
+  useEffect(() => {
+    if (paymentMethod !== "bank") {
+      setBankAccountId("");
+      return undefined;
+    }
+    let active = true;
+    setLoadingBanks(true);
+    apiRequest("/banks/list.php", { token, shopId })
+      .then((response) => {
+        if (active) setBankAccounts(response.data.accounts);
+      })
+      .catch((error) => {
+        if (active) showToast("error", error.message);
+      })
+      .finally(() => {
+        if (active) setLoadingBanks(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [paymentMethod, token, shopId, showToast]);
+
+  const selectedCustomer = customers.find((customer) => String(customer.id) === String(customerId));
+  const previousBalance = Number(selectedCustomer?.current_balance || 0);
+  const availableCredit = Math.max(0, -previousBalance);
+  const numericRefund = Number(refundAmount);
+  const currentBalance = Math.min(
+    0,
+    Math.round((previousBalance + (Number.isFinite(numericRefund) ? numericRefund : 0)) * 100) / 100,
+  );
+
+  async function openRefundReceipt(refundId) {
+    try {
+      const response = await apiRequest(
+        `/customer-refunds/receipt.php?id=${encodeURIComponent(refundId)}`,
+        { token, shopId },
+      );
+      setRefundReceipt(response.data.refund);
+    } catch (error) {
+      showToast("error", `রিফান্ড সংরক্ষিত হয়েছে, কিন্তু রসিদ লোড করা যায়নি: ${error.message}`);
+    }
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (!selectedCustomer || availableCredit <= 0) {
+      showToast("error", "ফেরতযোগ্য ক্রেডিট থাকা কাস্টমার নির্বাচন করুন।");
+      return;
+    }
+    if (!Number.isFinite(numericRefund) || numericRefund <= 0 || numericRefund > availableCredit) {
+      showToast("error", "ফেরতের পরিমাণ শূন্যের বেশি এবং ফেরতযোগ্য ক্রেডিটের বেশি হতে পারবে না।");
+      return;
+    }
+    if (paymentMethod === "bank" && !bankAccountId) {
+      showToast("error", "ব্যাংক হিসাব নির্বাচন করুন।");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await apiRequest("/customer-refunds/create.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({
+          customer_id: customerId,
+          refund_amount: refundAmount,
+          payment_method: paymentMethod,
+          bank_account_id: paymentMethod === "bank" ? bankAccountId : null,
+          note,
+        }),
+      });
+      setSavedRefundId(response.data.refund.id);
+      showToast(
+        "success",
+        `${response.message} অবশিষ্ট ফেরতযোগ্য ক্রেডিট: ৳ ${formatReportMoney(Math.abs(response.data.refund.current_balance))}।`,
+      );
+      onDataChanged();
+      await openRefundReceipt(response.data.refund.id);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (refundReceipt) {
+    return (
+      <ActivityReceiptMemo
+        onClose={onClose}
+        receipt={refundReceipt}
+        shop={shop}
+        type="customer_refund"
+      />
+    );
+  }
+
+  return (
+    <div className="product-modal-backdrop">
+      <section aria-labelledby="customer-refund-title" aria-modal="true" className="product-modal stock-entry-modal customer-refund-modal" role="dialog">
+        <header className="product-modal-header">
+          <span className="product-modal-icon customer-refund-icon"><Wallet size={22} /></span>
+          <div><h2 id="customer-refund-title">কাস্টমারকে টাকা ফেরত</h2><p>রিটার্নের ক্রেডিট থেকে নগদ বা ব্যাংকে টাকা ফেরত দিন।</p></div>
+          <button aria-label="কাস্টমার রিফান্ড ফর্ম বন্ধ করুন" className="product-modal-close" disabled={saving} onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        {loadingCustomers ? (
+          <div className="user-list-empty"><span className="button-spinner" /> ফেরতযোগ্য ক্রেডিট থাকা কাস্টমার লোড হচ্ছে...</div>
+        ) : customers.length === 0 ? (
+          <div className="user-list-empty">কোনো কাস্টমারের ফেরতযোগ্য ক্রেডিট নেই। পণ্য ফেরতের পর এখানে রিফান্ড দিতে পারবেন।</div>
+        ) : (
+          <form className="product-form customer-refund-form" onSubmit={handleSubmit}>
+            <div className="customer-refund-intro">
+              <span className="customer-refund-intro-icon"><RotateCcw size={19} /></span>
+              <div>
+                <strong>কাস্টমারের পাওনা নিরাপদে ফেরত দিন</strong>
+                <span>ফেরতযোগ্য ক্রেডিট থেকে আংশিক বা সম্পূর্ণ টাকা দিন; সম্পূর্ণ ফেরতে লেজার শূন্য হবে।</span>
+              </div>
+            </div>
+            <div className="sales-form-grid">
+              <label className="product-form-field" htmlFor="customer-refund-customer">
+                <span className="product-field-label">কাস্টমার</span>
+                <SearchableSelect
+                  id="customer-refund-customer"
+                  onChange={(event) => {
+                    const nextCustomer = customers.find((customer) => String(customer.id) === event.target.value);
+                    setCustomerId(event.target.value);
+                    setRefundAmount(nextCustomer ? Math.abs(Number(nextCustomer.current_balance)).toFixed(2) : "");
+                  }}
+                  options={[
+                    { value: "", label: "কাস্টমার নির্বাচন করুন" },
+                    ...customers.map((customer) => ({
+                      value: customer.id,
+                      label: `${customer.customer_name}${customer.mobile_number ? ` · ${customer.mobile_number}` : ""}`,
+                    })),
+                  ]}
+                  placeholder="নাম বা মোবাইল নম্বর দিয়ে খুঁজুন"
+                  required
+                  value={customerId}
+                />
+              </label>
+              <div className="product-form-field">
+                <span className="product-field-label">ফেরতযোগ্য ক্রেডিট</span>
+                <div aria-label={`ফেরতযোগ্য ক্রেডিট ৳ ${formatReportMoney(availableCredit)}`} aria-readonly="true" className="product-field-control sales-summary-readonly customer-refund-balance" role="textbox">৳ {formatReportMoney(availableCredit)}</div>
+              </div>
+              <label className="product-form-field" htmlFor="customer-refund-amount">
+                <span className="product-field-label">ফেরত দেওয়ার পরিমাণ (৳)</span>
+                <input
+                  autoComplete="off"
+                  className="product-field-control customer-refund-amount"
+                  id="customer-refund-amount"
+                  inputMode="decimal"
+                  maxLength={13}
+                  onChange={(event) => setRefundAmount(normalizeBengaliDigits(event.target.value))}
+                  pattern={BENGALI_AMOUNT_PATTERN}
+                  required
+                  type="text"
+                  value={formatBengaliDigits(refundAmount)}
+                />
+                {numericRefund > availableCredit ? <small className="customer-refund-amount-warning">ফেরতের অঙ্ক ফেরতযোগ্য ক্রেডিটের চেয়ে বেশি।</small> : null}
+              </label>
+              <div className="product-form-field">
+                <span className="product-field-label">ফেরতের পর অবশিষ্ট ক্রেডিট</span>
+                <div aria-label={`ফেরতের পর অবশিষ্ট ক্রেডিট ৳ ${formatReportMoney(Math.abs(currentBalance))}`} aria-readonly="true" className="product-field-control sales-summary-readonly customer-refund-balance customer-refund-remaining" role="textbox">৳ {formatReportMoney(Math.abs(currentBalance))}</div>
+              </div>
+              <label className="product-form-field" htmlFor="customer-refund-method">
+                <span className="product-field-label">টাকা ফেরতের মাধ্যম</span>
+                <SearchableSelect
+                  id="customer-refund-method"
+                  onChange={(event) => setPaymentMethod(event.target.value)}
+                  options={[
+                    { value: "cash", label: "By Cash · নগদ" },
+                    { value: "bank", label: "By Bank · ব্যাংক" },
+                  ]}
+                  placeholder="ফেরতের মাধ্যম নির্বাচন করুন"
+                  value={paymentMethod}
+                />
+              </label>
+              {paymentMethod === "bank" ? (
+                <label className="product-form-field" htmlFor="customer-refund-bank">
+                  <span className="product-field-label">ব্যাংক হিসাব</span>
+                  {loadingBanks ? (
+                    <span className="product-field-control">ব্যাংক হিসাব লোড হচ্ছে...</span>
+                  ) : (
+                    <SearchableSelect
+                      id="customer-refund-bank"
+                      onChange={(event) => setBankAccountId(event.target.value)}
+                      options={[
+                        { value: "", label: "ব্যাংক হিসাব নির্বাচন করুন" },
+                        ...bankAccounts.map((account) => ({
+                          value: account.id,
+                          label: `${account.bank_name} · ${account.account_name}${account.account_number ? ` · ${account.account_number}` : ""}`,
+                        })),
+                      ]}
+                      placeholder="ব্যাংক বা হিসাবের নাম লিখে খুঁজুন"
+                      required
+                      value={bankAccountId}
+                    />
+                  )}
+                  {!loadingBanks && bankAccounts.length === 0 ? <small>ব্যাংক ফেরতের আগে ব্যাংক সেটআপ করুন।</small> : null}
+                </label>
+              ) : null}
+            </div>
+            <label className="product-form-field stock-entry-notes" htmlFor="customer-refund-note">
+              <span className="product-field-label">নোট <span className="optional-label">ঐচ্ছিক</span></span>
+              <textarea className="product-field-control customer-address-control" id="customer-refund-note" maxLength={500} onChange={(event) => setNote(event.target.value)} rows={2} value={note} />
+            </label>
+            <footer className="product-form-actions purchase-form-actions">
+              <strong>ফেরত দিতে হবে: ৳ {formatReportMoney(numericRefund || 0)}</strong>
+              <div>
+                <button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">বাতিল</button>
+                <button className="product-save-button customer-refund-save-button" disabled={saving || savedRefundId !== null || !selectedCustomer || numericRefund <= 0 || numericRefund > availableCredit || (paymentMethod === "bank" && (loadingBanks || bankAccounts.length === 0))} type="submit">
+                  {saving ? <span className="button-spinner" /> : <Save size={17} />}
+                  {saving ? "সংরক্ষণ হচ্ছে..." : savedRefundId !== null ? "রিফান্ড সংরক্ষিত" : "টাকা ফেরত সংরক্ষণ"}
+                </button>
+              </div>
+            </footer>
+            {savedRefundId !== null ? (
+              <p className="user-management-note">
+                রিফান্ড সংরক্ষিত হয়েছে। রসিদ লোড না হলে{" "}
+                <button className="user-action-button" onClick={() => openRefundReceipt(savedRefundId)} type="button">রসিদ আবার খুলুন</button>।
               </p>
             ) : null}
           </form>
@@ -10724,6 +11012,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   const [showSalesForm, setShowSalesForm] = useState(false);
   const [showQuotationPanel, setShowQuotationPanel] = useState(false);
   const [showCustomerPaymentForm, setShowCustomerPaymentForm] = useState(false);
+  const [showCustomerRefundForm, setShowCustomerRefundForm] = useState(false);
   const [showCustomerReturnForm, setShowCustomerReturnForm] = useState(false);
   const [showSupplierReturnForm, setShowSupplierReturnForm] = useState(false);
   const [showDamageStockForm, setShowDamageStockForm] = useState(false);
@@ -10935,12 +11224,15 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
         purchase: `/purchases/receipt.php?id=${encodeURIComponent(activity.activity_id)}`,
         supplier_payment: `/supplier-payments/receipt.php?id=${encodeURIComponent(activity.activity_id)}`,
         customer_payment: `/customer-payments/receipt.php?id=${encodeURIComponent(activity.activity_id)}`,
+        customer_refund: `/customer-refunds/receipt.php?id=${encodeURIComponent(activity.activity_id)}`,
       };
       const response = await apiRequest(endpoints[activity.activity_type], { token, shopId: selectedShopId });
       const receipt = activity.activity_type === "sale"
         ? response.data.sale
         : activity.activity_type === "purchase"
           ? response.data.purchase
+          : activity.activity_type === "customer_refund"
+            ? response.data.refund
           : response.data.payment;
       setActivityMemo({ type: activity.activity_type, receipt });
     } catch (error) {
@@ -11102,6 +11394,10 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       setShowCustomerPaymentForm(true);
       return;
     }
+    if (module.key === "customer-refund") {
+      setShowCustomerRefundForm(true);
+      return;
+    }
     showToast("info", `${module.title} মডিউলটি পরবর্তী ধাপে চালু হবে।`);
   }
 
@@ -11138,6 +11434,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       "supplier-return": ["total_supplier_returns", "রিটার্ন"],
       "supplier-payment": ["total_supplier_payments", "পেমেন্ট"],
       "customer-payment": ["total_customer_payments", "আদায়"],
+      "customer-refund": ["total_customer_refunds", "রিফান্ড"],
       "stock-damage": ["total_stock_damages", "এন্ট্রি"],
       "stock-correction": ["total_stock_corrections", "এন্ট্রি"],
       "sales-create": ["total_sales", "বিক্রয়"],
@@ -11181,6 +11478,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     "shop-stock-transfer",
     "supplier-return",
     "supplier-payment",
+    "customer-refund",
     "stock-damage",
     "stock-correction",
     "sales-create",
@@ -11337,6 +11635,16 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       {showCustomerPaymentForm ? (
         <CustomerPaymentForm
           onClose={() => setShowCustomerPaymentForm(false)}
+          onDataChanged={refreshDashboardSummary}
+          showToast={showToast}
+          shop={activeShop}
+          shopId={selectedShopId}
+          token={token}
+        />
+      ) : null}
+      {showCustomerRefundForm ? (
+        <CustomerRefundForm
+          onClose={() => setShowCustomerRefundForm(false)}
           onDataChanged={refreshDashboardSummary}
           showToast={showToast}
           shop={activeShop}
@@ -11767,7 +12075,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
                     : "—")
               : value === undefined
                 ? (dashboardSummaryLoading ? "লোড হচ্ছে…" : "—")
-                : key === "today_sales" || key === "today_cash_sales_and_collection" || key === "today_purchases" || key === "today_customer_payments"
+                : key === "today_sales" || key === "today_cash_sales_and_collection" || key === "today_customer_returns" || key === "today_purchases" || key === "today_customer_payments"
                   ? `৳ ${formatReportMoney(value)}`
                   : reportCountFormatter.format(Number(value));
             const canOpenTodayMetricReport = (
@@ -11840,9 +12148,14 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
                     const isPurchase = activity.activity_type === "purchase";
                     const isSupplierPayment = activity.activity_type === "supplier_payment";
                     const isCustomerPayment = activity.activity_type === "customer_payment";
+                    const isCustomerRefund = activity.activity_type === "customer_refund";
                     const activityKind = isSale
                       ? "বিক্রয়"
-                      : isPurchase ? "ক্রয়" : isCustomerPayment ? "বাকি আদায়" : "সাপ্লায়ার পেমেন্ট";
+                      : isPurchase
+                        ? "ক্রয়"
+                        : isCustomerPayment
+                          ? "বাকি আদায়"
+                          : isCustomerRefund ? "কাস্টমার রিফান্ড" : "সাপ্লায়ার পেমেন্ট";
                     const activityKey = `${activity.activity_type}-${activity.activity_id}`;
                     const activityDate = new Date(`${activity.activity_date}T00:00:00`);
                     const formattedDate = Number.isNaN(activityDate.getTime())
@@ -11857,8 +12170,8 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
                           <strong>{activityKind} · {activity.reference}</strong>
                           <small>{activity.party} · {formattedDate}</small>
                         </span>
-                        <strong className={`dashboard-activity-amount ${isSale ? "activity-sale-amount" : isSupplierPayment ? "activity-payment-amount" : ""}`}>
-                          {isSupplierPayment ? "− " : isCustomerPayment ? "+ " : ""}৳ {formatBengaliDigits(formatMoney(activity.amount))}
+                        <strong className={`dashboard-activity-amount ${isSale ? "activity-sale-amount" : isSupplierPayment || isCustomerRefund ? "activity-payment-amount" : ""}`}>
+                          {isSupplierPayment || isCustomerRefund ? "− " : isCustomerPayment ? "+ " : ""}৳ {formatBengaliDigits(formatMoney(activity.amount))}
                         </strong>
                         <button
                           aria-label={`${activityKind} ${activity.reference} মেমো প্রিন্ট করুন`}

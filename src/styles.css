@@ -2679,6 +2679,126 @@ body:has(.shop-switch-overlay) {
   font-size: 14px;
 }
 
+.customer-refund-modal {
+  border-color: #d8e8dc;
+  box-shadow: 0 25px 80px rgba(21, 70, 43, 0.24);
+}
+
+.customer-refund-modal .product-modal-header {
+  border-bottom-color: #dceee1;
+  background: linear-gradient(105deg, #eff9f2, #fff 72%);
+}
+
+.customer-refund-icon {
+  border-color: #c7e4d0;
+  background: linear-gradient(145deg, #e4f7e9, #d9f0e0);
+  color: #1d7b48;
+}
+
+.customer-refund-form {
+  padding: 17px 23px 4px;
+}
+
+.customer-refund-intro {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #cfe6d6;
+  border-radius: 11px;
+  background: linear-gradient(105deg, #eaf8ef, #f4f9ff);
+}
+
+.customer-refund-intro-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #bddfc7;
+  border-radius: 11px;
+  background: #fff;
+  color: #267c4a;
+}
+
+.customer-refund-intro > div {
+  display: grid;
+  gap: 3px;
+}
+
+.customer-refund-intro strong {
+  color: #205e3b;
+  font-size: 13px;
+}
+
+.customer-refund-intro span:not(.customer-refund-intro-icon) {
+  color: #60796a;
+  font-size: 11px;
+}
+
+.customer-refund-form .sales-form-grid {
+  gap: 11px 12px;
+}
+
+.customer-refund-form .product-form-field {
+  gap: 4px;
+}
+
+.customer-refund-form .product-field-control {
+  height: 39px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-color: #d4e3d8;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.customer-refund-form .customer-refund-amount {
+  border-color: #a9d4b5;
+  background: linear-gradient(135deg, #fbfffc, #eff9f2);
+  color: #176f40;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.customer-refund-amount-warning {
+  color: #a23c31;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.customer-refund-form .product-field-control.customer-refund-balance {
+  border-color: #f0d9a8;
+  background: linear-gradient(135deg, #fffaf0, #fff5df);
+  color: #875d13;
+  font-weight: 700;
+}
+
+.customer-refund-form .product-field-control.customer-refund-remaining {
+  border-color: #b9ddc3;
+  background: linear-gradient(135deg, #effaf2, #e3f4e8);
+  color: #1d7148;
+}
+
+.customer-refund-form .product-field-control:focus {
+  border-color: #48a66b;
+  box-shadow: 0 0 0 3px rgba(55, 157, 91, 0.12);
+}
+
+.customer-refund-save-button {
+  min-width: 205px;
+  border-color: #167243;
+  background: linear-gradient(135deg, #2e9a5b, #176b40);
+  box-shadow: 0 4px 12px rgba(23, 107, 64, 0.18);
+}
+
+.customer-refund-save-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #27874f, #125b35);
+  box-shadow: 0 6px 14px rgba(23, 107, 64, 0.24);
+  transform: translateY(-1px);
+}
+
 .sales-modal .sales-form-grid {
   gap: 10px 12px;
 }
@@ -3093,6 +3213,188 @@ body:has(.shop-switch-overlay) {
   width: 145px;
   flex: 0 0 145px;
   gap: 4px;
+}
+
+.customer-return-modal {
+  border-color: #cfe5d5;
+  box-shadow: 0 28px 90px rgba(8, 45, 27, 0.3);
+}
+
+.customer-return-modal .product-modal-header {
+  border-bottom-color: #dceee1;
+  background: linear-gradient(105deg, #f0faf3, #fff 72%);
+}
+
+.customer-return-modal-icon {
+  border-color: #c4e7d0;
+  background: linear-gradient(145deg, #e2f7e9, #d4f0df);
+  color: #16804b;
+  box-shadow: 0 4px 12px rgba(31, 130, 76, 0.12);
+}
+
+.customer-return-form {
+  padding: 17px 23px 4px;
+}
+
+.customer-return-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 17px;
+  padding: 12px 15px;
+  border: 1px solid #cfe8d8;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 95% 10%, rgba(255, 255, 255, 0.8), transparent 27%),
+    linear-gradient(105deg, #eaf8ef, #f2fbf7 55%, #f3f8ff);
+}
+
+.customer-return-intro-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #b9dfc6;
+  border-radius: 11px;
+  background: #fff;
+  color: #21814d;
+}
+
+.customer-return-intro > div {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.customer-return-intro strong {
+  color: #1d633e;
+  font-size: 13px;
+}
+
+.customer-return-intro > div > span {
+  color: #60796a;
+  font-size: 11px;
+}
+
+.customer-return-trust-badge {
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px solid #c8dbf4;
+  border-radius: 20px;
+  background: #f4f8ff;
+  color: #38669a;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.customer-return-form .sales-return-toolbar {
+  border-color: #cde5d5;
+  background: linear-gradient(105deg, #f0faf3, #f5f9ff);
+}
+
+.customer-return-form .sales-return-toolbar strong {
+  color: #205c3c;
+  font-size: 13px;
+}
+
+.customer-return-form .sales-return-toolbar small {
+  color: #668071;
+}
+
+.customer-return-find-button {
+  border-color: #b8d9c2;
+  background: linear-gradient(135deg, #f3fff6, #e6f5eb);
+  color: #1f7044;
+  box-shadow: 0 2px 7px rgba(31, 112, 68, 0.08);
+}
+
+.customer-return-find-button:hover:not(:disabled) {
+  border-color: #85c39a;
+  background: linear-gradient(135deg, #e5f8eb, #d9f0e1);
+  color: #155d36;
+  box-shadow: 0 4px 10px rgba(31, 112, 68, 0.14);
+}
+
+.customer-return-form .sales-return-panel {
+  border-color: #d6e9db;
+  background: linear-gradient(180deg, #fbfefc, #fff);
+}
+
+.customer-return-form .sales-return-item {
+  border-color: #e1ece4;
+  border-left: 3px solid #8ac69b;
+  background: #fff;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.customer-return-form .sales-return-item:hover,
+.customer-return-form .sales-return-item:focus-within {
+  border-color: #acd6b8;
+  border-left-color: #27824e;
+  background: #f8fdf9;
+  box-shadow: 0 3px 10px rgba(28, 95, 54, 0.07);
+}
+
+.customer-return-form .sales-return-item strong {
+  color: #264e36;
+}
+
+.customer-return-form .sales-return-quantity input {
+  border-color: #c9dfcf;
+  background: #fbfefc;
+}
+
+.customer-return-form .sales-return-quantity input:focus {
+  border-color: #48a66b;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(55, 157, 91, 0.13);
+}
+
+.customer-return-total {
+  border-color: #c7e2cf;
+  background: linear-gradient(105deg, #eaf8ef, #f0f8ff);
+}
+
+.customer-return-total-copy,
+.customer-return-total-amount {
+  display: grid;
+  gap: 3px;
+}
+
+.customer-return-total-copy > strong {
+  color: #205f3a;
+  font-size: 12px;
+}
+
+.customer-return-total-copy small,
+.customer-return-total-amount small {
+  color: #63796a;
+  font-size: 10px;
+}
+
+.customer-return-total-amount {
+  justify-items: end;
+}
+
+.customer-return-total-amount strong {
+  color: #176f40;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.customer-return-save-button {
+  min-width: 230px;
+  border-color: #167243;
+  background: linear-gradient(135deg, #2e9a5b, #176b40);
+  box-shadow: 0 5px 13px rgba(23, 107, 64, 0.2);
+}
+
+.customer-return-save-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #27874f, #125b35);
+  box-shadow: 0 7px 16px rgba(23, 107, 64, 0.27);
+  transform: translateY(-1px);
 }
 
 .sales-summary-grid {
@@ -3730,6 +4032,15 @@ body:has(.shop-switch-overlay) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .customer-return-intro {
+    align-items: flex-start;
+    padding: 10px;
+  }
+
+  .customer-return-trust-badge {
+    display: none;
+  }
+
   .sales-return-toolbar {
     align-items: flex-start;
   }
@@ -3745,6 +4056,51 @@ body:has(.shop-switch-overlay) {
 
   .sales-return-item {
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .customer-return-form {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .customer-refund-form {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .customer-return-intro > div > span {
+    line-height: 1.5;
+  }
+
+  .customer-refund-save-button {
+    min-width: 0;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .customer-return-form .sales-return-toolbar {
+    display: grid;
+  }
+
+  .customer-return-find-button {
+    justify-content: center;
+  }
+
+  .customer-return-form .sales-return-item {
+    flex-direction: column;
+  }
+
+  .customer-return-form .sales-return-quantity {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .customer-return-save-button {
+    min-width: 0;
+    padding-right: 10px;
+    padding-left: 10px;
   }
 }
 

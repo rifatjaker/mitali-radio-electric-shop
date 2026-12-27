@@ -45,6 +45,9 @@ try {
          SELECT 1 FROM customer_payments
          WHERE bank_account_id = :customer_bank_account_id AND shop_id = :customer_shop_id
          UNION ALL
+         SELECT 1 FROM customer_refunds
+         WHERE bank_account_id = :customer_refund_bank_account_id AND shop_id = :customer_refund_shop_id
+         UNION ALL
          SELECT 1 FROM bank_transactions
          WHERE bank_account_id = :transaction_bank_account_id AND shop_id = :transaction_shop_id
          LIMIT 1'
@@ -54,6 +57,8 @@ try {
         'supplier_shop_id' => $shopId,
         'customer_bank_account_id' => $accountId,
         'customer_shop_id' => $shopId,
+        'customer_refund_bank_account_id' => $accountId,
+        'customer_refund_shop_id' => $shopId,
         'transaction_bank_account_id' => $accountId,
         'transaction_shop_id' => $shopId,
     ]);

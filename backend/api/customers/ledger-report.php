@@ -99,6 +99,12 @@ try {
                  FROM customer_payments cp
                  WHERE cp.shop_id = :payments_shop_id AND cp.customer_id = :payments_customer_id
                    AND DATE(cp.created_at) < :payments_date_from
+             ), 0)
+             + COALESCE((
+                 SELECT SUM(cr.refund_amount)
+                 FROM customer_refunds cr
+                 WHERE cr.shop_id = :refunds_shop_id AND cr.customer_id = :refunds_customer_id
+                   AND cr.refund_date < :refunds_date_from
              ), 0) AS opening_balance
          FROM customers c
          WHERE c.id = :customer_id AND c.shop_id = :customer_shop_id'
@@ -113,6 +119,9 @@ try {
         'payments_shop_id' => $shopId,
         'payments_customer_id' => $customerId,
         'payments_date_from' => $dateFrom,
+        'refunds_shop_id' => $shopId,
+        'refunds_customer_id' => $customerId,
+        'refunds_date_from' => $dateFrom,
         'customer_id' => $customerId,
         'customer_shop_id' => $shopId,
     ]);
@@ -124,7 +133,14 @@ try {
          FROM (
             SELECT \'sale\' AS event_type, s.sale_date AS transaction_date, s.created_at AS sort_time,
                    COALESCE(s.invoice_number, CONCAT(\'বিক্রয় #\', s.id)) AS reference,
-                   \'বিক্রয়\' AS description,
+                   CASE
+                       WHEN s.sales_return_amount > 0
+                            AND s.subtotal + s.labor_cost + s.delivery_cost + s.vat_amount
+                                - s.discount_amount - s.special_discount_amount = 0
+                            AND s.payment_received = 0
+                       THEN \'রিটার্ন এন্ট্রি\'
+                       ELSE \'বিক্রয়\'
+                   END AS description,
                    s.subtotal + s.labor_cost + s.delivery_cost + s.vat_amount
                      - s.discount_amount - s.special_discount_amount AS debit,
                    s.payment_received AS credit
@@ -165,6 +181,17 @@ try {
             WHERE cp.shop_id = :discount_shop_id AND cp.customer_id = :discount_customer_id
               AND DATE(cp.created_at) BETWEEN :discount_date_from AND :discount_date_to
               AND cp.discount_amount > 0
+            UNION ALL
+            SELECT \'refund\' AS event_type, cr.refund_date AS transaction_date,
+                   cr.created_at AS sort_time, CONCAT(\'রিফান্ড #\', cr.id) AS reference,
+                   CASE cr.payment_method
+                       WHEN \'bank\' THEN \'কাস্টমারকে টাকা ফেরত · ব্যাংক\'
+                       ELSE \'কাস্টমারকে টাকা ফেরত · নগদ\'
+                   END AS description,
+                   cr.refund_amount AS debit, 0 AS credit
+            FROM customer_refunds cr
+            WHERE cr.shop_id = :refunds_event_shop_id AND cr.customer_id = :refunds_event_customer_id
+              AND cr.refund_date BETWEEN :refunds_event_date_from AND :refunds_event_date_to
          ) ledger_events
          ORDER BY transaction_date, sort_time, event_type, reference
          LIMIT 5001'
@@ -186,6 +213,10 @@ try {
         'discount_customer_id' => $customerId,
         'discount_date_from' => $dateFrom,
         'discount_date_to' => $dateTo,
+        'refunds_event_shop_id' => $shopId,
+        'refunds_event_customer_id' => $customerId,
+        'refunds_event_date_from' => $dateFrom,
+        'refunds_event_date_to' => $dateTo,
     ]);
     $events = $eventsQuery->fetchAll();
     $truncated = count($events) > $limit;
