@@ -8270,21 +8270,23 @@ function StockTransferReportPanel({ token, shopId, shop, printedBy, onClose, sho
         </div>
         <div className="stock-report-table-wrap">
           {loading && !report ? <div className="user-list-empty"><span className="button-spinner" /> ট্রান্সফার রিপোর্ট তৈরি হচ্ছে...</div> : report?.rows.length ? (
-            <table className="stock-report-table stock-transfer-report-table">
-              <thead><tr><th>তারিখ</th><th>ধরন</th><th>পণ্য</th><th>কোথা থেকে</th><th>কোথায়</th><th>পরিমাণ</th><th>নোট</th></tr></thead>
-              <tbody>{report.rows.map((row) => (
-                <tr key={`${row.transfer_type}-${row.transfer_id}-${row.transfer_item_id}`}>
-                  <td>{formatBengaliReportDate(row.transfer_date)}</td>
-                  <td>{row.transfer_type === "warehouse" ? "গুদাম → দোকান" : "দোকান → দোকান"}</td>
-                  <td><strong>{row.product_name}</strong></td>
-                  <td>{row.source_location}</td>
-                  <td>{row.destination_location}</td>
-                  <td><strong>{formatQuantity(row.quantity)} {row.unit || ""}</strong></td>
-                  <td>{row.notes || "—"}</td>
-                </tr>
-              ))}</tbody>
-              <tfoot><tr><th colSpan="7">মোট ট্রান্সফার পণ্য লাইন: {report.rows.length}</th></tr></tfoot>
-            </table>
+            <>
+              <table className="stock-report-table stock-transfer-report-table">
+                <thead><tr><th>তারিখ</th><th>ধরন</th><th>পণ্য</th><th>কোথা থেকে</th><th>কোথায়</th><th>পরিমাণ</th><th>নোট</th></tr></thead>
+                <tbody>{report.rows.map((row) => (
+                  <tr key={`${row.transfer_type}-${row.transfer_id}-${row.transfer_item_id}`}>
+                    <td>{formatBengaliReportDate(row.transfer_date)}</td>
+                    <td>{row.transfer_type === "warehouse" ? "গুদাম → দোকান" : "দোকান → দোকান"}</td>
+                    <td><strong>{row.product_name}</strong></td>
+                    <td>{row.source_location}</td>
+                    <td>{row.destination_location}</td>
+                    <td><strong>{formatQuantity(row.quantity)} {row.unit || ""}</strong></td>
+                    <td>{row.notes || "—"}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+              <div className="stock-transfer-report-total">মোট ট্রান্সফার পণ্য লাইন: {report.rows.length}</div>
+            </>
           ) : report ? <div className="user-list-empty">এই তারিখসীমায় কোনো স্টক ট্রান্সফার পাওয়া যায়নি।</div> : null}
         </div>
         <ReportPrintFooter printedBy={printedBy} show={Boolean(report)} />

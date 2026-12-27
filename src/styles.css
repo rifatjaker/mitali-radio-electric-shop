@@ -5574,6 +5574,16 @@ body :is(p, small, td, th, label, dt, dd),
   text-align: left;
 }
 
+.stock-transfer-report-total {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e8eee8;
+  background: #f6f9f6;
+  color: #526457;
+  font-weight: 700;
+  text-align: right;
+}
+
 .stock-report-table tfoot th,
 .stock-report-table tfoot td {
   background: #f6f9f6;
