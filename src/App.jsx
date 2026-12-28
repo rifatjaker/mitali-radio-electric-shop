@@ -504,10 +504,10 @@ const DASHBOARD_TABS = [
     id: "banking",
     label: "অন্যান্য হিসাব",
     icon: Landmark,
-    description: "ব্যাংকে জমা ও উত্তোলন এবং ক্যাশবুকের বিপরীত হিসাব",
+    description: "ব্যাংক ও নগদ হিসাবের জমা-খরচ ও লেনদেন",
     modules: [
-      { key: "bank-transactions", title: "ব্যাংক জমা ও উত্তোলন", detail: "ব্যাংক ব্যালেন্স, জমা/উত্তোলন এন্ট্রি ও হিসাবের লেনদেন", icon: Landmark },
-      { key: "other-accounts", title: "অন্যান্য জমা খরচ", detail: "বেতন, ভাড়া, বিল ও বিভিন্ন miscellaneous জমা-খরচের হিসাব", icon: Activity },
+      { key: "bank-transactions", title: "ব্যাংক জমা ও উত্তোলন", detail: "ব্যাংক ব্যালেন্স ও জমা/উত্তোলনের হিসাব", icon: Landmark },
+      { key: "other-accounts", title: "অন্যান্য জমা খরচ", detail: "বেতন, ভাড়া, বিল ও দৈনন্দিন জমা-খরচের হিসাব", icon: Activity },
     ],
   },
   {
@@ -2142,7 +2142,7 @@ function SupplierSetupForm({
       <section
         aria-labelledby="supplier-form-title"
         aria-modal="true"
-        className="product-modal supplier-setup-modal"
+        className="product-modal supplier-setup-modal supplier-management-modal"
         role="dialog"
       >
         <header className="product-modal-header">
@@ -2262,7 +2262,11 @@ function SupplierSetupForm({
                           ) : null}
                         </td>
                         <td>৳ {formatMoney(supplier.previous_balance)}</td>
-                        <td>{supplier.bank_details ? "সংরক্ষিত" : "—"}</td>
+                        <td>
+                          <span className={`supplier-bank-status ${supplier.bank_details ? "supplier-bank-status-present" : "supplier-bank-status-missing"}`}>
+                            {supplier.bank_details ? "সংরক্ষিত" : "তথ্য নেই"}
+                          </span>
+                        </td>
                         <td>
                           <div className="user-list-actions">
                             {canEdit ? (
@@ -2501,7 +2505,7 @@ function BankSetupForm({ token, shopId, onClose, onDataChanged, showToast, canEd
 
   return (
     <div className="product-modal-backdrop">
-      <section aria-labelledby="bank-setup-title" aria-modal="true" className="product-modal supplier-setup-modal" role="dialog">
+      <section aria-labelledby="bank-setup-title" aria-modal="true" className="product-modal supplier-setup-modal bank-setup-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><Landmark size={22} /></span>
           <div>
@@ -3084,7 +3088,7 @@ function OtherAccountsPanel({ token, shopId, onClose, showToast }) {
       <section aria-labelledby="other-accounts-title" aria-modal="true" className="product-modal stock-report-modal other-accounts-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><Activity size={22} /></span>
-          <div><h2 id="other-accounts-title">অন্যান্য জমা খরচ</h2><p>হেড সেটআপ ও দৈনিক miscellaneous জমা-খরচ এন্ট্রি করুন।</p></div>
+          <div><h2 id="other-accounts-title">অন্যান্য জমা খরচ</h2><p>হেড সেটআপ ও দৈনিক জমা-খরচ এন্ট্রি করুন।</p></div>
           <button aria-label="অন্যান্য হিসাব বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
         </header>
         <div className="other-accounts-tabs no-print">
@@ -4502,7 +4506,7 @@ function QuotationPanel({
   return (
     <>
       <div className="product-modal-backdrop stock-report-backdrop">
-        <section aria-labelledby="quotation-panel-title" aria-modal="true" className="product-modal stock-report-modal quotation-panel" role="dialog">
+        <section aria-labelledby="quotation-panel-title" aria-modal="true" className="product-modal stock-report-modal quotation-panel sales-entry-modal" role="dialog">
           <header className="product-modal-header no-print">
             <span className="product-modal-icon"><FileText size={22} /></span>
             <div><h2 id="quotation-panel-title">কোটেশন</h2><p>কাস্টমার বা কোম্পানিকে মূল্য প্রস্তাব তৈরি, প্রিন্ট ও বিক্রয়ে রূপান্তর করুন।</p></div>
@@ -5410,7 +5414,7 @@ function SalesForm({
       <section
         aria-labelledby="sales-form-title"
         aria-modal="true"
-        className="product-modal sales-modal"
+        className="product-modal sales-modal sales-entry-modal"
         role="dialog"
       >
         <header className="product-modal-header no-print">
@@ -5861,7 +5865,7 @@ function SalesForm({
                 <button className="sales-pending-button" disabled={saving} onClick={savePendingSale} type="button"><Clock3 size={17} /> পেন্ডিং মেমো</button>
               ) : null}
               {showPreview ? (
-                <button className="product-cancel-button sales-cancel-button" disabled={saving} onClick={() => setShowPreview(false)} type="button"><X size={17} /> প্রিভিউ বন্ধ / সম্পাদনা</button>
+                <button className="product-cancel-button sales-cancel-button sales-edit-button" disabled={saving} onClick={() => setShowPreview(false)} type="button"><X size={17} /> প্রিভিউ বন্ধ / সম্পাদনা</button>
               ) : (
                 <button className="sales-preview-button" disabled={saving || loadingReturns || loadingProducts} type="submit">{saving ? <span className="button-spinner" /> : <Eye size={17} />}{saving ? "প্রস্তুত হচ্ছে..." : "প্রিভিউ দেখুন"}</button>
               )}
@@ -6039,7 +6043,7 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
 
   return (
     <div className="product-modal-backdrop">
-      <section aria-labelledby="customer-return-title" aria-modal="true" className="product-modal sales-modal customer-return-modal" role="dialog">
+      <section aria-labelledby="customer-return-title" aria-modal="true" className="product-modal sales-modal customer-return-modal sales-entry-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><RotateCcw size={22} /></span>
           <div>
@@ -6519,7 +6523,7 @@ function SupplierReturnForm({ token, shopId, onClose, onDataChanged, showToast }
 
   return (
     <div className="product-modal-backdrop">
-      <section aria-labelledby="supplier-return-title" aria-modal="true" className="product-modal stock-entry-modal" role="dialog">
+      <section aria-labelledby="supplier-return-title" aria-modal="true" className="product-modal stock-entry-modal supplier-return-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><RotateCcw size={22} /></span>
           <div><h2 id="supplier-return-title">সাপ্লায়ার রিটার্ন</h2><p>মূল ক্রয় বিল থেকে ফেরত দিয়ে দোকানের স্টক কমান।</p></div>
@@ -6716,7 +6720,7 @@ function SupplierPaymentForm({ token, shopId, shop, onClose, onDataChanged, show
 
   return (
     <div className="product-modal-backdrop">
-      <section aria-labelledby="supplier-payment-title" aria-modal="true" className="product-modal stock-entry-modal" role="dialog">
+      <section aria-labelledby="supplier-payment-title" aria-modal="true" className="product-modal stock-entry-modal readable-operation-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><Wallet size={22} /></span>
           <div><h2 id="supplier-payment-title">সাপ্লায়ার পেমেন্ট</h2><p>সাপ্লায়ারের বকেয়া থেকে নগদ বা ব্যাংক পেমেন্ট সংরক্ষণ করুন।</p></div>
@@ -6970,7 +6974,7 @@ function CustomerPaymentForm({ token, shopId, shop, onClose, onDataChanged, show
 
   return (
     <div className="product-modal-backdrop">
-      <section aria-labelledby="customer-payment-title" aria-modal="true" className="product-modal stock-entry-modal" role="dialog">
+      <section aria-labelledby="customer-payment-title" aria-modal="true" className="product-modal stock-entry-modal readable-operation-modal customer-payment-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><Wallet size={22} /></span>
           <div><h2 id="customer-payment-title">বাকি আদায়</h2><p>কাস্টমারের বকেয়া নগদ বা ব্যাংকে গ্রহণ করুন।</p></div>
@@ -7202,7 +7206,7 @@ function CustomerRefundForm({ token, shopId, shop, onClose, onDataChanged, showT
 
   return (
     <div className="product-modal-backdrop">
-      <section aria-labelledby="customer-refund-title" aria-modal="true" className="product-modal stock-entry-modal" role="dialog">
+      <section aria-labelledby="customer-refund-title" aria-modal="true" className="product-modal stock-entry-modal readable-operation-modal customer-refund-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><Wallet size={22} /></span>
           <div><h2 id="customer-refund-title">কাস্টমারকে টাকা ফেরত</h2><p>কাস্টমারের জমা/ক্রেডিট থেকে নগদ বা ব্যাংকে টাকা ফেরত দিন।</p></div>
@@ -7398,7 +7402,7 @@ function DamageStockForm({ token, shopId, onClose, onDataChanged, showToast }) {
 
   return (
     <div className="product-modal-backdrop">
-      <section aria-labelledby="damage-stock-title" aria-modal="true" className="product-modal stock-entry-modal" role="dialog">
+      <section aria-labelledby="damage-stock-title" aria-modal="true" className="product-modal stock-entry-modal readable-operation-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><Package size={22} /></span>
           <div><h2 id="damage-stock-title">ড্যামেজ স্টক এন্ট্রি</h2><p>নষ্ট পণ্য স্টক থেকে বাদ দিয়ে রিপোর্টে সংরক্ষণ করুন।</p></div>
@@ -7516,7 +7520,7 @@ function StockCorrectionForm({ token, shopId, onClose, onDataChanged, showToast 
 
   return (
     <div className="product-modal-backdrop">
-      <section aria-labelledby="stock-correction-title" aria-modal="true" className="product-modal stock-entry-modal" role="dialog">
+      <section aria-labelledby="stock-correction-title" aria-modal="true" className="product-modal stock-entry-modal readable-operation-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><PackagePlus size={22} /></span>
           <div><h2 id="stock-correction-title">স্টক সমন্বয়</h2><p>ভুল opening/current stock ঠিক করতে যতটুকু পার্থক্য, শুধু সেটুকু এন্ট্রি করুন।</p></div>
@@ -7697,7 +7701,7 @@ function WarehouseTransferPanel({ token, shopId, onClose, onSaved, showToast }) 
 
   return (
     <div className="product-modal-backdrop stock-report-backdrop">
-      <section aria-labelledby="warehouse-transfer-title" aria-modal="true" className="product-modal warehouse-transfer-modal" role="dialog">
+      <section aria-labelledby="warehouse-transfer-title" aria-modal="true" className="product-modal warehouse-transfer-modal stock-transfer-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><Truck size={22} /></span>
           <div><h2 id="warehouse-transfer-title">গুদাম থেকে দোকানে স্টক</h2><p>গুদামের FIFO ক্রয়ব্যাচ ও ক্রয়দর অক্ষত রেখে দোকানে স্থানান্তর করুন।</p></div>
@@ -7946,7 +7950,7 @@ function ShopStockTransferPanel({ token, shopId, shop, shops, onClose, onSaved, 
 
   return (
     <div className="product-modal-backdrop stock-report-backdrop">
-      <section aria-labelledby="shop-stock-transfer-title" aria-modal="true" className="product-modal warehouse-transfer-modal" role="dialog">
+      <section aria-labelledby="shop-stock-transfer-title" aria-modal="true" className="product-modal warehouse-transfer-modal stock-transfer-modal" role="dialog">
         <header className="product-modal-header">
           <span className="product-modal-icon"><Store size={22} /></span>
           <div><h2 id="shop-stock-transfer-title">দোকান থেকে দোকানে স্টক</h2><p>উৎস দোকানের FIFO ক্রয়ব্যাচ ও ক্রয়দর অক্ষত রেখে অন্য দোকানে স্থানান্তর করুন।</p></div>
@@ -11012,12 +11016,12 @@ function WarehouseManagementPanel({ token, onClose, onDataChanged, showToast }) 
                         </td>
                         <td>
                           <div className="user-list-actions">
-                            <button aria-label={`${warehouse.warehouse_name} এডিট করুন`} className="user-action-button product-action-edit" onClick={() => startEdit(warehouse)} title="এডিট" type="button">
+                            <button aria-label={`${warehouse.warehouse_name} এডিট করুন`} className="user-action-button product-action-edit warehouse-action-edit" onClick={() => startEdit(warehouse)} title="এডিট" type="button">
                               <Pencil size={16} />
                             </button>
                             <button
                               aria-label={`${warehouse.warehouse_name} ${warehouse.is_active ? "নিষ্ক্রিয়" : "সক্রিয়"} করুন`}
-                              className={`user-action-button ${warehouse.is_active ? "user-action-delete" : "product-action-edit"}`}
+                              className={`user-action-button ${warehouse.is_active ? "warehouse-action-deactivate" : "warehouse-action-activate"}`}
                               disabled={statusBusyId === warehouse.id || saving}
                               onClick={() => toggleWarehouseStatus(warehouse)}
                               type="button"
@@ -11969,6 +11973,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     if (moduleKey === "customer-returns-report") return "রিপোর্ট";
     if (moduleKey === "stock-transfer-report") return "রিপোর্ট";
     if (moduleKey === "bank-transactions") return "লেনদেন";
+    if (moduleKey === "other-accounts") return "হিসাব";
     if (moduleKey === "cashbook-report") return "রিপোর্ট";
     return "শীঘ্রই";
   }
@@ -11982,6 +11987,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     "supplier-setup",
     "bank-setup",
     "bank-transactions",
+    "other-accounts",
     "purchase-create",
     "warehouse-transfer",
     "shop-stock-transfer",
@@ -12517,7 +12523,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
         <section className="dashboard-menu-section">
           <div className="menu-section-heading">
             <div>
-              <span className="panel-eyebrow">SHOP MANAGEMENT</span>
+              <span className="panel-eyebrow">দোকানের বিভাগ</span>
               <h2>দোকান পরিচালনা</h2>
             </div>
             <span className="menu-section-hint">বিভাগ বেছে নিয়ে মেনু দেখুন</span>
@@ -12543,7 +12549,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
           {activeTab !== "overview" && activeSection ? (
             <div
               aria-labelledby={`tab-${activeTab}`}
-              className="dashboard-module-panel"
+              className={`dashboard-module-panel${activeSection.id === "setup" ? " setup-module-panel" : activeSection.id === "purchase" ? " purchase-module-panel" : activeSection.id === "sales" ? " sales-module-panel" : activeSection.id === "banking" ? " banking-module-panel" : ""}`}
               role="tabpanel"
             >
               <div className="module-panel-heading">
@@ -12585,11 +12591,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
               </div>
             </div>
           ) : activeTab === "overview" ? (
-            <div className="overview-tabs-note">
-              <span><LayoutDashboard size={18} /></span>
-              <div><strong>আপনার প্রয়োজনীয় বিভাগ বেছে নিন</strong><small>সেটআপ, ক্রয়, বিক্রয়, ওয়ারেন্টি ও রিপোর্ট—সব মেনু ট্যাব অনুযায়ী সাজানো।</small></div>
-              <ArrowRight size={18} />
-            </div>
+            null
           ) : null}
         </section>
 
