@@ -31,6 +31,7 @@ try {
                 WHEN \'supplier\' THEN \'সাপ্লায়ার\'
                 WHEN \'bank_account\' THEN \'ব্যাংক হিসাব\'
                 WHEN \'sale\' THEN \'বিক্রয় মেমো\'
+                WHEN \'sale_return\' THEN \'কাস্টমার রিটার্ন\'
                 WHEN \'purchase\' THEN \'ক্রয় চালান\'
                 WHEN \'user\' THEN \'ইউজার\'
                 ELSE l.entity_type

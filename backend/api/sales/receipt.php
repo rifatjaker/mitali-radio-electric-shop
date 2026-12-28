@@ -122,6 +122,9 @@ try {
         $return['line_total'] = (float) $return['line_total'];
     }
     unset($return);
+    $sale['document_type'] = $sale['items'] === [] && $sale['returns'] !== []
+        ? 'customer_return'
+        : 'sale';
 
     respond(200, true, 'বিক্রয় মেমো পাওয়া গেছে।', ['sale' => $sale]);
 } catch (PDOException $exception) {

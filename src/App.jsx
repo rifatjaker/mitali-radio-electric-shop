@@ -52,10 +52,17 @@ import { apiRequest } from "./api.js";
 
 const initialToast = { id: 0, type: "", message: "" };
 const moneyFormatter = new Intl.NumberFormat("en-IN", {
+  maximumFractionDigits: 0,
+});
+const reportMoneyFormatter = new Intl.NumberFormat("bn-BD", {
+  maximumFractionDigits: 0,
+  numberingSystem: "beng",
+});
+const unitPriceFormatter = new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-const reportMoneyFormatter = new Intl.NumberFormat("bn-BD", {
+const reportUnitPriceFormatter = new Intl.NumberFormat("bn-BD", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
   numberingSystem: "beng",
@@ -167,6 +174,16 @@ function formatMoney(value) {
 function formatReportMoney(value) {
   const amount = Number(value);
   return reportMoneyFormatter.format(Number.isFinite(amount) ? amount : 0);
+}
+
+function formatUnitPriceMoney(value) {
+  const amount = Number(value);
+  return unitPriceFormatter.format(Number.isFinite(amount) ? amount : 0);
+}
+
+function formatReportUnitPriceMoney(value) {
+  const amount = Number(value);
+  return reportUnitPriceFormatter.format(Number.isFinite(amount) ? amount : 0);
 }
 
 function roundLineTotal(quantity, unitPrice) {
@@ -500,6 +517,7 @@ const DASHBOARD_TABS = [
     description: "দোকানের বিক্রয়, লাভ ও হিসাবের সারাংশ",
     modules: [
       { key: "sales-report", title: "বিক্রয় রিপোর্ট", detail: "বিল খুঁজুন, হিসাব দেখুন ও মেমো পুনরায় প্রিন্ট করুন", icon: BarChart3 },
+      { key: "customer-returns-report", title: "কাস্টমার রিটার্ন রিপোর্ট", detail: "তারিখ অনুযায়ী ফেরত আসা পণ্য ও মোট হিসাব দেখুন", icon: RotateCcw },
       { key: "purchase-report", title: "ক্রয় / চালান রিপোর্ট", detail: "তারিখ, সাপ্লায়ার ও চালান অনুযায়ী ক্রয় দেখুন", icon: Receipt },
       { key: "profit-loss", title: "লাভ-ক্ষতি", detail: "বিক্রয়, ফেরত ও FIFO ক্রয়মূল্য থেকে মোট লাভ দেখুন", icon: Activity },
       { key: "customer-ledger", title: "কাস্টমার লেজার", detail: "কাস্টমারের বাকি ও তারিখভিত্তিক লেনদেন দেখুন ও প্রিন্ট করুন", icon: ContactRound },
@@ -518,12 +536,12 @@ const DASHBOARD_TABS = [
 
 const DASHBOARD_METRICS = [
   { key: "today_sales", label: "আজকের বিক্রয়", icon: ShoppingCart, color: "green", note: "আজকের নিট বিক্রয়" },
-  { key: "today_cash_sales_and_collection", label: "আজকের মোট আদায়", icon: Wallet, color: "rose", note: "নগদ বিক্রয় + বাকি আদায়" },
-  { key: "today_purchases", label: "আজকের ক্রয়", icon: Receipt, color: "blue", note: "দোকান ও গুদামের ক্রয়" },
-  { key: "total_products", label: "মোট পণ্য", icon: Boxes, color: "amber", note: "পণ্য ক্যাটালগ" },
-  { key: "today_customer_payments", label: "আজকের বাকি আদায়", icon: Wallet, color: "rose", note: "আজ গ্রহণকৃত কাস্টমার পেমেন্ট" },
+  { key: "today_cash_sales_and_collection", label: "আজকের মোট আদায়", icon: Wallet, color: "rose", note: "নগদ বিক্রয় ও বাকি আদায়" },
+  { key: "today_purchases", label: "আজকের ক্রয়", icon: Receipt, color: "blue", note: "আজ দোকান ও গুদামে ক্রয়" },
+  { key: "total_products", label: "মোট পণ্য", icon: Boxes, color: "amber", note: "ক্যাটালগে থাকা মোট পণ্য" },
+  { key: "today_customer_payments", label: "আজকের বাকি আদায়", icon: Wallet, color: "rose", note: "আজ কাস্টমারের কাছ থেকে আদায়" },
   { key: "today_customer_returns", label: "কাস্টমার রিটার্ন", icon: RotateCcw, color: "amber", note: "আজ ফেরত আসা পণ্যের মোট" },
-  { key: "sms_balance", label: "SMS ব্যালেন্স", icon: MessageSquareText, color: "blue", note: "SMS gateway ব্যালেন্স" },
+  { key: "sms_balance", label: "SMS ব্যালেন্স", icon: MessageSquareText, color: "blue", note: "SMS পাঠানোর অবশিষ্ট ব্যালেন্স" },
 ];
 
 const ELECTRICAL_UNITS = [
@@ -1353,8 +1371,8 @@ function ProductSetupForm({
                         <td>{product.category || "—"}</td>
                         <td>{product.brand || "—"}</td>
                         <td>{numberFormatter.format(Number(product.current_stock) || 0)} {product.unit || ""}</td>
-                        <td>৳ {product.purchase_price === null || product.purchase_price === undefined || product.purchase_price === "" ? "—" : formatMoney(product.purchase_price)}</td>
-                        <td>৳ {product.sale_price === null || product.sale_price === undefined || product.sale_price === "" ? "—" : formatMoney(product.sale_price)}</td>
+                        <td>৳ {product.purchase_price === null || product.purchase_price === undefined || product.purchase_price === "" ? "—" : formatUnitPriceMoney(product.purchase_price)}</td>
+                        <td>৳ {product.sale_price === null || product.sale_price === undefined || product.sale_price === "" ? "—" : formatUnitPriceMoney(product.sale_price)}</td>
                         <td>
                           <div className="user-list-actions">
                             {canEdit ? (
@@ -1459,8 +1477,8 @@ function ProductSetupForm({
                     <td>{product.category || "—"}</td>
                     <td>{product.brand || "—"}</td>
                     <td>{numberFormatter.format(Number(product.current_stock) || 0)} {product.unit || ""}</td>
-                    <td>৳ {product.purchase_price === null || product.purchase_price === undefined || product.purchase_price === "" ? "—" : formatMoney(product.purchase_price)}</td>
-                    <td>৳ {product.sale_price === null || product.sale_price === undefined || product.sale_price === "" ? "—" : formatMoney(product.sale_price)}</td>
+                    <td>৳ {product.purchase_price === null || product.purchase_price === undefined || product.purchase_price === "" ? "—" : formatUnitPriceMoney(product.purchase_price)}</td>
+                    <td>৳ {product.sale_price === null || product.sale_price === undefined || product.sale_price === "" ? "—" : formatUnitPriceMoney(product.sale_price)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -4133,7 +4151,7 @@ function QuotationMemo({ quotation, shop, onClose }) {
                   <td>{item.product_name}{item.product_code ? <small>{item.product_code}</small> : null}</td>
                   <td>{formatBengaliDigits(numberFormatter.format(item.quantity))}</td>
                   <td>{item.unit || "—"}</td>
-                  <td>৳ {formatBengaliDigits(formatMoney(item.unit_price))}</td>
+                  <td>৳ {formatBengaliDigits(formatUnitPriceMoney(item.unit_price))}</td>
                   <td>৳ {formatBengaliDigits(formatMoney(item.line_total))}</td>
                 </tr>
               ))}</tbody>
@@ -5429,7 +5447,7 @@ function SalesForm({
                       <td>{item.product_name}</td>
                       <td>{formatReceiptQuantity(item.quantity)}</td>
                       <td>{item.unit || "—"}</td>
-                      <td>৳ {formatReportMoney(item.unit_price)}</td>
+                      <td>৳ {formatReportUnitPriceMoney(item.unit_price)}</td>
                       <td>৳ {formatReportMoney(item.line_total)}</td>
                     </tr>
                   ))}
@@ -5439,7 +5457,7 @@ function SalesForm({
                       <td>ফেরত: {item.product_name}<small>{item.original_invoice_number}</small></td>
                       <td>{formatReceiptQuantity(item.quantity)}</td>
                       <td>{item.unit || "—"}</td>
-                      <td>৳ {formatReportMoney(item.unit_price)}</td>
+                      <td>৳ {formatReportUnitPriceMoney(item.unit_price)}</td>
                       <td>− ৳ {formatReportMoney(item.line_total)}</td>
                     </tr>
                   ))}
@@ -5476,8 +5494,8 @@ function SalesForm({
                 <h3>অভ্যন্তরীণ ব্যাচভিত্তিক লাভ/ক্ষতি <small>(ভ্যাট ও বিল-ছাড়ের আগে)</small></h3>
                 {receipt.items.flatMap((item, itemIndex) => item.cost_allocations.map((allocation, allocationIndex) => (
                   <div className="sales-cost-row" key={`cost-${itemIndex}-${allocationIndex}`}>
-                    <span>{item.product_name} · {allocation.quantity} × ক্রয়দর ৳{formatReportMoney(allocation.unit_cost)}</span>
-                    <span>বিক্রয়দর ৳{formatReportMoney(allocation.sale_unit_price)}</span>
+                    <span>{item.product_name} · {allocation.quantity} × ক্রয়দর ৳{formatReportUnitPriceMoney(allocation.unit_cost)}</span>
+                    <span>বিক্রয়দর ৳{formatReportUnitPriceMoney(allocation.sale_unit_price)}</span>
                     <strong className={allocation.gross_profit < 0 ? "sales-cost-loss" : ""}>
                       {allocation.gross_profit < 0 ? "ক্ষতি" : "লাভ"} ৳{formatReportMoney(Math.abs(allocation.gross_profit))}
                     </strong>
@@ -5648,8 +5666,8 @@ function SalesForm({
               {!initialQuote ? <button className="purchase-add-row" onClick={addItem} type="button"><Plus size={17} /> পণ্য যোগ করুন</button> : null}
             </div>
             <p className="sales-fifo-note">
-              <strong>FIFO স্টক হিসাব</strong>
-              <span>একই পণ্যের একাধিক ক্রয়দর থাকলে, নির্বাচিত দোকান/গুদামের পুরোনো ব্যাচ আগে স্টক থেকে কমবে; লাভ/ক্ষতি ব্যাচের ক্রয়দর অনুযায়ী হিসাব হবে।</span>
+              <strong>FIFO স্টক হিসাব (আগে কেনা, আগে বিক্রি)</strong>
+              <span>একই পণ্যের একাধিক ক্রয়দর থাকলে, নির্বাচিত দোকান/গুদামে আগে কেনা ব্যাচের স্টক আগে কমবে। লাভ/ক্ষতির হিসাব হবে বিক্রি হওয়া ব্যাচের ক্রয়দর অনুযায়ী।</span>
             </p>
             <div className="sales-cart-table-wrap">
               <table className="sales-cart-table">
@@ -5716,7 +5734,7 @@ function SalesForm({
                           readOnly={Boolean(initialQuote)}
                           type="text"
                           value={item.line_total_input === null || item.line_total_input === undefined
-                            ? formatBengaliDigits(item.lineTotal.toFixed(2))
+                            ? formatReportMoney(item.lineTotal)
                             : formatBengaliDigits(item.line_total_input)}
                         />
                       </td>
@@ -5759,7 +5777,7 @@ function SalesForm({
                     </label>
                     {selectedInvoiceItems.map((item) => (
                       <label className="sales-return-item" key={item.sale_item_id}>
-                        <span><strong>{item.product_name}</strong><small>{item.invoice_number} · বিক্রি {formatReceiptQuantity(item.original_quantity)} · ফেরতযোগ্য {formatReceiptQuantity(item.remaining_quantity)} · ৳{formatReportMoney(item.unit_price)}/টি</small></span>
+                        <span><strong>{item.product_name}</strong><small>{item.invoice_number} · বিক্রি {formatReceiptQuantity(item.original_quantity)} · ফেরতযোগ্য {formatReceiptQuantity(item.remaining_quantity)} · ৳{formatReportUnitPriceMoney(item.unit_price)}/টি</small></span>
                         <span className="sales-return-quantity"><small>ফেরত পরিমাণ</small><input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => setReturnQuantities((current) => ({ ...current, [item.sale_item_id]: normalizeBengaliDigits(event.target.value) }))} pattern={BENGALI_QUANTITY_PATTERN} type="text" value={formatBengaliDigits(returnQuantities[item.sale_item_id] || "")} /></span>
                       </label>
                     ))}
@@ -6122,7 +6140,7 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
                   <label className="sales-return-item customer-return-item" key={item.sale_item_id}>
                     <span>
                       <strong>{item.product_name}</strong>
-                      <small>{item.invoice_number} · বিক্রি {item.original_quantity} · ফেরতযোগ্য {item.remaining_quantity} · ৳{formatMoney(item.unit_price)}/{item.unit || "টি"}</small>
+                      <small>{item.invoice_number} · বিক্রি {item.original_quantity} · ফেরতযোগ্য {item.remaining_quantity} · ৳{formatUnitPriceMoney(item.unit_price)}/{item.unit || "টি"}</small>
                     </span>
                     <span className="sales-return-quantity customer-return-quantity">
                       <small>ফেরত পরিমাণ</small>
@@ -6223,7 +6241,7 @@ function SalesReceiptMemo({ receipt, shop, onClose, showToast, isAdmin = false }
                   <tr key={`sale-${index}`}>
                     <td>{formatReceiptQuantity(index + 1)}</td>
                     <td>{item.product_name}</td><td>{formatReceiptQuantity(item.quantity)}</td><td>{item.unit || "—"}</td>
-                    <td>৳ {formatReportMoney(item.unit_price)}</td><td>৳ {formatReportMoney(item.line_total)}</td>
+                    <td>৳ {formatReportUnitPriceMoney(item.unit_price)}</td><td>৳ {formatReportMoney(item.line_total)}</td>
                   </tr>
                 ))}
                 {receipt.returns.map((item, index) => (
@@ -6231,7 +6249,7 @@ function SalesReceiptMemo({ receipt, shop, onClose, showToast, isAdmin = false }
                     <td>{formatReceiptQuantity(receipt.items.length + index + 1)}</td>
                     <td>ফেরত: {item.product_name}<small>{item.original_invoice_number}</small></td>
                     <td>{formatReceiptQuantity(item.quantity)}</td><td>{item.unit || "—"}</td>
-                    <td>৳ {formatReportMoney(item.unit_price)}</td><td>− ৳ {formatReportMoney(item.line_total)}</td>
+                    <td>৳ {formatReportUnitPriceMoney(item.unit_price)}</td><td>− ৳ {formatReportMoney(item.line_total)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -6347,7 +6365,7 @@ function ActivityReceiptMemo({ receipt, type, shop, onClose }) {
                     <tr key={`purchase-${index}`}>
                       <td>{item.product_name}{item.product_code ? <small>{item.product_code}</small> : null}</td>
                       <td>{numberFormatter.format(Number(item.quantity) || 0)}</td><td>{item.unit || "—"}</td>
-                      <td>৳ {formatBengaliDigits(formatMoney(item.unit_price))}</td><td>৳ {formatBengaliDigits(formatMoney(item.line_total))}</td>
+                      <td>৳ {formatBengaliDigits(formatUnitPriceMoney(item.unit_price))}</td><td>৳ {formatBengaliDigits(formatMoney(item.line_total))}</td>
                     </tr>
                   ))}</tbody>
                 </table>
@@ -6551,7 +6569,7 @@ function SupplierReturnForm({ token, shopId, onClose, onDataChanged, showToast }
             {supplierId && !loadingItems && bills.length === 0 ? <p className="user-list-empty">এই সাপ্লায়ারের ফেরতযোগ্য দোকান ক্রয় নেই।</p> : null}
             {selectedItems.map((item) => (
               <label className="sales-return-item stock-return-item" key={item.purchase_item_id}>
-                <span><strong>{item.product_name}</strong><small>ক্রয় {item.purchased_quantity} · ফেরতযোগ্য {item.remaining_quantity} · ক্রয়মূল্য ৳{formatMoney(Number(item.unit_price))}</small></span>
+                <span><strong>{item.product_name}</strong><small>ক্রয় {item.purchased_quantity} · ফেরতযোগ্য {item.remaining_quantity} · ক্রয়মূল্য ৳{formatUnitPriceMoney(Number(item.unit_price))}</small></span>
                 <span className="sales-return-quantity"><small>ফেরত পরিমাণ</small><input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => setQuantities((current) => ({ ...current, [item.purchase_item_id]: normalizeBengaliDigits(event.target.value) }))} pattern={BENGALI_QUANTITY_PATTERN} type="text" value={formatBengaliDigits(quantities[item.purchase_item_id] || "")} /></span>
               </label>
             ))}
@@ -7198,7 +7216,7 @@ function CustomerRefundForm({ token, shopId, shop, onClose, onDataChanged, showT
           <form className="product-form customer-refund-form" onSubmit={handleSubmit}>
             <div className="customer-refund-intro">
               <span className="customer-refund-intro-icon"><RotateCcw size={19} /></span>
-              <div><strong>কাস্টমার লেজারের ঋণাত্মক ব্যালেন্স ফেরত দিন</strong><small>ফেরত দেওয়ার পরিমাণ পাওনার বেশি হতে পারবে না।</small></div>
+              <div><strong>কাস্টমারের জমা/ক্রেডিট ফেরত দিন</strong><small>ফেরতের অঙ্ক কাস্টমারের ফেরতযোগ্য ক্রেডিটের বেশি হতে পারবে না।</small></div>
             </div>
             <div className="sales-form-grid">
               <label className="product-form-field" htmlFor="customer-refund-customer">
@@ -8584,6 +8602,8 @@ function CustomerPaymentsReportPanel({
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [editingPayment, setEditingPayment] = useState(null);
+  const [paymentReceipt, setPaymentReceipt] = useState(null);
+  const [loadingReceiptId, setLoadingReceiptId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [bankAccounts, setBankAccounts] = useState([]);
   const [loadingBanks, setLoadingBanks] = useState(false);
@@ -8606,6 +8626,21 @@ function CustomerPaymentsReportPanel({
   useEffect(() => {
     loadReport();
   }, [token, shopId]);
+
+  async function openPaymentMemo(payment) {
+    setLoadingReceiptId(payment.id);
+    try {
+      const response = await apiRequest(
+        `/customer-payments/receipt.php?id=${encodeURIComponent(payment.id)}`,
+        { token, shopId },
+      );
+      setPaymentReceipt(response.data.payment);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoadingReceiptId(null);
+    }
+  }
 
   async function beginEdit(payment) {
     setEditingPayment(payment);
@@ -8689,11 +8724,11 @@ function CustomerPaymentsReportPanel({
   ];
 
   return (
-    <div className="product-modal-backdrop stock-report-backdrop">
+    <div className={`product-modal-backdrop stock-report-backdrop${paymentReceipt ? " sales-report-receipt-open" : ""}`}>
       <section aria-labelledby="customer-payments-report-title" aria-modal="true" className="product-modal stock-report-modal customer-ledger-modal customer-payments-report-modal" role="dialog">
         <header className="product-modal-header no-print">
           <span className="product-modal-icon"><Wallet size={22} /></span>
-          <div><h2 id="customer-payments-report-title">বাকি আদায় রিপোর্ট</h2><p>তারিখ অনুযায়ী কাস্টমারের বাকি আদায় দেখুন।</p></div>
+          <div><h2 id="customer-payments-report-title">বাকি আদায় রিপোর্ট</h2><p>নির্বাচিত সময়ের আদায় ও বিশেষ ছাড় দেখুন। অ্যাকশন থেকে মেমো খুলুন; অ্যাডমিন সম্পাদনা বা ডিলিট করতে পারবেন।</p></div>
           <button aria-label="বাকি আদায় রিপোর্ট বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
         </header>
         <form className="sales-report-filters no-print" onSubmit={loadReport}>
@@ -8717,46 +8752,61 @@ function CustomerPaymentsReportPanel({
             </div>
             {report.truncated ? <p className="user-management-note">অনেক রেকর্ড থাকায় প্রথম ৫,০০০টি দেখানো হয়েছে। ছোট তারিখসীমা বা অনুসন্ধান ব্যবহার করুন।</p> : null}
             <div className="stock-report-table-wrap customer-payments-report-wrap">
-              <table className={`stock-report-table customer-payments-report-table customer-refunds-report-table${isAdmin ? " customer-payments-report-admin" : ""}`}>
+              <table className={`stock-report-table customer-payments-report-table customer-refunds-report-table customer-payments-report-with-actions${isAdmin ? " customer-payments-report-admin" : ""}`}>
                 <thead><tr>
-                  <th>ক্রমিক</th><th>তারিখ ও সময়</th><th>কাস্টমার</th><th>আদায় (৳)</th>
-                  <th>বিশেষ ছাড় (৳)</th><th>মাধ্যম</th><th>নোট</th><th className="no-print">গ্রহণকারী</th>
-                  {isAdmin ? <th className="no-print">অ্যাকশন</th> : null}
+                  <th>ক্রমিক</th><th>তারিখ</th><th>কাস্টমার</th><th>আদায় (৳)</th>
+                  <th>বিশেষ ছাড় (৳)</th><th>আদায়ের মাধ্যম</th><th>নোট</th><th>গ্রহণকারী</th>
+                  <th className="no-print">অ্যাকশন</th>
                 </tr></thead>
                 <tbody>
                   {report.rows.length ? report.rows.map((payment, index) => (
                     <tr key={payment.id}>
                       <td>{numberFormatter.format(index + 1)}</td>
-                      <td>{formatPaymentDate(payment.payment_date)}<small>{payment.payment_time}</small></td>
-                      <td>{payment.customer_name}<small>{payment.mobile_number || "—"}</small></td>
+                      <td>{formatPaymentDate(payment.payment_date)}</td>
+                      <td>{payment.customer_name}{payment.mobile_number ? <small>{payment.mobile_number}</small> : null}</td>
                       <td>{formatReportMoney(payment.payment_amount)}</td>
                       <td>{formatReportMoney(payment.discount_amount)}</td>
                       <td>{payment.payment_method === "bank" ? `${payment.bank_name || "ব্যাংক"} · ${payment.account_name || ""}` : "নগদ"}</td>
                       <td>{payment.note || "—"}</td>
-                      <td className="no-print">{payment.operator_name || "—"}</td>
-                      {isAdmin ? <td className="no-print">
-                        <div className="user-action-buttons">
-                          <button aria-label="আদায় সম্পাদনা" className="user-action-button edit" disabled={saving} onClick={() => beginEdit(payment)} type="button"><Pencil size={15} /> সম্পাদনা</button>
-                          <button aria-label="আদায় মুছুন" className="user-action-button user-action-delete" disabled={saving} onClick={() => deletePayment(payment)} type="button"><Trash2 size={15} /> মুছুন</button>
-                        </div>
-                      </td> : null}
+                      <td>{payment.operator_name || "—"}</td>
+                      <td className="no-print">
+                        <details className="sales-report-action-menu">
+                          <summary className="user-action-button" aria-label={`কাস্টমার আদায় #${payment.id} অ্যাকশন`}>
+                            {loadingReceiptId === payment.id ? <span className="button-spinner" /> : <MoreHorizontal size={16} />}
+                            অ্যাকশন
+                          </summary>
+                          <div className="sales-report-action-options">
+                            <button disabled={saving || loadingReceiptId !== null} onClick={() => openPaymentMemo(payment)} type="button"><Printer size={14} /> মেমো</button>
+                            {isAdmin ? <button disabled={saving || loadingReceiptId !== null} onClick={() => beginEdit(payment)} type="button"><Pencil size={14} /> এডিট</button> : null}
+                            {isAdmin ? <button className="sales-report-delete-action" disabled={saving || loadingReceiptId !== null} onClick={() => deletePayment(payment)} type="button"><Trash2 size={14} /> ডিলিট</button> : null}
+                          </div>
+                        </details>
+                      </td>
                     </tr>
-                  )) : <tr><td className="stock-report-empty" colSpan={isAdmin ? 9 : 8}>{loading ? "রিপোর্ট তৈরি হচ্ছে..." : "এই তারিখসীমায় কোনো বাকি আদায় নেই।"}</td></tr>}
+                  )) : <tr><td className="stock-report-empty" colSpan={9}>{loading ? "রিপোর্ট তৈরি হচ্ছে..." : "এই তারিখসীমায় কোনো বাকি আদায় নেই।"}</td></tr>}
                 </tbody>
-                {report.rows.length ? <tfoot><tr>
-                  <th colSpan="3">মোট</th>
-                  <th>{formatReportMoney(report.total_payments)}</th>
-                  <th>{formatReportMoney(report.total_discounts)}</th>
-                  <th colSpan="2"></th>
-                  <th className="no-print"></th>
-                  {isAdmin ? <th className="no-print"></th> : null}
-                </tr></tfoot> : null}
+                {report.rows.length ? <tfoot>
+                  <tr className="customer-payments-report-end-screen">
+                    <td className="report-end-footer" colSpan={9}>— সমাপ্ত —</td>
+                  </tr>
+                  <tr className="customer-payments-report-end-print">
+                    <td className="report-end-footer" colSpan={8}>— সমাপ্ত —</td>
+                  </tr>
+                </tfoot> : null}
               </table>
             </div>
             <ReportPrintFooter printedBy={printedBy} show={report.rows.length > 0} />
           </>
         ) : loading ? <div className="user-list-empty"><span className="button-spinner" /> রিপোর্ট তৈরি হচ্ছে...</div> : null}
       </section>
+      {paymentReceipt ? (
+        <ActivityReceiptMemo
+          onClose={() => setPaymentReceipt(null)}
+          receipt={paymentReceipt}
+          shop={shop}
+          type="customer_payment"
+        />
+      ) : null}
       {editingPayment && editForm ? (
         <div className="product-modal-backdrop customer-payment-edit-backdrop">
           <section aria-labelledby="edit-customer-payment-title" aria-modal="true" className="product-modal customer-payment-edit-modal" role="dialog">
@@ -8767,8 +8817,8 @@ function CustomerPaymentsReportPanel({
             </header>
             <form className="product-form customer-payment-edit-form" onSubmit={saveEdit}>
               <div className="product-form-grid">
-                <label className="product-form-field"><span className="product-field-label">আদায়ের পরিমাণ (৳)</span><input className="product-field-control" min="0.01" onChange={(event) => setEditForm((current) => ({ ...current, payment_amount: event.target.value }))} required step="0.01" type="number" value={editForm.payment_amount} /></label>
-                <label className="product-form-field"><span className="product-field-label">বিশেষ ছাড় (৳)</span><input className="product-field-control" min="0" onChange={(event) => setEditForm((current) => ({ ...current, discount_amount: event.target.value }))} step="0.01" type="number" value={editForm.discount_amount} /></label>
+                <label className="product-form-field"><span className="product-field-label">আদায়ের পরিমাণ (৳)</span><input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => setEditForm((current) => ({ ...current, payment_amount: normalizeBengaliDigits(event.target.value) }))} pattern={BENGALI_AMOUNT_PATTERN} required type="text" value={formatBengaliDigits(editForm.payment_amount)} /></label>
+                <label className="product-form-field"><span className="product-field-label">বিশেষ ছাড় (৳)</span><input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => setEditForm((current) => ({ ...current, discount_amount: normalizeBengaliDigits(event.target.value) }))} pattern={BENGALI_AMOUNT_PATTERN} type="text" value={formatBengaliDigits(editForm.discount_amount)} /></label>
                 <label className="product-form-field"><span className="product-field-label">আদায়ের মাধ্যম</span><select className="product-field-control" onChange={(event) => setEditForm((current) => ({ ...current, payment_method: event.target.value, bank_account_id: "" }))} value={editForm.payment_method}><option value="cash">নগদ</option><option value="bank">ব্যাংক</option></select></label>
                 {editForm.payment_method === "bank" ? <label className="product-form-field"><span className="product-field-label">ব্যাংক হিসাব</span><SearchableSelect onChange={(event) => setEditForm((current) => ({ ...current, bank_account_id: event.target.value }))} options={bankOptions} placeholder={loadingBanks ? "ব্যাংক হিসাব লোড হচ্ছে..." : "ব্যাংক বা হিসাব দিয়ে খুঁজুন"} required value={editForm.bank_account_id} /></label> : null}
                 <label className="product-form-field customer-payment-edit-full"><span className="product-field-label">নোট</span><textarea className="product-field-control" maxLength={500} onChange={(event) => setEditForm((current) => ({ ...current, note: event.target.value }))} rows={3} value={editForm.note} /></label>
@@ -9362,7 +9412,14 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr><td className="report-end-footer" colSpan="5">— সমাপ্ত —</td></tr>
+                  <tr className={type === "customer" ? "outstanding-report-end-screen" : undefined}>
+                    <td className="report-end-footer" colSpan={type === "customer" ? 6 : 5}>— সমাপ্ত —</td>
+                  </tr>
+                  {type === "customer" ? (
+                    <tr className="outstanding-report-end-print">
+                      <td className="report-end-footer" colSpan="5">— সমাপ্ত —</td>
+                    </tr>
+                  ) : null}
                 </tfoot>
               </table>
               {report.truncated && !search ? <p className="sales-report-limit">প্রথম {numberFormatter.format(report.limit)}টি রেকর্ড দেখানো হয়েছে। নাম/মোবাইল দিয়ে খুঁজে নির্দিষ্ট রেকর্ড দেখুন।</p> : null}
@@ -9437,10 +9494,11 @@ function ProfitLossPanel({ token, shopId, shop, printedBy, onClose, showToast })
               <div><span>বিক্রীত পণ্যের ক্রয়মূল্য</span><strong><span className="profit-loss-amount">৳ {formatMoney(report.summary.cost_of_goods_sold)}</span></strong></div>
               <div className="profit-loss-total"><span>মোট লাভ</span><strong className={report.summary.gross_profit < 0 ? "profit-loss-negative" : ""}><span className="profit-loss-amount">৳ {formatMoney(report.summary.gross_profit)}</span></strong></div>
             </div>
-            <p className="profit-loss-notice">
-              এটি পণ্য বিক্রির মোট লাভ; দোকানভাড়া, বেতনসহ পরিচালন ব্যয় এখানে অন্তর্ভুক্ত নয়।
-              তারিখের পরিসরটি বিক্রয় মেমোর তারিখ অনুযায়ী; নির্বাচিত মেমোগুলোর বিপরীতে নথিভুক্ত সব রিটার্ন ধরা হয়েছে।
-            </p>
+            <aside className="profit-loss-notice">
+              <strong>এই রিপোর্টের হিসাব</strong>
+              <p><b>লাভ:</b> শুধু পণ্য বিক্রির মোট লাভ দেখানো হয়; দোকানভাড়া, বেতনসহ অন্যান্য পরিচালন খরচ এতে অন্তর্ভুক্ত নয়।</p>
+              <p><b>তারিখ ও রিটার্ন:</b> তারিখ বিক্রয় মেমোর। ওই মেমোগুলোর বিপরীতে নথিভুক্ত সব রিটার্ন হিসাব করা হয়েছে।</p>
+            </aside>
             {report.summary.un_costed_items > 0 ? (
               <p className="sales-report-limit profit-loss-warning">
                 সতর্কতা: {numberFormatter.format(report.summary.un_costed_items)}টি পণ্যের FIFO ক্রয়মূল্য পাওয়া যায়নি; মোট লাভ আংশিক।
@@ -9680,6 +9738,249 @@ function SalesReportPanel({ token, shopId, shop, printedBy, onClose, onChanged, 
   );
 }
 
+function CustomerReturnEditForm({ token, shopId, row, onClose, onSaved, showToast }) {
+  const [quantity, setQuantity] = useState(String(row.quantity));
+  const [returnDate, setReturnDate] = useState(row.return_date);
+  const [saving, setSaving] = useState(false);
+  const today = localDateInputValue();
+
+  async function saveReturn(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const response = await apiRequest("/sales/return-edit.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({
+          action: "update",
+          return_id: row.id,
+          quantity: normalizeBengaliDigits(quantity),
+          return_date: returnDate,
+        }),
+      });
+      showToast("success", response.message);
+      onSaved();
+      onClose();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="product-modal-backdrop customer-return-edit-backdrop">
+      <section aria-labelledby="customer-return-edit-title" aria-modal="true" className="product-modal customer-return-edit-modal" role="dialog">
+        <header className="product-modal-header">
+          <span className="product-modal-icon"><RotateCcw size={22} /></span>
+          <div>
+            <h2 id="customer-return-edit-title">কাস্টমার রিটার্ন সম্পাদনা</h2>
+            <p>{row.return_invoice_number || `রিটার্ন #${row.return_sale_id}`} · {row.product_name}</p>
+          </div>
+          <button aria-label="রিটার্ন সম্পাদনা বন্ধ করুন" className="product-modal-close" disabled={saving} onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        <form onSubmit={saveReturn}>
+          <div className="product-form-grid">
+            <label className="product-form-field">
+              <span className="product-field-label">ফেরতের তারিখ</span>
+              <input className="product-field-control" max={today} onChange={(event) => setReturnDate(event.target.value)} required type="date" value={returnDate} />
+            </label>
+            <label className="product-form-field">
+              <span className="product-field-label">ফেরত পরিমাণ ({row.unit || "ইউনিট"})</span>
+              <input autoComplete="off" className="product-field-control" inputMode="decimal" maxLength={13} onChange={(event) => setQuantity(normalizeBengaliDigits(event.target.value))} pattern={BENGALI_QUANTITY_PATTERN} required type="text" value={formatBengaliDigits(quantity)} />
+            </label>
+            <div className="product-form-field">
+              <span className="product-field-label">একক বিক্রয়মূল্য</span>
+              <span className="product-field-control customer-return-edit-price">৳ {formatReportUnitPriceMoney(row.unit_price)}</span>
+            </div>
+          </div>
+          <p className="customer-return-edit-note">মূল বিক্রয়মূল্য অপরিবর্তিত থাকবে। নতুন পরিমাণ অনুযায়ী ফেরতের মোট ও স্টকের হিসাব আপডেট হবে।</p>
+          <div className="product-form-actions">
+            <span>{row.original_invoice_number ? `মূল বিক্রয় বিল: ${row.original_invoice_number}` : "মূল বিক্রয় বিল"}</span>
+            <div>
+              <button className="product-cancel-button" disabled={saving} onClick={onClose} type="button">বাতিল</button>
+              <button className="product-save-button" disabled={saving} type="submit">{saving ? <span className="button-spinner" /> : <Save size={16} />} সংরক্ষণ</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function CustomerReturnsReportPanel({
+  token,
+  shopId,
+  shop,
+  printedBy,
+  onClose,
+  onChanged,
+  showToast,
+  canEdit,
+  canDelete,
+  isAdmin = false,
+  initialDate = "",
+}) {
+  const today = localDateInputValue();
+  const [filters, setFilters] = useState({
+    date_from: initialDate || `${today.slice(0, 7)}-01`,
+    date_to: initialDate || today,
+    search: "",
+  });
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [receipt, setReceipt] = useState(null);
+  const [loadingReceiptId, setLoadingReceiptId] = useState(null);
+  const [editingReturn, setEditingReturn] = useState(null);
+  const [deletingReturnId, setDeletingReturnId] = useState(null);
+
+  async function loadReport(event) {
+    if (event) event.preventDefault();
+    setLoading(true);
+    try {
+      const query = new URLSearchParams(filters);
+      const response = await apiRequest(`/sales/returns-report.php?${query.toString()}`, { token, shopId });
+      setReport(response.data);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadReport();
+  }, [token, shopId]);
+
+  async function openReceipt(row) {
+    setLoadingReceiptId(row.return_sale_id);
+    try {
+      const response = await apiRequest(`/sales/receipt.php?id=${encodeURIComponent(row.return_sale_id)}`, { token, shopId });
+      setReceipt(response.data.sale);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoadingReceiptId(null);
+    }
+  }
+
+  async function deleteReturn(row) {
+    const label = `${row.product_name} · ${row.return_invoice_number || `রিটার্ন #${row.return_sale_id}`}`;
+    if (!window.confirm(`“${label}” পণ্য-ফেরত লাইনটি মুছে ফেলবেন?`)) return;
+    const reason = promptDeletionReason(label, showToast);
+    if (!reason) return;
+    setDeletingReturnId(row.id);
+    try {
+      const response = await apiRequest("/sales/return-edit.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({ action: "delete", return_id: row.id, reason }),
+      });
+      showToast("success", response.message);
+      onChanged();
+      await loadReport();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setDeletingReturnId(null);
+    }
+  }
+
+  function printReport() {
+    requestAnimationFrame(() => window.print());
+  }
+
+  return (
+    <div className={`product-modal-backdrop stock-report-backdrop${receipt ? " sales-report-receipt-open" : ""}`}>
+      <section aria-labelledby="customer-returns-report-title" aria-modal="true" className="product-modal stock-report-modal customer-returns-report-modal" role="dialog">
+        <header className="product-modal-header no-print">
+          <span className="product-modal-icon"><RotateCcw size={22} /></span>
+          <div><h2 id="customer-returns-report-title">কাস্টমার রিটার্ন রিপোর্ট</h2><p>তারিখ অনুযায়ী ফেরত আসা পণ্যের হিসাব দেখুন।</p></div>
+          <button aria-label="কাস্টমার রিটার্ন রিপোর্ট বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        <form className="sales-report-filters no-print" onSubmit={loadReport}>
+          <label><span>তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
+          <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
+          <label><span>কাস্টমার / বিল / পণ্য</span><input className="product-field-control" maxLength={120} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="কাস্টমার, বিল বা পণ্যের নাম" value={filters.search} /></label>
+          <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <Search size={16} />} রিপোর্ট দেখুন</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.rows?.length} onClick={printReport} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+        </form>
+        <div className="stock-report-print-heading customer-ledger-print-heading">
+          <ShopPrintHeader shop={shop} />
+          <h2>কাস্টমার রিটার্ন রিপোর্ট</h2>
+          {report ? <p>{formatBengaliReportDate(report.date_from)} — {formatBengaliReportDate(report.date_to)}</p> : null}
+        </div>
+        {report ? (
+          <>
+            <div className="cashbook-summary-grid customer-payments-report-summary customer-returns-report-summary">
+              <article><span>মোট রিটার্ন</span><strong className="customer-returns-total-amount">৳&nbsp;{formatReportMoney(report.summary.total_amount)}</strong></article>
+              <article><span>মোট রেকর্ড</span><strong>{reportCountFormatter.format(report.summary.total_count)}টি</strong></article>
+              <article><span>ফেরত পরিমাণ</span><strong>{formatReceiptQuantity(report.summary.total_quantity)}</strong></article>
+            </div>
+            {report.truncated ? <p className="user-management-note">অনেক রেকর্ড থাকায় প্রথম ৫০০টি দেখানো হয়েছে। ছোট তারিখসীমা বা অনুসন্ধান ব্যবহার করুন।</p> : null}
+            <div className="stock-report-table-wrap">
+              <table className="stock-report-table customer-returns-report-table">
+                <thead><tr>
+                  <th>তারিখ</th><th>মূল বিক্রয় বিল</th><th>কাস্টমার</th><th>পণ্য</th>
+                  <th>পরিমাণ</th><th>একক মূল্য (৳)</th><th>ফেরত (৳)</th><th>অপারেটর</th>
+                  <th className="no-print">অ্যাকশন</th>
+                </tr></thead>
+                <tbody>
+                  {report.rows.length ? report.rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>{formatBengaliReportDate(row.return_date)}</td>
+                      <td>{row.original_invoice_number || "—"}</td>
+                      <td>{row.customer_name}</td>
+                      <td>{row.product_name}</td>
+                      <td>{formatReceiptQuantity(row.quantity)} {row.unit || ""}</td>
+                      <td>{formatReportUnitPriceMoney(row.unit_price)}</td>
+                      <td>{formatReportMoney(row.line_total)}</td>
+                      <td>{row.operator_name}</td>
+                      <td className="no-print">
+                        <details className="sales-report-action-menu">
+                          <summary className="user-action-button" aria-label={`${row.product_name} রিটার্ন অ্যাকশন`}>
+                            {loadingReceiptId === row.return_sale_id || deletingReturnId === row.id ? <span className="button-spinner" /> : <MoreHorizontal size={16} />}
+                            অ্যাকশন
+                          </summary>
+                          <div className="sales-report-action-options">
+                            <button disabled={loadingReceiptId !== null || deletingReturnId !== null} onClick={() => openReceipt(row)} type="button"><Printer size={14} /> মেমো</button>
+                            {canEdit ? <button disabled={loadingReceiptId !== null || deletingReturnId !== null || !row.can_manage} onClick={() => setEditingReturn(row)} title={row.can_manage ? undefined : "এই পুরোনো বিক্রয়ের FIFO কস্ট-তথ্য নেই; সম্পাদনা করা যাবে না।"} type="button"><Pencil size={14} /> এডিট</button> : null}
+                            {canDelete ? <button className="sales-report-delete-action" disabled={loadingReceiptId !== null || deletingReturnId !== null || !row.can_manage} onClick={() => deleteReturn(row)} title={row.can_manage ? undefined : "এই পুরোনো বিক্রয়ের FIFO কস্ট-তথ্য নেই; মুছা যাবে না।"} type="button"><Trash2 size={14} /> ডিলিট</button> : null}
+                          </div>
+                        </details>
+                      </td>
+                    </tr>
+                  )) : <tr><td className="stock-report-empty" colSpan={9}>{loading ? "রিপোর্ট তৈরি হচ্ছে..." : "এই তারিখসীমায় কোনো কাস্টমার রিটার্ন নেই।"}</td></tr>}
+                </tbody>
+                {report.rows.length ? <tfoot>
+                  <tr><td className="report-end-footer" colSpan={9}>— সমাপ্ত —</td></tr>
+                </tfoot> : null}
+              </table>
+            </div>
+            <ReportPrintFooter printedBy={printedBy} show={report.rows.length > 0} />
+          </>
+        ) : loading ? <div className="user-list-empty"><span className="button-spinner" /> রিপোর্ট তৈরি হচ্ছে...</div> : null}
+      </section>
+      {receipt ? <SalesReceiptMemo receipt={receipt} shop={shop} onClose={() => setReceipt(null)} showToast={showToast} isAdmin={isAdmin} /> : null}
+      {editingReturn ? (
+        <CustomerReturnEditForm
+          onClose={() => setEditingReturn(null)}
+          onSaved={() => {
+            onChanged();
+            loadReport();
+          }}
+          row={editingReturn}
+          shopId={shopId}
+          showToast={showToast}
+          token={token}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function PurchaseReportPanel({
   token,
   shopId,
@@ -9812,7 +10113,7 @@ function PurchaseReportPanel({
                         <span key={item.id}>
                           <strong>{item.product_name}</strong>{item.product_code ? ` · ${item.product_code}` : ""}
                           {" · "}{formatQuantity(item.quantity)} {item.unit || ""}
-                          {" × ৳"}<span className="print-money-value">{formatMoney(item.unit_price)}</span>
+                          {" × ৳"}<span className="print-money-value">{formatUnitPriceMoney(item.unit_price)}</span>
                           {" = ৳"}<span className="print-money-value">{formatMoney(item.line_total)}</span>
                           {item.returned_quantity > 0 ? ` · ফেরত ${formatQuantity(item.returned_quantity)}` : ""}
                         </span>
@@ -10870,6 +11171,7 @@ function DeleteAuditLogPanel({ token, onClose, showToast }) {
     bank_account: "ব্যাংক হিসাব",
     bank_transaction: "ব্যাংক লেনদেন",
     sale: "বিক্রয় মেমো",
+    sale_return: "কাস্টমার রিটার্ন",
     purchase: "ক্রয় চালান",
     user: "ইউজার",
   };
@@ -11212,7 +11514,9 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   const [showCustomerLedger, setShowCustomerLedger] = useState(false);
   const [showCustomerPaymentsReport, setShowCustomerPaymentsReport] = useState(false);
   const [showCustomerRefundsReport, setShowCustomerRefundsReport] = useState(false);
+  const [showCustomerReturnsReport, setShowCustomerReturnsReport] = useState(false);
   const [customerPaymentsReportInitialDate, setCustomerPaymentsReportInitialDate] = useState("");
+  const [customerReturnsReportInitialDate, setCustomerReturnsReportInitialDate] = useState("");
   const [showSupplierLedger, setShowSupplierLedger] = useState(false);
   const [outstandingReportType, setOutstandingReportType] = useState("");
   const [showProfitLoss, setShowProfitLoss] = useState(false);
@@ -11547,6 +11851,11 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
       setShowCustomerRefundsReport(true);
       return;
     }
+    if (module.key === "customer-returns-report") {
+      setCustomerReturnsReportInitialDate("");
+      setShowCustomerReturnsReport(true);
+      return;
+    }
     if (module.key === "customer-due-list") {
       setOutstandingReportType("customer");
       return;
@@ -11604,6 +11913,11 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     setShowCustomerPaymentsReport(true);
   }
 
+  function openTodayCustomerReturnsReport() {
+    setCustomerReturnsReportInitialDate(localDateInputValue());
+    setShowCustomerReturnsReport(true);
+  }
+
   function openTodayCashCollectionReport() {
     setShowCashbookReport(true);
   }
@@ -11652,6 +11966,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     if (moduleKey === "customer-due-list" || moduleKey === "supplier-payable-list") return "রিপোর্ট";
     if (moduleKey === "customer-payments-report") return "রিপোর্ট";
     if (moduleKey === "customer-refunds-report") return "রিপোর্ট";
+    if (moduleKey === "customer-returns-report") return "রিপোর্ট";
     if (moduleKey === "stock-transfer-report") return "রিপোর্ট";
     if (moduleKey === "bank-transactions") return "লেনদেন";
     if (moduleKey === "cashbook-report") return "রিপোর্ট";
@@ -11934,6 +12249,21 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
           printedBy={displayName}
           showToast={showToast}
           shop={activeShop}
+          shopId={selectedShopId}
+          token={token}
+        />
+      ) : null}
+      {showCustomerReturnsReport ? (
+        <CustomerReturnsReportPanel
+          canDelete={canDeleteSetup && canManageSales}
+          canEdit={canEditSetup && canManageSales}
+          isAdmin={user.role === "owner"}
+          onClose={() => setShowCustomerReturnsReport(false)}
+          onChanged={refreshDashboardSummary}
+          printedBy={displayName}
+          showToast={showToast}
+          shop={activeShop}
+          initialDate={customerReturnsReportInitialDate}
           shopId={selectedShopId}
           token={token}
         />
@@ -12228,7 +12558,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
                   )).length}টি মেনু
                 </span>
               </div>
-              <div className="dashboard-module-grid">
+              <div className={`dashboard-module-grid${activeSection.id === "reports" ? " reports-module-grid" : ""}`}>
                 {activeSection.modules
                   .filter(({ key }) => key !== "user-management" || user.role === "owner")
                   .filter(({ key }) => key !== "shop-management" || user.role === "owner")
@@ -12288,16 +12618,19 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
               key === "today_sales"
               || key === "today_purchases"
               || key === "today_customer_payments"
+              || key === "today_customer_returns"
               || key === "today_cash_sales_and_collection"
             )
               && (user.role === "owner" || user.permissions?.includes("reports"));
-            const openTodayMetricReport = key === "today_purchases"
-              ? openTodayPurchaseReport
-              : key === "today_customer_payments"
-                ? openTodayCustomerPaymentsReport
-                : key === "today_cash_sales_and_collection"
-                  ? openTodayCashCollectionReport
-                  : openTodaySalesReport;
+            const openTodayMetricReport = key === "today_customer_returns"
+              ? openTodayCustomerReturnsReport
+              : key === "today_purchases"
+                ? openTodayPurchaseReport
+                : key === "today_customer_payments"
+                  ? openTodayCustomerPaymentsReport
+                  : key === "today_cash_sales_and_collection"
+                    ? openTodayCashCollectionReport
+                    : openTodaySalesReport;
             const handleMetricKeyDown = (event) => {
               if (canOpenTodayMetricReport && (event.key === "Enter" || event.key === " ")) {
                 event.preventDefault();
