@@ -85,7 +85,7 @@ foreach ($quoteItems as $item) {
     if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $unitPrice)) {
         respond(422, false, 'পণ্যের দর সঠিকভাবে লিখুন।');
     }
-    $lineTotal = round((float) $quantity * (float) $unitPrice, 2);
+    $lineTotal = round((float) $quantity * (float) $unitPrice);
     $items[] = [
         'product_id' => (int) $productId,
         'quantity' => $quantity,
