@@ -140,7 +140,7 @@ foreach ($items as $item) {
         'quantity' => $quantity,
         'quantity_units' => salesQuantityUnits($quantity),
         'unit_price' => $unitPrice,
-        'line_total' => round((float) $quantity * (float) $unitPrice, 2),
+        'line_total' => round((float) $quantity * (float) $unitPrice),
     ];
 }
 
@@ -431,7 +431,7 @@ try {
         ? 's.customer_id IS NULL AND s.customer_name = :customer_name'
         : 's.customer_id = :customer_id';
     $returnSource = $pdo->prepare(
-        'SELECT si.id, si.sale_id, si.product_id, si.quantity, si.unit_price,
+        'SELECT si.id, si.sale_id, si.product_id, si.quantity, si.unit_price, si.line_total,
                 s.customer_id, s.invoice_number, s.sale_source, s.warehouse_id,
                 p.product_name, p.unit
          FROM sale_items si
@@ -442,7 +442,9 @@ try {
          FOR UPDATE'
     );
     $returnedQuantity = $pdo->prepare(
-        'SELECT COALESCE(SUM(quantity), 0) FROM sale_returns
+        'SELECT COALESCE(SUM(quantity), 0) AS returned_quantity,
+                COALESCE(SUM(line_total), 0) AS returned_amount
+         FROM sale_returns
          WHERE original_sale_item_id = :sale_item_id'
     );
     foreach ($validatedReturns as $return) {
@@ -462,7 +464,8 @@ try {
             respond(422, false, 'ফেরত পণ্যের বিক্রয় বিল নির্বাচিত কাস্টমার/দোকানের নয়।');
         }
         $returnedQuantity->execute(['sale_item_id' => $return['sale_item_id']]);
-        $alreadyReturnedUnits = salesQuantityUnits((string) $returnedQuantity->fetchColumn());
+        $previousReturns = $returnedQuantity->fetch();
+        $alreadyReturnedUnits = salesQuantityUnits((string) $previousReturns['returned_quantity']);
         $soldUnits = salesQuantityUnits((string) $source['quantity']);
         if ($return['quantity_units'] > $soldUnits - $alreadyReturnedUnits) {
             $pdo->rollBack();
@@ -477,7 +480,11 @@ try {
         $return['warehouse_id'] = $source['warehouse_id'] === null
             ? null
             : (int) $source['warehouse_id'];
-        $return['line_total'] = round((float) $return['quantity'] * (float) $source['unit_price'], 2);
+        $remainingQuantity = (float) $source['quantity'] - (float) $previousReturns['returned_quantity'];
+        $remainingAmount = (float) $source['line_total'] - (float) $previousReturns['returned_amount'];
+        $return['line_total'] = $return['quantity_units'] === $soldUnits - $alreadyReturnedUnits
+            ? round($remainingAmount, 2)
+            : round($remainingAmount * (float) $return['quantity'] / $remainingQuantity, 2);
         $validatedReturnsWithSource[] = $return;
         $returnedByProduct[$return['product_id']] = ($returnedByProduct[$return['product_id']] ?? 0)
             + (float) $return['quantity'];
@@ -827,6 +834,7 @@ try {
         $item['cost_allocations'] = [];
         $item['cost_total'] = 0.0;
         $item['gross_profit'] = 0.0;
+        $lineRevenueRemaining = (float) $item['line_total'];
         foreach ($layers as $layer) {
             if ($quantityLeft <= 0.000001) {
                 break;
@@ -834,8 +842,11 @@ try {
             $allocatedQuantity = min($quantityLeft, (float) $layer['remaining_quantity']);
             $unitCost = (float) $layer['unit_cost'];
             $costTotal = round($allocatedQuantity * $unitCost, 2);
-            $revenue = round($allocatedQuantity * (float) $item['unit_price'], 2);
+            $revenue = $allocatedQuantity >= $quantityLeft - 0.000001
+                ? round($lineRevenueRemaining, 2)
+                : round((float) $item['line_total'] * $allocatedQuantity / (float) $item['quantity'], 2);
             $grossProfit = round($revenue - $costTotal, 2);
+            $lineRevenueRemaining = round($lineRevenueRemaining - $revenue, 2);
             $costLayerUpdate->execute([
                 'quantity' => $allocatedQuantity,
                 'minimum_quantity' => $allocatedQuantity,

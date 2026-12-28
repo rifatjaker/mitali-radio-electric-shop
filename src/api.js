@@ -31,7 +31,9 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!response.ok || payload.success !== true) {
-    throw new Error(payload.message || "অনুরোধটি সম্পন্ন করা যায়নি।");
+    throw Object.assign(new Error(payload.message || "অনুরোধটি সম্পন্ন করা যায়নি।"), {
+      status: response.status,
+    });
   }
 
   return payload;

@@ -88,14 +88,16 @@ try {
     }
 
     $purchaseCheck = $pdo->prepare(
-        'SELECT pi.id, pi.product_id, pi.quantity, pi.unit_price, p.product_name
+        'SELECT pi.id, pi.product_id, pi.quantity, pi.unit_price, pi.line_total, p.product_name
          FROM purchase_items pi
          INNER JOIN products p ON p.id = pi.product_id
          WHERE pi.id = :purchase_item_id AND pi.purchase_id = :purchase_id
            AND p.shop_id = :shop_id'
     );
     $alreadyReturned = $pdo->prepare(
-        'SELECT COALESCE(SUM(quantity), 0) FROM supplier_return_items
+        'SELECT COALESCE(SUM(quantity), 0) AS returned_quantity,
+                COALESCE(SUM(line_total), 0) AS returned_amount
+         FROM supplier_return_items
          WHERE original_purchase_item_id = :purchase_item_id'
     );
     $sources = [];
@@ -113,14 +115,18 @@ try {
             respond(422, false, 'রিটার্নের একটি পণ্য মূল দোকান ক্রয় বিলে পাওয়া যায়নি।');
         }
         $alreadyReturned->execute(['purchase_item_id' => $item['purchase_item_id']]);
-        $remaining = (float) $source['quantity'] - (float) $alreadyReturned->fetchColumn();
+        $previousReturns = $alreadyReturned->fetch();
+        $remaining = (float) $source['quantity'] - (float) $previousReturns['returned_quantity'];
         if ((float) $item['quantity'] > $remaining + 0.000001) {
             $pdo->rollBack();
             respond(409, false, 'রিটার্নের পরিমাণ মূল বিলে অবশিষ্ট ক্রয় পরিমাণের বেশি।');
         }
         $returnedByProduct[$source['product_id']] = ($returnedByProduct[$source['product_id']] ?? 0)
             + (float) $item['quantity'];
-        $lineTotal = round((float) $item['quantity'] * (float) $source['unit_price'], 2);
+        $remainingAmount = (float) $source['line_total'] - (float) $previousReturns['returned_amount'];
+        $lineTotal = (float) $item['quantity'] >= $remaining - 0.000001
+            ? round($remainingAmount, 2)
+            : round($remainingAmount * (float) $item['quantity'] / $remaining, 2);
         $sources[$index] = [
             ...$item,
             'product_id' => (int) $source['product_id'],

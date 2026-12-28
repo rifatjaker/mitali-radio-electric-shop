@@ -66,6 +66,8 @@ try {
         'SELECT si.id AS sale_item_id, s.id AS sale_id, s.invoice_number, s.sale_date,
                 COALESCE(s.customer_name, c.customer_name, :walk_in_name) AS customer_name,
                 p.id AS product_id, p.product_name, p.product_code, p.unit,
+                si.line_total AS original_line_total,
+                COALESCE(SUM(sr.line_total), 0) AS returned_amount,
                 si.quantity AS original_quantity, si.unit_price,
                 COALESCE(SUM(sr.quantity), 0) AS returned_quantity,
                 si.quantity - COALESCE(SUM(sr.quantity), 0) AS remaining_quantity
@@ -77,7 +79,7 @@ try {
          LEFT JOIN sale_returns sr ON sr.original_sale_item_id = si.id
          GROUP BY si.id, s.id, s.invoice_number, s.sale_date, s.customer_name,
                   c.customer_name, p.id, p.product_name, p.product_code, p.unit,
-                  si.quantity, si.unit_price
+                  si.line_total, si.quantity, si.unit_price
          HAVING si.quantity - COALESCE(SUM(sr.quantity), 0) > 0
          ORDER BY s.id DESC, si.id'
     );

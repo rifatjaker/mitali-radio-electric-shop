@@ -239,23 +239,78 @@ function userPermissions(PDO $pdo, int $userId, string $role): array
     ));
 }
 
+function recordUserSessionStatus(
+    PDO $pdo,
+    int $userId,
+    string $eventType,
+    string $message,
+    string $endpoint,
+    int $httpStatus
+): void {
+    try {
+        $statement = $pdo->prepare(
+            'INSERT INTO user_session_status
+                (user_id, event_type, message, endpoint, http_status, last_event_at)
+             VALUES
+                (:user_id, :event_type, :message, :endpoint, :http_status, CURRENT_TIMESTAMP)
+             ON DUPLICATE KEY UPDATE
+                event_type = VALUES(event_type),
+                message = VALUES(message),
+                endpoint = VALUES(endpoint),
+                http_status = VALUES(http_status),
+                last_event_at = CURRENT_TIMESTAMP'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'event_type' => $eventType,
+            'message' => $message,
+            'endpoint' => $endpoint,
+            'http_status' => $httpStatus,
+        ]);
+    } catch (PDOException $exception) {
+        error_log('User session status update failed: ' . $exception->getMessage());
+    }
+}
+
 function authenticatedUser(): array
 {
     $token = bearerToken();
-    $claims = $token === null ? null : decodeToken($token);
+    $claims = $token === null ? null : decodeToken($token, true);
     if ($claims === null || !isset($claims['sub'])) {
         respond(401, false, 'আপনার লগইন সেশনের মেয়াদ শেষ হয়েছে। আবার লগইন করুন।');
     }
 
     try {
         $pdo = database();
+        if ((int) $claims['exp'] <= time()) {
+            recordUserSessionStatus(
+                $pdo,
+                (int) $claims['sub'],
+                'session_expired',
+                'লগইন সেশনের মেয়াদ শেষ হয়েছে।',
+                (string) ($_SERVER['SCRIPT_NAME'] ?? ''),
+                401
+            );
+            respond(401, false, 'আপনার লগইন সেশনের মেয়াদ শেষ হয়েছে। আবার লগইন করুন।');
+        }
         $statement = $pdo->prepare(
             'SELECT id, shop_id, username, display_name, role, is_active
              FROM users WHERE id = :id LIMIT 1'
         );
         $statement->execute(['id' => $claims['sub']]);
         $user = $statement->fetch();
-        if (!$user || (int) $user['is_active'] !== 1) {
+        if (!$user) {
+            respond(401, false, 'এই অ্যাকাউন্টে প্রবেশের অনুমতি নেই। আবার লগইন করুন।');
+        }
+        if ((int) $user['is_active'] !== 1) {
+            recordUserSessionStatus(
+                $pdo,
+                (int) $user['id'],
+                'account_inactive',
+                'অ্যাকাউন্ট নিষ্ক্রিয় থাকায় সেশন বন্ধ হয়েছে।',
+                (string) ($_SERVER['SCRIPT_NAME'] ?? ''),
+                401
+            );
             respond(401, false, 'এই অ্যাকাউন্টে প্রবেশের অনুমতি নেই। আবার লগইন করুন।');
         }
 
@@ -340,7 +395,7 @@ function authorizedShopId(array $user): int
     return $assignedShopId;
 }
 
-function decodeToken(string $token): ?array
+function decodeToken(string $token, bool $allowExpired = false): ?array
 {
     $parts = explode('.', $token);
     if (count($parts) !== 3) {
@@ -369,7 +424,12 @@ function decodeToken(string $token): ?array
     if (!hash_equals($expectedSignature, $signature)) {
         return null;
     }
-    if (($payload['iss'] ?? null) !== jwtIssuer() || (int) ($payload['exp'] ?? 0) <= time()) {
+    $expiresAt = (int) ($payload['exp'] ?? 0);
+    if (
+        ($payload['iss'] ?? null) !== jwtIssuer()
+        || $expiresAt <= 0
+        || (!$allowExpired && $expiresAt <= time())
+    ) {
         return null;
     }
     return $payload;

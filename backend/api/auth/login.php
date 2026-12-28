@@ -51,7 +51,7 @@ try {
     $updateLogin->execute(['user_id' => (int) $user['id']]);
     $cleanupPresence = $pdo->prepare(
         'DELETE FROM user_presence_sessions
-         WHERE last_seen_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 30 DAY)'
+         WHERE last_seen_at < CURRENT_DATE()'
     );
     $cleanupPresence->execute();
     $registerPresence = $pdo->prepare(
@@ -62,6 +62,14 @@ try {
         'token_hash' => hash('sha256', $token),
         'user_id' => (int) $user['id'],
     ]);
+    recordUserSessionStatus(
+        $pdo,
+        (int) $user['id'],
+        'login',
+        'সফলভাবে লগইন হয়েছে।',
+        '/auth/login.php',
+        200
+    );
     $pdo->commit();
 } catch (PDOException $exception) {
     if ($pdo->inTransaction()) {

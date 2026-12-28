@@ -29,8 +29,9 @@ try {
         'SELECT pi.id AS purchase_item_id, pb.id AS purchase_bill_id,
                 pb.bill_number, pb.purchase_date, p.id AS product_id,
                 p.product_name, p.product_code, p.unit, pi.quantity AS purchased_quantity,
-                pi.unit_price,
+                pi.unit_price, pi.line_total AS original_line_total,
                 COALESCE(SUM(sri.quantity), 0) AS returned_quantity,
+                COALESCE(SUM(sri.line_total), 0) AS returned_amount,
                 pi.quantity - COALESCE(SUM(sri.quantity), 0) AS remaining_quantity
          FROM (
              SELECT pb.id
@@ -45,7 +46,7 @@ try {
          INNER JOIN products p ON p.id = pi.product_id
          LEFT JOIN supplier_return_items sri ON sri.original_purchase_item_id = pi.id
          GROUP BY pi.id, pb.id, pb.bill_number, pb.purchase_date, p.id,
-                  p.product_name, p.product_code, p.unit, pi.quantity, pi.unit_price
+                  p.product_name, p.product_code, p.unit, pi.quantity, pi.unit_price, pi.line_total
          HAVING pi.quantity - COALESCE(SUM(sri.quantity), 0) > 0
          ORDER BY pb.id DESC, pi.id'
     );

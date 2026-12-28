@@ -26,6 +26,10 @@ $activeToken = $refreshedToken ?? $token;
 try {
     $pdo = database();
     $pdo->beginTransaction();
+    $cleanupPresence = $pdo->prepare(
+        'DELETE FROM user_presence_sessions WHERE last_seen_at < CURRENT_DATE()'
+    );
+    $cleanupPresence->execute();
     $statement = $pdo->prepare(
         'INSERT INTO user_presence_sessions (token_hash, user_id, last_seen_at)
          VALUES (:token_hash, :user_id, CURRENT_TIMESTAMP)
@@ -49,6 +53,16 @@ try {
 } catch (PDOException $exception) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
+    }
+    if (isset($pdo)) {
+        recordUserSessionStatus(
+            $pdo,
+            (int) $user['id'],
+            'heartbeat_error',
+            'সেশন সচল রাখার অনুরোধ সার্ভারে ব্যর্থ হয়েছে।',
+            '/auth/heartbeat.php',
+            500
+        );
     }
     error_log('User presence heartbeat failed: ' . $exception->getMessage());
     respond(500, false, 'সেশন সচল রাখা যায়নি। ডেটাবেজ সেটিংস পরীক্ষা করুন।');

@@ -22,6 +22,14 @@ try {
         'token_hash' => hash('sha256', $token),
         'user_id' => $user['id'],
     ]);
+    recordUserSessionStatus(
+        $pdo,
+        (int) $user['id'],
+        'manual_logout',
+        'ব্যবহারকারী নিজে লগআউট করেছেন।',
+        '/auth/logout.php',
+        200
+    );
     respond(200, true, 'সেশন বন্ধ করা হয়েছে।');
 } catch (PDOException $exception) {
     error_log('User presence logout failed: ' . $exception->getMessage());

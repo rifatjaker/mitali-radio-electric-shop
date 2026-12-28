@@ -131,7 +131,7 @@ try {
     );
     $lineInsert = $pdo->prepare(
         'INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, line_total)
-         VALUES (:purchase_id, :product_id, :quantity, :unit_price, ROUND(:line_quantity * :line_price, 2))'
+         VALUES (:purchase_id, :product_id, :quantity, :unit_price, ROUND(:line_quantity * :line_price))'
     );
     $costLayerInsert = $pdo->prepare(
         'INSERT INTO stock_cost_layers (
