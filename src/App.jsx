@@ -499,6 +499,7 @@ const DASHBOARD_TABS = [
       { key: "profit-loss", title: "লাভ-ক্ষতি", detail: "বিক্রয়, ফেরত ও FIFO ক্রয়মূল্য থেকে মোট লাভ দেখুন", icon: Activity },
       { key: "customer-ledger", title: "কাস্টমার লেজার", detail: "কাস্টমারের বাকি ও তারিখভিত্তিক লেনদেন দেখুন ও প্রিন্ট করুন", icon: ContactRound },
       { key: "customer-payments-report", title: "বাকি আদায় রিপোর্ট", detail: "তারিখ অনুযায়ী কাস্টমার আদায় দেখুন; অ্যাডমিন সম্পাদনা ও মুছতে পারবেন", icon: Wallet },
+      { key: "customer-refunds-report", title: "কাস্টমার রিফান্ড রিপোর্ট", detail: "তারিখ অনুযায়ী কাস্টমারকে ফেরত দেওয়া টাকা দেখুন; অ্যাডমিন সম্পাদনা ও মুছতে পারবেন", icon: RotateCcw },
       { key: "customer-due-list", title: "কাস্টমার বকেয়া তালিকা", detail: "যেসব কাস্টমারের কাছে টাকা পাওনা আছে, তালিকা ও মোট বকেয়া দেখুন", icon: Users },
       { key: "supplier-ledger", title: "সাপ্লায়ার লেজার", detail: "সাপ্লায়ারের ক্রয়, রিটার্ন, পেমেন্ট ও বকেয়া দেখুন ও প্রিন্ট করুন", icon: Truck },
       { key: "supplier-payable-list", title: "মহাজন পাওনা তালিকা", detail: "যেসব সাপ্লায়ার/মহাজনকে টাকা দিতে হবে, তালিকা ও মোট পাওনা দেখুন", icon: Wallet },
@@ -8808,6 +8809,233 @@ function CustomerPaymentsReportPanel({
   );
 }
 
+function CustomerRefundsReportPanel({
+  token,
+  shopId,
+  shop,
+  printedBy,
+  onClose,
+  onChanged,
+  showToast,
+  isAdmin,
+}) {
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const [filters, setFilters] = useState({
+    date_from: `${today.slice(0, 7)}-01`,
+    date_to: today,
+    search: "",
+  });
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [editingRefund, setEditingRefund] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [loadingBanks, setLoadingBanks] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  async function loadReport(event) {
+    if (event) event.preventDefault();
+    setLoading(true);
+    try {
+      const query = new URLSearchParams(filters);
+      const response = await apiRequest(`/customer-refunds/report.php?${query.toString()}`, { token, shopId });
+      setReport(response.data);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadReport();
+  }, [token, shopId]);
+
+  async function beginEdit(refund) {
+    setEditingRefund(refund);
+    setEditForm({
+      refund_amount: String(refund.refund_amount),
+      payment_method: refund.payment_method,
+      bank_account_id: refund.bank_account_id ? String(refund.bank_account_id) : "",
+      note: refund.note || "",
+    });
+    if (refund.payment_method === "bank") {
+      setLoadingBanks(true);
+      try {
+        const response = await apiRequest("/banks/list.php", { token, shopId });
+        setBankAccounts(response.data.accounts);
+      } catch (error) {
+        showToast("error", error.message);
+      } finally {
+        setLoadingBanks(false);
+      }
+    }
+  }
+
+  async function saveEdit(event) {
+    event.preventDefault();
+    if (!editingRefund || !editForm) return;
+    setSaving(true);
+    try {
+      const response = await apiRequest("/customer-refunds/update.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({ refund_id: editingRefund.id, ...editForm }),
+      });
+      showToast("success", response.message);
+      setEditingRefund(null);
+      setEditForm(null);
+      await loadReport();
+      onChanged();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteRefund(refund) {
+    const label = `${refund.customer_name} · ৳${formatReportMoney(refund.refund_amount)}`;
+    if (!window.confirm(`“${label}” কাস্টমার রিফান্ডটি মুছে ফেলবেন?`)) return;
+    const reason = promptDeletionReason(`${refund.customer_name} কাস্টমার রিফান্ড`, showToast);
+    if (!reason) return;
+    setSaving(true);
+    try {
+      const response = await apiRequest("/customer-refunds/delete.php", {
+        method: "POST",
+        token,
+        shopId,
+        body: JSON.stringify({ refund_id: refund.id, reason }),
+      });
+      showToast("success", response.message);
+      await loadReport();
+      onChanged();
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const formatRefundDate = (value) => new Intl.DateTimeFormat("bn-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+    numberingSystem: "latn",
+  }).format(new Date(`${value}T00:00:00Z`));
+  const bankOptions = [
+    { value: "", label: "ব্যাংক হিসাব নির্বাচন করুন" },
+    ...bankAccounts.map((account) => ({
+      value: account.id,
+      label: `${account.bank_name} · ${account.account_name}${account.account_number ? ` · ${account.account_number}` : ""}`,
+    })),
+  ];
+
+  return (
+    <div className="product-modal-backdrop stock-report-backdrop">
+      <section aria-labelledby="customer-refunds-report-title" aria-modal="true" className="product-modal stock-report-modal customer-ledger-modal customer-refunds-report-modal" role="dialog">
+        <header className="product-modal-header no-print">
+          <span className="product-modal-icon"><RotateCcw size={22} /></span>
+          <div><h2 id="customer-refunds-report-title">কাস্টমার রিফান্ড রিপোর্ট</h2><p>তারিখ অনুযায়ী কাস্টমারকে ফেরত দেওয়া টাকা দেখুন।</p></div>
+          <button aria-label="কাস্টমার রিফান্ড রিপোর্ট বন্ধ করুন" className="product-modal-close" onClick={onClose} type="button"><X size={20} /></button>
+        </header>
+        <form className="sales-report-filters no-print" onSubmit={loadReport}>
+          <label><span>তারিখ থেকে</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_from: event.target.value }))} required type="date" value={filters.date_from} /></label>
+          <label><span>তারিখ পর্যন্ত</span><input className="product-field-control" max={today} onChange={(event) => setFilters((current) => ({ ...current, date_to: event.target.value }))} required type="date" value={filters.date_to} /></label>
+          <label><span>কাস্টমার / মোবাইল / নোট</span><input className="product-field-control" maxLength={120} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="নাম, মোবাইল বা নোট দিয়ে খুঁজুন" type="search" value={filters.search} /></label>
+          <button className="product-save-button" disabled={loading} type="submit">{loading ? <span className="button-spinner" /> : <Search size={16} />} রিপোর্ট দেখুন</button>
+          <button className="user-action-button cashbook-print-button" disabled={!report?.rows?.length} onClick={() => window.print()} type="button"><Printer size={16} /> প্রিন্ট রিপোর্ট</button>
+        </form>
+        <div className="stock-report-print-heading customer-ledger-print-heading">
+          <ShopPrintHeader shop={shop} />
+          <h2>কাস্টমার রিফান্ড রিপোর্ট</h2>
+          {report ? <p>{formatRefundDate(report.date_from)} — {formatRefundDate(report.date_to)}</p> : null}
+        </div>
+        {report ? (
+          <>
+            <div className="cashbook-summary-grid customer-payments-report-summary">
+              <article><span>মোট ফেরত</span><strong>৳ {formatReportMoney(report.total_refunds)}</strong></article>
+              <article><span>মোট রেকর্ড</span><strong>{numberFormatter.format(report.total_count)}</strong></article>
+            </div>
+            {report.truncated ? <p className="user-management-note">অনেক রেকর্ড থাকায় প্রথম ৫,০০০টি দেখানো হয়েছে। ছোট তারিখসীমা বা অনুসন্ধান ব্যবহার করুন।</p> : null}
+            <div className="stock-report-table-wrap customer-payments-report-wrap">
+              <table className={`stock-report-table customer-refunds-report-table${isAdmin ? " customer-refunds-report-admin" : ""}`}>
+                <thead><tr>
+                  <th>ক্রমিক</th><th>তারিখ ও সময়</th><th>কাস্টমার</th><th>ফেরত (৳)</th>
+                  <th>মাধ্যম</th><th>নোট</th><th className="no-print">প্রদানকারী</th>
+                  {isAdmin ? <th className="no-print">অ্যাকশন</th> : null}
+                </tr></thead>
+                <tbody>
+                  {report.rows.length ? report.rows.map((refund, index) => (
+                    <tr key={refund.id}>
+                      <td>{numberFormatter.format(index + 1)}</td>
+                      <td>{formatRefundDate(refund.refund_date)}<small>{refund.refund_time} · রসিদ #{numberFormatter.format(refund.id)}</small></td>
+                      <td>{refund.customer_name}<small>{refund.mobile_number || "—"}</small></td>
+                      <td>{formatReportMoney(refund.refund_amount)}</td>
+                      <td>{refund.payment_method === "bank" ? `${refund.bank_name || "ব্যাংক"} · ${refund.account_name || ""}` : "নগদ"}</td>
+                      <td>{refund.note || "—"}</td>
+                      <td className="no-print">{refund.operator_name || "—"}</td>
+                      {isAdmin ? <td className="no-print">
+                        <div className="user-action-buttons">
+                          <button aria-label="রিফান্ড সম্পাদনা" className="user-action-button edit" disabled={saving} onClick={() => beginEdit(refund)} type="button"><Pencil size={15} /> সম্পাদনা</button>
+                          <button aria-label="রিফান্ড মুছুন" className="user-action-button user-action-delete" disabled={saving} onClick={() => deleteRefund(refund)} type="button"><Trash2 size={15} /> মুছুন</button>
+                        </div>
+                      </td> : null}
+                    </tr>
+                  )) : <tr><td className="stock-report-empty" colSpan={isAdmin ? 8 : 7}>{loading ? "রিপোর্ট তৈরি হচ্ছে..." : "এই তারিখসীমায় কোনো কাস্টমার রিফান্ড নেই।"}</td></tr>}
+                </tbody>
+                {report.rows.length ? <tfoot><tr>
+                  <th colSpan="3">মোট</th>
+                  <th>{formatReportMoney(report.total_refunds)}</th>
+                  <th colSpan="2"></th>
+                  <th className="no-print"></th>
+                  {isAdmin ? <th className="no-print"></th> : null}
+                </tr></tfoot> : null}
+              </table>
+            </div>
+            <ReportPrintFooter printedBy={printedBy} show={report.rows.length > 0} />
+          </>
+        ) : loading ? <div className="user-list-empty"><span className="button-spinner" /> রিপোর্ট তৈরি হচ্ছে...</div> : null}
+      </section>
+      {editingRefund && editForm ? (
+        <div className="product-modal-backdrop customer-payment-edit-backdrop">
+          <section aria-labelledby="edit-customer-refund-title" aria-modal="true" className="product-modal customer-payment-edit-modal" role="dialog">
+            <header className="product-modal-header">
+              <span className="product-modal-icon"><Pencil size={22} /></span>
+              <div><h2 id="edit-customer-refund-title">কাস্টমার রিফান্ড সম্পাদনা</h2><p>{editingRefund.customer_name} · {formatRefundDate(editingRefund.refund_date)}</p></div>
+              <button aria-label="সম্পাদনা বন্ধ করুন" className="product-modal-close" disabled={saving} onClick={() => setEditingRefund(null)} type="button"><X size={20} /></button>
+            </header>
+            <form className="product-form customer-payment-edit-form" onSubmit={saveEdit}>
+              <div className="product-form-grid">
+                <label className="product-form-field"><span className="product-field-label">ফেরতের পরিমাণ (৳)</span><input className="product-field-control" min="0.01" onChange={(event) => setEditForm((current) => ({ ...current, refund_amount: event.target.value }))} required step="0.01" type="number" value={editForm.refund_amount} /></label>
+                <label className="product-form-field"><span className="product-field-label">ফেরতের মাধ্যম</span><select className="product-field-control" onChange={(event) => {
+                  const paymentMethod = event.target.value;
+                  setEditForm((current) => ({ ...current, payment_method: paymentMethod, bank_account_id: "" }));
+                  if (paymentMethod === "bank" && !bankAccounts.length) {
+                    setLoadingBanks(true);
+                    apiRequest("/banks/list.php", { token, shopId })
+                      .then((response) => setBankAccounts(response.data.accounts))
+                      .catch((error) => showToast("error", error.message))
+                      .finally(() => setLoadingBanks(false));
+                  }
+                }} value={editForm.payment_method}><option value="cash">নগদ</option><option value="bank">ব্যাংক</option></select></label>
+                {editForm.payment_method === "bank" ? <label className="product-form-field"><span className="product-field-label">ব্যাংক হিসাব</span><SearchableSelect onChange={(event) => setEditForm((current) => ({ ...current, bank_account_id: event.target.value }))} options={bankOptions} placeholder={loadingBanks ? "ব্যাংক হিসাব লোড হচ্ছে..." : "ব্যাংক বা হিসাব দিয়ে খুঁজুন"} required value={editForm.bank_account_id} /></label> : null}
+                <label className="product-form-field customer-payment-edit-full"><span className="product-field-label">নোট</span><textarea className="product-field-control" maxLength={500} onChange={(event) => setEditForm((current) => ({ ...current, note: event.target.value }))} rows={3} value={editForm.note} /></label>
+              </div>
+              <div className="product-form-actions">
+                <button className="product-cancel-button" disabled={saving} onClick={() => setEditingRefund(null)} type="button">বাতিল</button>
+                <button className="product-save-button" disabled={saving || loadingBanks || (editForm.payment_method === "bank" && !bankAccounts.length)} type="submit">{saving ? <span className="button-spinner" /> : <Save size={17} />} সংরক্ষণ</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function CustomerLedgerPanel({ token, shopId, shop, printedBy, onClose, showToast }) {
   const formatMoney = formatReportMoney;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -11023,6 +11251,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   const [salesReportInitialDate, setSalesReportInitialDate] = useState("");
   const [showCustomerLedger, setShowCustomerLedger] = useState(false);
   const [showCustomerPaymentsReport, setShowCustomerPaymentsReport] = useState(false);
+  const [showCustomerRefundsReport, setShowCustomerRefundsReport] = useState(false);
   const [customerPaymentsReportInitialDate, setCustomerPaymentsReportInitialDate] = useState("");
   const [showSupplierLedger, setShowSupplierLedger] = useState(false);
   const [outstandingReportType, setOutstandingReportType] = useState("");
@@ -11352,6 +11581,10 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
     if (module.key === "customer-payments-report") {
       setCustomerPaymentsReportInitialDate("");
       setShowCustomerPaymentsReport(true);
+      return;
+    }
+    if (module.key === "customer-refunds-report") {
+      setShowCustomerRefundsReport(true);
       return;
     }
     if (module.key === "customer-due-list") {
@@ -11753,6 +11986,18 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
           showToast={showToast}
           shop={activeShop}
           initialDate={customerPaymentsReportInitialDate}
+          shopId={selectedShopId}
+          token={token}
+        />
+      ) : null}
+      {showCustomerRefundsReport ? (
+        <CustomerRefundsReportPanel
+          isAdmin={user.role === "owner"}
+          onChanged={refreshDashboardSummary}
+          onClose={() => setShowCustomerRefundsReport(false)}
+          printedBy={displayName}
+          showToast={showToast}
+          shop={activeShop}
           shopId={selectedShopId}
           token={token}
         />

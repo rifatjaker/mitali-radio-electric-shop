@@ -5354,6 +5354,11 @@ body :is(p, small, td, th, label, dt, dd),
   max-height: min(96vh, 1000px);
 }
 
+.customer-refunds-report-modal {
+  width: min(1500px, 100%);
+  max-height: min(96vh, 1000px);
+}
+
 .supplier-ledger-modal {
   width: min(1220px, 100%);
 }
@@ -5556,6 +5561,34 @@ body :is(p, small, td, th, label, dt, dd),
 
 .customer-payment-edit-full {
   grid-column: 1 / -1;
+}
+
+.customer-refunds-report-table th,
+.customer-refunds-report-table td {
+  text-align: left;
+}
+
+.customer-refunds-report-table td:nth-child(4),
+.customer-refunds-report-table tfoot th:nth-child(2) {
+  text-align: right;
+}
+
+.customer-refunds-report-table td small {
+  display: block;
+  margin-top: 3px;
+  color: #78867c;
+  font-size: 11px;
+}
+
+.stock-report-modal .stock-report-table.customer-refunds-report-table tbody td.stock-report-empty:first-child {
+  display: table-cell;
+  text-align: center;
+}
+
+.customer-refunds-report-table .user-action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
 }
 
 .customer-payments-report-table th,
