@@ -6542,6 +6542,50 @@ body :is(p, small, td, th, label, dt, dd),
   opacity: 1;
 }
 
+.supplier-payable-list-modal .product-modal-header p {
+  color: #000;
+  font-size: 14px !important;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.supplier-payable-list-modal .outstanding-report-tools .product-list-search > span {
+  color: #000;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.supplier-payable-list-modal .outstanding-report-tools .product-field-control {
+  height: 40px;
+  min-height: 40px;
+  color: #000;
+  font-size: 14px;
+}
+
+.supplier-payable-list-modal .outstanding-report-tools .product-field-control::placeholder {
+  color: #000;
+  opacity: 1;
+}
+
+.supplier-payable-list-modal .outstanding-report-tools button {
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.supplier-payable-list-modal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.supplier-payable-list-modal .outstanding-report-table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+
 .customer-due-list-modal .outstanding-report-tools button {
   min-height: 36px;
 }
@@ -6598,6 +6642,41 @@ body :is(p, small, td, th, label, dt, dd),
 }
 
 .customer-due-list-modal .sales-report-limit {
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.supplier-payable-list-modal .outstanding-report-summary {
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.supplier-payable-list-modal .outstanding-report-summary > div {
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+
+.supplier-payable-list-modal .outstanding-report-summary span {
+  color: #000;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.supplier-payable-list-modal .outstanding-report-summary strong {
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.supplier-payable-list-modal .outstanding-report-table thead th,
+.supplier-payable-list-modal .outstanding-report-table tbody td {
+  color: #000;
+  font-size: 14px;
+}
+
+.supplier-payable-list-modal .user-list-empty,
+.supplier-payable-list-modal .sales-report-limit {
   color: #000;
   font-size: 14px;
   font-weight: 600;
@@ -6747,15 +6826,56 @@ body :is(p, small, td, th, label, dt, dd),
   padding-right: 10px;
   padding-left: 10px;
   border-radius: 8px;
-  font-size: 12px;
+  color: #000;
+  font-size: 14px;
 }
 
 .supplier-ledger-modal .sales-report-filters .searchable-select-control-wrap .product-field-control {
   padding-right: 30px;
 }
 
+.supplier-ledger-modal .product-modal-header p {
+  color: #000;
+  font-size: 14px !important;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.supplier-ledger-modal .sales-report-filters label > span {
+  color: #000;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.supplier-ledger-modal .sales-report-filters .product-field-control::placeholder,
+.supplier-ledger-modal .sales-report-filters .searchable-select-input::placeholder {
+  color: #000 !important;
+  opacity: 1;
+}
+
 .supplier-ledger-modal .sales-report-filters button {
-  min-height: 36px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.supplier-ledger-modal .sales-report-filters > .product-save-button {
+  min-height: 40px;
+  border-color: #17603d;
+  background: linear-gradient(135deg, #278c54, #104b2f);
+  box-shadow: 0 3px 8px rgba(23, 96, 61, 0.2);
+  color: #fff;
+}
+
+.supplier-ledger-modal .sales-report-filters > .product-save-button:hover:not(:disabled) {
+  border-color: #104b2f;
+  background: linear-gradient(135deg, #206f47, #124d32);
+  box-shadow: 0 4px 10px rgba(23, 96, 61, 0.28);
+}
+
+.supplier-ledger-modal .sales-report-filters > .cashbook-print-button {
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .supplier-ledger-modal .supplier-ledger-summary {
@@ -6770,12 +6890,33 @@ body :is(p, small, td, th, label, dt, dd),
 }
 
 .supplier-ledger-modal .supplier-ledger-summary span {
-  font-size: 12px;
+  color: #000;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .supplier-ledger-modal .supplier-ledger-summary strong {
   font-size: 15px;
   line-height: 1.2;
+}
+
+.supplier-ledger-modal .supplier-ledger-table thead th,
+.supplier-ledger-modal .supplier-ledger-table tbody td,
+.supplier-ledger-modal .supplier-ledger-table tfoot td {
+  color: #000;
+  font-size: 14px;
+}
+
+.supplier-ledger-modal .supplier-ledger-table tbody td strong {
+  color: #000;
+}
+
+.supplier-ledger-modal .user-list-empty,
+.supplier-ledger-modal .ledger-caption,
+.supplier-ledger-modal .sales-report-limit {
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .profit-loss-summary {
@@ -6868,6 +7009,20 @@ body :is(p, small, td, th, label, dt, dd),
 .supplier-ledger-table tfoot td {
   text-align: right;
   white-space: nowrap;
+}
+
+.customer-ledger-table tfoot .customer-ledger-total td {
+  background: #f6f9f6;
+  font-weight: 700;
+}
+
+.customer-ledger-table tfoot .customer-ledger-total td:first-child {
+  text-align: left;
+}
+
+.customer-ledger-table tfoot .customer-ledger-total td:nth-child(2),
+.customer-ledger-table tfoot .customer-ledger-total td:nth-child(3) {
+  text-align: right;
 }
 
 .ledger-caption {
@@ -7394,6 +7549,127 @@ body :is(p, small, td, th, label, dt, dd),
   font-weight: 700;
 }
 
+.stock-inventory-report-modal .product-modal-header p {
+  color: #000;
+  font-size: 14px !important;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.stock-inventory-report-modal .stock-report-filters label > span,
+.stock-inventory-report-modal .stock-report-select-label {
+  color: #000;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.stock-inventory-report-modal .stock-report-filters .product-field-control,
+.stock-inventory-report-modal .searchable-select-input {
+  color: #000;
+  font-size: 14px;
+}
+
+.stock-inventory-report-modal .stock-report-filters .product-field-control::placeholder,
+.stock-inventory-report-modal .searchable-select-input::placeholder {
+  color: #000 !important;
+  opacity: 1;
+}
+
+.stock-inventory-report-modal .stock-report-filters button {
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stock-inventory-report-modal .stock-report-filters > .product-save-button {
+  border-color: #17603d;
+  background: linear-gradient(135deg, #278c54, #104b2f);
+  box-shadow: 0 3px 8px rgba(23, 96, 61, 0.2);
+  color: #fff;
+}
+
+.stock-inventory-report-modal .stock-report-filters > .product-save-button:hover:not(:disabled) {
+  border-color: #104b2f;
+  background: linear-gradient(135deg, #206f47, #124d32);
+  box-shadow: 0 4px 10px rgba(23, 96, 61, 0.28);
+}
+
+.stock-inventory-report-modal .stock-report-table thead th,
+.stock-inventory-report-modal .stock-report-table tbody td,
+.stock-inventory-report-modal .stock-report-table tfoot th,
+.stock-inventory-report-modal .stock-report-table tfoot td {
+  color: #000;
+  font-size: 14px;
+}
+
+.stock-inventory-report-modal .stock-report-table tbody td:first-child small {
+  color: #000;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stock-inventory-report-modal .stock-report-table-wrap {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.stock-inventory-report-modal .stock-report-table-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+.stock-inventory-report-modal .user-list-empty {
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stock-transfer-report-modal .product-modal-header h2 {
+  color: #13261a;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.stock-transfer-report-modal .product-modal-header p {
+  color: #000;
+  font-size: 14px !important;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.stock-transfer-report-modal .stock-report-filters label > span {
+  color: #000;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.stock-transfer-report-modal .stock-report-filters .product-field-control {
+  color: #000;
+  font-size: 14px;
+}
+
+.stock-transfer-report-modal .stock-report-filters .product-field-control::placeholder {
+  color: #000 !important;
+  opacity: 1;
+}
+
+.stock-transfer-report-modal .stock-report-filters button {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stock-transfer-report-modal .stock-report-filters > .product-save-button {
+  border-color: #17603d;
+  background: linear-gradient(135deg, #278c54, #104b2f);
+  box-shadow: 0 3px 8px rgba(23, 96, 61, 0.2);
+  color: #fff;
+}
+
+.stock-transfer-report-modal .stock-report-filters > .product-save-button:hover:not(:disabled) {
+  border-color: #104b2f;
+  background: linear-gradient(135deg, #206f47, #124d32);
+  box-shadow: 0 4px 10px rgba(23, 96, 61, 0.28);
+}
+
 .customer-payments-report-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -7893,10 +8169,16 @@ body :is(p, small, td, th, label, dt, dd),
   }
 
   .supplier-ledger-modal .supplier-ledger-summary span {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .supplier-ledger-modal .supplier-ledger-summary strong {
+    font-size: 12px;
+  }
+
+  .supplier-ledger-modal .supplier-ledger-table thead th,
+  .supplier-ledger-modal .supplier-ledger-table tbody td,
+  .supplier-ledger-modal .supplier-ledger-table tfoot td {
     font-size: 12px;
   }
 
@@ -7924,6 +8206,23 @@ body :is(p, small, td, th, label, dt, dd),
 
   .customer-due-list-modal .outstanding-report-table thead th,
   .customer-due-list-modal .outstanding-report-table tbody td {
+    font-size: 12px;
+  }
+
+  .supplier-payable-list-modal .outstanding-report-summary > div {
+    padding: 6px;
+  }
+
+  .supplier-payable-list-modal .outstanding-report-summary span {
+    font-size: 12px;
+  }
+
+  .supplier-payable-list-modal .outstanding-report-summary strong {
+    font-size: 12px;
+  }
+
+  .supplier-payable-list-modal .outstanding-report-table thead th,
+  .supplier-payable-list-modal .outstanding-report-table tbody td {
     font-size: 12px;
   }
 
@@ -8231,6 +8530,12 @@ body :is(p, small, td, th, label, dt, dd),
 
   .customer-ledger-table {
     min-width: 0;
+  }
+
+  .customer-ledger-table tfoot {
+    display: table-row-group;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .supplier-ledger-table {

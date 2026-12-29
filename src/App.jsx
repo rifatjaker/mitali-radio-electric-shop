@@ -8424,7 +8424,7 @@ function StockReportPanel({ token, shopId, shop, printedBy, onClose, showToast }
 
   return (
     <div className="product-modal-backdrop stock-report-backdrop">
-      <section aria-labelledby="stock-report-title" aria-modal="true" className="product-modal stock-report-modal" role="dialog">
+      <section aria-labelledby="stock-report-title" aria-modal="true" className="product-modal stock-report-modal stock-inventory-report-modal" role="dialog">
         <header className="product-modal-header no-print">
           <span className="product-modal-icon"><FileText size={22} /></span>
           <div><h2 id="stock-report-title">স্টক রিপোর্ট</h2><p>তারিখ ও পণ্য অনুযায়ী মজুতের চলাচল দেখুন ও প্রিন্ট করুন।</p></div>
@@ -8534,7 +8534,7 @@ function StockTransferReportPanel({ token, shopId, shop, printedBy, onClose, sho
 
   return (
     <div className="product-modal-backdrop stock-report-backdrop">
-      <section aria-labelledby="stock-transfer-report-title" aria-modal="true" className="product-modal stock-report-modal" role="dialog">
+      <section aria-labelledby="stock-transfer-report-title" aria-modal="true" className="product-modal stock-report-modal stock-transfer-report-modal" role="dialog">
         <header className="product-modal-header no-print">
           <span className="product-modal-icon"><Truck size={22} /></span>
           <div><h2 id="stock-transfer-report-title">স্টক ট্রান্সফার রিপোর্ট</h2><p>তারিখ অনুযায়ী কোন পণ্য কোথা থেকে কোথায় গেছে দেখুন ও প্রিন্ট করুন।</p></div>
@@ -9159,6 +9159,12 @@ function CustomerLedgerPanel({ token, shopId, shop, printedBy, onClose, showToas
                   {report.rows.length === 0 ? <tr><td colSpan="6">নির্বাচিত সময়ে কোনো লেনদেন নেই।</td></tr> : null}
                 </tbody>
                 <tfoot>
+                  <tr className="customer-ledger-total">
+                    <td colSpan="3">মোট</td>
+                    <td>৳ {formatMoney(report.summary.debit)}</td>
+                    <td>৳ {formatMoney(report.summary.credit)}</td>
+                    <td>—</td>
+                  </tr>
                   <tr><td className="report-end-footer" colSpan="6">— সমাপ্ত —</td></tr>
                 </tfoot>
               </table>
@@ -9358,7 +9364,7 @@ function OutstandingBalancePanel({ type, token, shopId, shop, printedBy, onClose
 
   return (
     <div className="product-modal-backdrop stock-report-backdrop">
-      <section aria-labelledby="outstanding-report-title" aria-modal="true" className={`product-modal stock-report-modal outstanding-report-modal${type === "customer" ? " customer-due-list-modal" : ""}${printingCustomerId !== null ? " individual-customer-print" : ""}`} role="dialog">
+      <section aria-labelledby="outstanding-report-title" aria-modal="true" className={`product-modal stock-report-modal outstanding-report-modal${type === "customer" ? " customer-due-list-modal" : " supplier-payable-list-modal"}${printingCustomerId !== null ? " individual-customer-print" : ""}`} role="dialog">
         <header className="product-modal-header no-print">
           <span className="product-modal-icon">{type === "customer" ? <Users size={22} /> : <Wallet size={22} />}</span>
           <div><h2 id="outstanding-report-title">{title}</h2><p>{type === "customer" ? "কাস্টমারের কাছ থেকে আদায়যোগ্য বর্তমান বকেয়ার তালিকা।" : "মহাজন/সাপ্লায়ারকে পরিশোধযোগ্য বর্তমান পাওনার তালিকা।"}</p></div>
