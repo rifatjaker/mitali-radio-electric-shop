@@ -428,7 +428,8 @@ try {
     $warehouseReturnedByProduct = [];
     $returnTotal = 0.0;
     $customerSaleCondition = $customerId === null
-        ? 's.customer_id IS NULL AND s.customer_name = :customer_name'
+        ? "s.customer_id IS NULL
+           AND COALESCE(NULLIF(TRIM(s.customer_name), ''), 'ওয়াক-ইন কাস্টমার') = :customer_name"
         : 's.customer_id = :customer_id';
     $returnSource = $pdo->prepare(
         'SELECT si.id, si.sale_id, si.product_id, si.quantity, si.unit_price, si.line_total,

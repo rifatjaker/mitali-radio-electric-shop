@@ -51,7 +51,8 @@ try {
     }
 
     $customerCondition = $customerId === null
-        ? 'customer_id IS NULL AND customer_name = :customer_name'
+        ? "customer_id IS NULL
+           AND COALESCE(NULLIF(TRIM(customer_name), ''), 'ওয়াক-ইন কাস্টমার') = :customer_name"
         : 'customer_id = :customer_id';
     $saleSelection = $invoiceNumber === null
         ? "SELECT id FROM sales

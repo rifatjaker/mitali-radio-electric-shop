@@ -7109,6 +7109,11 @@ body :is(p, small, td, th, label, dt, dd),
   bottom: calc(100% + 4px);
 }
 
+.customer-returns-report-table tbody tr:last-child .sales-report-action-menu[open] .sales-report-action-options {
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+
 .customer-return-edit-modal {
   width: min(560px, 100%);
   padding: 22px;
@@ -7452,6 +7457,10 @@ body :is(p, small, td, th, label, dt, dd),
     overflow-x: auto;
     overflow-y: clip;
   }
+
+  .customer-returns-report-table-wrap:has(tbody tr:last-child .sales-report-action-menu[open]) {
+    padding-bottom: 110px;
+  }
 }
 
 .stock-report-table {
@@ -7496,6 +7505,10 @@ body :is(p, small, td, th, label, dt, dd),
 .stock-report-table tbody td:first-child {
   display: grid;
   gap: 3px;
+}
+
+.customer-returns-report-table tbody td:first-child {
+  display: table-cell;
 }
 
 .stock-report-modal .customer-returns-report-table tbody td.stock-report-empty {

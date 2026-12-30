@@ -24,22 +24,22 @@ try {
     $conditions = [
         'shop_id = :shop_id',
         'customer_id IS NULL',
-        'customer_name IS NOT NULL',
-        'customer_name <> \'\'',
     ];
+    $walkInNameExpression = "COALESCE(NULLIF(TRIM(customer_name), ''), 'ওয়াক-ইন কাস্টমার')";
     $params = ['shop_id' => $shopId];
     if ($listAll) {
         $conditions[] = 'EXISTS (SELECT 1 FROM sale_items WHERE sale_items.sale_id = sales.id)';
     }
     if ($search !== '') {
-        $conditions[] = 'customer_name LIKE :search';
+        $conditions[] = $walkInNameExpression . ' LIKE :search';
         $params['search'] = '%' . $search . '%';
     }
     $limit = $listAll ? '' : ' LIMIT 10';
     $statement = $pdo->prepare(
-        'SELECT DISTINCT customer_name
+        'SELECT ' . $walkInNameExpression . ' AS customer_name
          FROM sales
          WHERE ' . implode(' AND ', $conditions) . '
+         GROUP BY ' . $walkInNameExpression . '
          ORDER BY customer_name
          ' . $limit
     );

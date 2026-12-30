@@ -9950,7 +9950,7 @@ function CustomerReturnsReportPanel({
               <article><span>ফেরত পরিমাণ</span><strong>{formatReceiptQuantity(report.summary.total_quantity)}</strong></article>
             </div>
             {report.truncated ? <p className="user-management-note">অনেক রেকর্ড থাকায় প্রথম ৫০০টি দেখানো হয়েছে। ছোট তারিখসীমা বা অনুসন্ধান ব্যবহার করুন।</p> : null}
-            <div className="stock-report-table-wrap">
+            <div className="stock-report-table-wrap customer-returns-report-table-wrap">
               <table className="stock-report-table customer-returns-report-table">
                 <thead><tr>
                   <th>তারিখ</th><th>মূল বিক্রয় বিল</th><th>কাস্টমার</th><th>পণ্য</th>
