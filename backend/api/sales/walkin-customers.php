@@ -14,27 +14,36 @@ $search = trim((string) ($_GET['search'] ?? ''));
 if (strlen($search) > 180) {
     respond(422, false, 'কাস্টমারের নাম ১৮০ অক্ষরের মধ্যে লিখুন।');
 }
-if ($search === '') {
+$listAll = ($_GET['list'] ?? '') === '1';
+if ($search === '' && !$listAll) {
     respond(200, true, 'ওয়াক-ইন কাস্টমারের নাম পাওয়া গেছে।', ['names' => []]);
 }
 
 try {
     $pdo = database();
+    $conditions = [
+        'shop_id = :shop_id',
+        'customer_id IS NULL',
+        'customer_name IS NOT NULL',
+        'customer_name <> \'\'',
+    ];
+    $params = ['shop_id' => $shopId];
+    if ($listAll) {
+        $conditions[] = 'EXISTS (SELECT 1 FROM sale_items WHERE sale_items.sale_id = sales.id)';
+    }
+    if ($search !== '') {
+        $conditions[] = 'customer_name LIKE :search';
+        $params['search'] = '%' . $search . '%';
+    }
+    $limit = $listAll ? '' : ' LIMIT 10';
     $statement = $pdo->prepare(
         'SELECT DISTINCT customer_name
          FROM sales
-         WHERE shop_id = :shop_id
-           AND customer_id IS NULL
-           AND customer_name IS NOT NULL
-           AND customer_name <> \'\'
-           AND customer_name LIKE :search
+         WHERE ' . implode(' AND ', $conditions) . '
          ORDER BY customer_name
-         LIMIT 10'
+         ' . $limit
     );
-    $statement->execute([
-        'shop_id' => $shopId,
-        'search' => '%' . $search . '%',
-    ]);
+    $statement->execute($params);
     $names = array_column($statement->fetchAll(), 'customer_name');
     respond(200, true, 'ওয়াক-ইন কাস্টমারের নাম পাওয়া গেছে।', ['names' => $names]);
 } catch (PDOException $exception) {

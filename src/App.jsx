@@ -5903,6 +5903,8 @@ function SalesForm({
 
 function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }) {
   const [customers, setCustomers] = useState([]);
+  const [walkInNames, setWalkInNames] = useState([]);
+  const [loadingWalkInNames, setLoadingWalkInNames] = useState(true);
   const [customerId, setCustomerId] = useState("");
   const [walkInName, setWalkInName] = useState("");
   const [returnDate, setReturnDate] = useState(new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
@@ -5942,6 +5944,23 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, shopId, showToast]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/sales/walkin-customers.php?list=1", { token, shopId })
+      .then((response) => {
+        if (active) setWalkInNames(response.data.names);
+      })
+      .catch((error) => {
+        if (active) showToast("error", error.message);
+      })
+      .finally(() => {
+        if (active) setLoadingWalkInNames(false);
       });
     return () => {
       active = false;
@@ -6090,14 +6109,15 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
               {!selectedCustomer ? (
                 <label className="product-form-field" htmlFor="customer-return-walkin-name">
                   <span className="product-field-label">ওয়াক-ইন কাস্টমারের নাম</span>
-                  <input
-                    className="product-field-control"
+                  <SearchableSelect
                     id="customer-return-walkin-name"
-                    maxLength={180}
                     onChange={(event) => {
                       setWalkInName(event.target.value);
                       resetReturnItems();
                     }}
+                    disabled={loadingWalkInNames}
+                    options={walkInNames.map((name) => ({ value: name, label: name }))}
+                    placeholder={loadingWalkInNames ? "নাম লোড হচ্ছে..." : "ওয়াক-ইন কাস্টমার বাছুন"}
                     required={!customerId}
                     value={walkInName}
                   />

@@ -11672,6 +11672,52 @@ body :is(p, small, td, th, label, dt, dd),
   font-size: 14px;
 }
 
+.user-management-modal .user-list-content .user-list-actions {
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.user-management-modal .user-list-content .user-list-actions .user-action-button {
+  width: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  justify-content: center;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px rgba(35, 57, 43, 0.14);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+
+.user-management-modal .user-list-content .user-list-actions .product-action-edit {
+  border-color: #216aab;
+  background: linear-gradient(145deg, #4699e5, #2164a6);
+  color: #fff;
+}
+
+.user-management-modal .user-list-content .user-list-actions .user-action-delete {
+  border-color: #ba342d;
+  background: linear-gradient(145deg, #ef6a60, #bd352e);
+  color: #fff;
+}
+
+.user-management-modal .user-list-content .user-list-actions .product-action-activate {
+  border-color: #1b7849;
+  background: linear-gradient(145deg, #3aaa70, #197345);
+  color: #fff;
+}
+
+.user-management-modal .user-list-content .user-list-actions .user-action-button:hover:not(:disabled) {
+  filter: brightness(0.94);
+  box-shadow: 0 5px 12px rgba(35, 57, 43, 0.24);
+  transform: translateY(-2px);
+}
+
+.user-management-modal .user-list-content .user-list-actions .user-action-button:focus-visible {
+  outline: 3px solid #a8c8e8;
+  outline-offset: 2px;
+}
+
 .user-management-modal .user-management-table th {
   color: #304738;
   font-size: 13px;
