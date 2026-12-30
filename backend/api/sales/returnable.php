@@ -22,6 +22,11 @@ if (strlen($invoiceNumber) > 50) {
     respond(422, false, 'বিল নম্বর ৫০ অক্ষরের মধ্যে লিখুন।');
 }
 $invoiceNumber = $invoiceNumber === '' ? null : $invoiceNumber;
+$invoiceSearch = trim((string) ($_GET['invoice_search'] ?? ''));
+if (strlen($invoiceSearch) > 50) {
+    respond(422, false, 'বিল নম্বরের অনুসন্ধান ৫০ অক্ষরের মধ্যে লিখুন।');
+}
+$invoiceSearch = $invoiceSearch === '' ? null : $invoiceSearch;
 $excludeSaleId = null;
 if (isset($_GET['exclude_sale_id']) && $_GET['exclude_sale_id'] !== '') {
     $excludeSaleId = filter_var($_GET['exclude_sale_id'], FILTER_VALIDATE_INT);
@@ -54,15 +59,21 @@ try {
         ? "customer_id IS NULL
            AND COALESCE(NULLIF(TRIM(customer_name), ''), 'ওয়াক-ইন কাস্টমার') = :customer_name"
         : 'customer_id = :customer_id';
-    $saleSelection = $invoiceNumber === null
-        ? "SELECT id FROM sales
-           WHERE shop_id = :shop_id AND {$customerCondition}
-             AND (:exclude_check IS NULL OR id <> :excluded_sale_id)
-           ORDER BY id DESC LIMIT 100"
-        : "SELECT id FROM sales
-           WHERE shop_id = :shop_id AND {$customerCondition}
-             AND (:exclude_check IS NULL OR id <> :excluded_sale_id)
-             AND invoice_number = :invoice_number";
+    $saleConditions = [
+        'shop_id = :shop_id',
+        $customerCondition,
+        'EXISTS (SELECT 1 FROM sale_items WHERE sale_items.sale_id = sales.id)',
+        '(:exclude_check IS NULL OR id <> :excluded_sale_id)',
+    ];
+    if ($invoiceNumber !== null) {
+        $saleConditions[] = 'invoice_number = :invoice_number';
+    } elseif ($invoiceSearch !== null) {
+        $saleConditions[] = 'invoice_number LIKE :invoice_search';
+    }
+    $saleLimit = $invoiceNumber !== null ? '' : ' LIMIT 100';
+    $saleSelection = 'SELECT id FROM sales
+           WHERE ' . implode(' AND ', $saleConditions) . '
+           ORDER BY id DESC' . $saleLimit;
     $statement = $pdo->prepare(
         'SELECT si.id AS sale_item_id, s.id AS sale_id, s.invoice_number, s.sale_date,
                 COALESCE(s.customer_name, c.customer_name, :walk_in_name) AS customer_name,
@@ -97,6 +108,8 @@ try {
     }
     if ($invoiceNumber !== null) {
         $params['invoice_number'] = $invoiceNumber;
+    } elseif ($invoiceSearch !== null) {
+        $params['invoice_search'] = '%' . $invoiceSearch . '%';
     }
     $statement->execute($params);
     $items = $statement->fetchAll();

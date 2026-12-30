@@ -5911,6 +5911,8 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
     .toISOString()
     .slice(0, 10));
   const [items, setItems] = useState([]);
+  const [returnItemsLoaded, setReturnItemsLoaded] = useState(false);
+  const [invoiceSearch, setInvoiceSearch] = useState("");
   const [selectedInvoice, setSelectedInvoice] = useState("");
   const [quantities, setQuantities] = useState({});
   const [loading, setLoading] = useState(true);
@@ -5969,34 +5971,65 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
 
   function resetReturnItems() {
     setItems([]);
+    setReturnItemsLoaded(false);
     setSelectedInvoice("");
     setQuantities({});
+    setInvoiceSearch("");
   }
 
-  async function loadReturnableItems() {
+  function openReturnableSearch() {
     if (!customerId && !walkInName.trim()) {
       showToast("info", "আগের বিল খুঁজতে কাস্টমার নির্বাচন করুন অথবা ওয়াক-ইন কাস্টমারের নাম লিখুন।");
       return;
     }
+    setReturnItemsLoaded(true);
+    setInvoiceSearch("");
+    setItems([]);
+    setSelectedInvoice("");
+    setQuantities({});
+  }
 
-    setLoadingItems(true);
-    try {
-      const query = new URLSearchParams();
-      if (customerId) query.set("customer_id", customerId);
-      else query.set("customer_name", walkInName.trim());
-      const response = await apiRequest(`/sales/returnable.php?${query.toString()}`, { token, shopId });
-      setItems(response.data.items);
+  useEffect(() => {
+    const search = invoiceSearch.trim();
+    const showRecentCustomerInvoices = customerId && search.length === 0;
+    if (!returnItemsLoaded || (search.length < 2 && !showRecentCustomerInvoices)) {
+      setItems([]);
       setSelectedInvoice("");
       setQuantities({});
-      if (response.data.items.length === 0) {
-        showToast("info", "এই কাস্টমারের কোনো ফেরতযোগ্য আগের বিল পাওয়া যায়নি।");
-      }
-    } catch (error) {
-      showToast("error", error.message);
-    } finally {
       setLoadingItems(false);
+      return undefined;
     }
-  }
+    if (selectedInvoice) {
+      setLoadingItems(false);
+      return undefined;
+    }
+
+    let active = true;
+    setLoadingItems(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const query = new URLSearchParams();
+        if (search.length >= 2) query.set("invoice_search", search);
+        if (customerId) query.set("customer_id", customerId);
+        else query.set("customer_name", walkInName.trim());
+        const response = await apiRequest(`/sales/returnable.php?${query.toString()}`, { token, shopId });
+        if (active) {
+          setItems(response.data.items);
+          setSelectedInvoice("");
+          setQuantities({});
+        }
+      } catch (error) {
+        if (active) showToast("error", error.message);
+      } finally {
+        if (active) setLoadingItems(false);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [customerId, invoiceSearch, returnItemsLoaded, selectedInvoice, shopId, showToast, token, walkInName]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -6134,32 +6167,78 @@ function CustomerReturnForm({ token, shopId, shop, onClose, onSaved, showToast }
                 <strong>আগের বিলের পণ্য</strong>
                 <small>ফেরতযোগ্য পরিমাণ বেছে রিটার্ন যোগ করুন।</small>
               </div>
-              <button className="purchase-add-row" disabled={loadingItems} onClick={loadReturnableItems} type="button">
-                {loadingItems ? <span className="button-spinner" /> : <RotateCcw size={16} />}
+              <button className="purchase-add-row" disabled={loadingItems} onClick={openReturnableSearch} type="button">
+                <RotateCcw size={16} />
                 ফেরতযোগ্য পণ্য খুঁজুন
               </button>
             </div>
-            {items.length > 0 ? (
+            {returnItemsLoaded ? (
               <div className="sales-return-panel">
-                <label className="sales-invoice-picker" htmlFor="customer-return-invoice">
-                  <span>পুরোনো বিল নম্বর</span>
-                  <SearchableSelect
-                    id="customer-return-invoice"
-                    onChange={(event) => {
-                      setSelectedInvoice(event.target.value);
-                      setQuantities({});
-                    }}
-                    options={[
-                      { value: "", label: "বিল নির্বাচন করুন" },
-                      ...availableInvoices.map((invoice) => ({
-                        value: invoice.sale_id,
-                        label: `${invoice.invoice_number} · ${invoice.sale_date}`,
-                      })),
-                    ]}
-                    placeholder="পুরোনো বিল নম্বর লিখে নির্বাচন করুন"
-                    value={selectedInvoice}
-                  />
-                </label>
+                <div className="sales-invoice-search customer-return-invoice-search">
+                  <label className="product-form-field" htmlFor="customer-return-invoice-search">
+                    <span className="product-field-label">বিল নম্বর দিয়ে খুঁজুন</span>
+                    <input
+                      className="product-field-control"
+                      id="customer-return-invoice-search"
+                      maxLength={50}
+                      onChange={(event) => {
+                        setInvoiceSearch(event.target.value);
+                        setItems([]);
+                        setSelectedInvoice("");
+                        setQuantities({});
+                        setLoadingItems(false);
+                      }}
+                      placeholder="বিল নম্বরের অংশ লিখে খুঁজুন"
+                      value={invoiceSearch}
+                    />
+                  </label>
+                  <span
+                    aria-live="polite"
+                    className={`customer-return-invoice-loading${loadingItems ? "" : " idle"}`}
+                  >
+                    {loadingItems ? <><span className="button-spinner" /> খুঁজছে...</> : "খুঁজছে..."}
+                  </span>
+                </div>
+                {!selectedInvoice ? (
+                  <div aria-label="মিল পাওয়া পুরোনো বিল" className="customer-return-invoice-results">
+                    {invoiceSearch.trim().length < 2 ? (
+                      selectedCustomer ? availableInvoices.length ? availableInvoices.map((invoice) => (
+                        <button
+                          className="customer-return-invoice-option"
+                          key={invoice.sale_id}
+                          onClick={() => {
+                            setSelectedInvoice(String(invoice.sale_id));
+                            setInvoiceSearch(invoice.invoice_number);
+                            setQuantities({});
+                          }}
+                          type="button"
+                        >
+                          <strong>{invoice.invoice_number}</strong>
+                          <span>{formatBengaliReportDate(invoice.sale_date)}</span>
+                        </button>
+                      )) : !loadingItems ? (
+                        <p className="user-list-empty">এই কাস্টমারের কোনো ফেরতযোগ্য বিল পাওয়া যায়নি।</p>
+                      ) : null
+                        : <p className="user-list-empty">বিল নম্বরের অন্তত ২টি অক্ষর লিখে খুঁজুন।</p>
+                    ) : availableInvoices.length ? availableInvoices.map((invoice) => (
+                      <button
+                        className="customer-return-invoice-option"
+                        key={invoice.sale_id}
+                        onClick={() => {
+                          setSelectedInvoice(String(invoice.sale_id));
+                          setInvoiceSearch(invoice.invoice_number);
+                          setQuantities({});
+                        }}
+                        type="button"
+                      >
+                        <strong>{invoice.invoice_number}</strong>
+                        <span>{formatBengaliReportDate(invoice.sale_date)}</span>
+                      </button>
+                    )) : !loadingItems ? (
+                      <p className="user-list-empty">এই কাস্টমারের জন্য কোনো মিলে যাওয়া ফেরতযোগ্য বিল পাওয়া যায়নি।</p>
+                    ) : null}
+                  </div>
+                ) : null}
                 {invoiceItems.map((item) => (
                   <label className="sales-return-item customer-return-item" key={item.sale_item_id}>
                     <span>

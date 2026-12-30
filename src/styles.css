@@ -3585,6 +3585,54 @@ body:has(.shop-switch-overlay) {
   gap: 8px;
 }
 
+.customer-return-invoice-loading {
+  display: inline-flex;
+  min-width: 88px;
+  align-items: center;
+  gap: 6px;
+  color: #53675a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.customer-return-invoice-loading.idle {
+  visibility: hidden;
+}
+
+.customer-return-invoice-results {
+  display: grid;
+  height: 150px;
+  gap: 5px;
+  overflow-y: auto;
+}
+
+.customer-return-invoice-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid #dce8de;
+  border-radius: 8px;
+  background: #fff;
+  color: #34483a;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.customer-return-invoice-option:hover,
+.customer-return-invoice-option.selected {
+  border-color: #74a987;
+  background: #f0f8f2;
+}
+
+.customer-return-invoice-option span {
+  color: #697a6e;
+  font-size: 12px;
+}
+
 .sales-return-item {
   display: flex;
   align-items: center;
