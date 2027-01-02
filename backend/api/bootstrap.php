@@ -13,7 +13,7 @@ const USER_PERMISSION_KEYS = [
     'can_edit',
     'can_delete',
 ];
-const MAX_ACTIVE_SHOPS = 3;
+const MAX_ACTIVE_SHOPS = 4;
 const MAX_WAREHOUSES = 6;
 
 function loadEnvironment(): void

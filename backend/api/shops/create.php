@@ -22,10 +22,10 @@ try {
         respond(403, false, 'শুধু System Admin নতুন দোকান খুলতে পারবেন।');
     }
 
-    $shopCount = (int) $pdo->query('SELECT COUNT(*) FROM shops')->fetchColumn();
+    $shopCount = (int) $pdo->query('SELECT COUNT(*) FROM shops WHERE is_active = 1')->fetchColumn();
     if ($shopCount >= MAX_ACTIVE_SHOPS) {
         $pdo->rollBack();
-        respond(409, false, 'সর্বোচ্চ ৩টি দোকান খোলা যাবে। সীমা বাড়াতে ডেভেলপারের সাথে যোগাযোগ করুন।');
+        respond(409, false, 'সর্বোচ্চ ৪টি দোকান খোলা যাবে। সীমা বাড়াতে ডেভেলপারের সাথে যোগাযোগ করুন।');
     }
 
     $statement = $pdo->prepare(

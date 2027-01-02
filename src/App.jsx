@@ -10680,7 +10680,7 @@ function UserManagementPanel({ token, shops, selectedShopId, onClose, onDataChan
   );
 }
 
-function ShopManagementPanel({ token, shops, onClose, onChanged, showToast }) {
+function ShopManagementPanel({ token, shops, maxShops, onClose, onChanged, showToast }) {
   const [editingShop, setEditingShop] = useState(null);
   const [saving, setSaving] = useState(false);
   const [values, setValues] = useState({
@@ -10751,7 +10751,7 @@ function ShopManagementPanel({ token, shops, onClose, onChanged, showToast }) {
           <span className="product-modal-icon"><Store size={22} /></span>
           <div>
             <h2 id="shop-management-title">দোকান পরিচালনা</h2>
-            <p>সর্বোচ্চ ৩টি দোকান; প্রতিটি দোকানের বিক্রয় স্থানের নাম, মেমো ও যোগাযোগের তথ্য আলাদা।</p>
+            <p>সর্বোচ্চ {numberFormatter.format(maxShops)}টি দোকান; প্রতিটি দোকানের বিক্রয় স্থানের নাম, মেমো ও যোগাযোগের তথ্য আলাদা।</p>
           </div>
           <button
             aria-label="দোকান পরিচালনা বন্ধ করুন"
@@ -10827,7 +10827,7 @@ function ShopManagementPanel({ token, shops, onClose, onChanged, showToast }) {
               </label>
             </div>
             <footer className="product-form-actions">
-              <span>{shops.length}/৩টি দোকান</span>
+              <span>{shops.length}/{numberFormatter.format(maxShops)}টি দোকান</span>
               <div>
                 <button
                   className="product-cancel-button"
@@ -10847,8 +10847,8 @@ function ShopManagementPanel({ token, shops, onClose, onChanged, showToast }) {
         ) : (
           <div className="user-list-content">
             <div className="user-list-toolbar">
-              <span>{shops.length}/৩টি দোকান খোলা হয়েছে</span>
-              {shops.length < 3 ? (
+              <span>{shops.length}/{numberFormatter.format(maxShops)}টি দোকান খোলা হয়েছে</span>
+              {shops.length < maxShops ? (
                 <button className="product-save-button" onClick={startCreate} type="button">
                   <UserPlus size={17} /> নতুন দোকান
                 </button>
@@ -10886,9 +10886,9 @@ function ShopManagementPanel({ token, shops, onClose, onChanged, showToast }) {
                 </tbody>
               </table>
             </div>
-            {shops.length >= 3 ? (
+            {shops.length >= maxShops ? (
               <p className="user-management-note">
-                সর্বোচ্চ ৩টি দোকান খোলা আছে। নতুন দোকানের সীমা বাড়াতে ডেভেলপারের অনুমোদন নিতে হবে।
+                সর্বোচ্চ {numberFormatter.format(maxShops)}টি দোকান খোলা আছে। নতুন দোকানের সীমা বাড়াতে ডেভেলপারের অনুমোদন নিতে হবে।
               </p>
             ) : null}
           </div>
@@ -11641,6 +11641,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
   const logoutCancelButton = useRef(null);
   const [shops, setShops] = useState([]);
+  const [maxShops, setMaxShops] = useState(4);
   const [dashboardSummary, setDashboardSummary] = useState(null);
   const [dashboardSummaryLoading, setDashboardSummaryLoading] = useState(false);
   const [dashboardSummaryError, setDashboardSummaryError] = useState(false);
@@ -11720,6 +11721,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
         if (!active) return;
         const availableShops = response.data.shops;
         setShops(availableShops);
+        setMaxShops(response.data.max_shops || 4);
         const savedShopId = user.role === "owner"
           ? Number(sessionStorage.getItem("mitali_shop_id"))
           : user.shop_id;
@@ -11786,6 +11788,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
   async function reloadShops(selectShopId) {
     const response = await apiRequest("/shops/list.php", { token });
     setShops(response.data.shops);
+    setMaxShops(response.data.max_shops || 4);
     const nextShopId = selectShopId || selectedShopId || response.data.shops[0]?.id || "";
     setSelectedShopId(nextShopId);
     if (user.role === "owner" && nextShopId) {
@@ -12501,6 +12504,7 @@ function WelcomePage({ user, token, onLogout, onTokenRefresh, showToast }) {
           onClose={() => setShowShopManagement(false)}
           showToast={showToast}
           shops={shops}
+          maxShops={maxShops}
           token={token}
         />
       ) : null}
